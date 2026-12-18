@@ -77,7 +77,7 @@ AI monks are **not** networked: their positions are a pure function of the serve
 | 3 | 10,000 | 4–8 nodes behind a router. Rooms are independent, so shard by room: a tiny directory (Redis) maps `temple:room → node`; the router sends `hello` to the node owning the target room. Cross-room events (incense count, new offerings) go through Redis pub/sub | Designed, not built |
 | 4 | 100,000 | Same as 3 across regions (APAC/EU/US) with geo-DNS; visitors join the nearest region's rooms; offerings replicated through Postgres | Designed, not built |
 
-Bandwidth per visitor in a full room of 50 that is constantly moving: about 18 KB/s down. Typical real visitors (standing, meditating) send nothing between keep-alives, so real traffic is much lower. Next optimisations: interest management (only send peers within ~40 m), binary encoding.
+Bandwidth per visitor in a full room of 50 that is constantly moving: about 18 KB/s down. Typical real visitors (standing, meditating) send nothing between keep-alives, so real traffic is much lower. Interest management (2026-12-18): peers within 40 m are sent at 10 Hz, farther peers are coalesced and sent at 2 Hz, and a visitor never receives their own state. At 1,000 bots clustered near the centre this cut traffic from 18 to 15 KB/s per client and p99 latency from 19 to 6 ms; spread-out real visitors save more. Next: binary encoding.
 
 ## Storage
 

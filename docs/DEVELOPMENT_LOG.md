@@ -34,3 +34,12 @@
 ## 2026-12-18: Temple name
 
 - The owner named the temple **灵山寺**. Localised as Lingshan Temple (en), 靈山寺 (zh-Hant), Kuil Lingshan (ms), 영산사 (ko) and 霊山寺 (ja). The outer gate plaque now reads 灵山寺.
+
+## 2026-12-18: Hosting, deployment kit, smoothness
+
+- Hosting: compared Lightsail, DigitalOcean, Linode, Hetzner and Hostinger. The owner chose and **paid for Hostinger KVM 2** (24 months).
+- `deploy/setup-server.sh`: one command sets up a fresh Ubuntu server (Docker, firewall, code, secret, production + staging + HTTPS, daily backups). Staging now has its own container and data. The apex domain redirects to www.
+- Defect found by testing in Docker: the data volume was not writable by the container's non-root user, so offerings would have failed to save in production. Fixed and verified.
+- Path-finding: grid A* with smoothing; click-to-walk, map travel and ritual walks now route around buildings.
+- Interest management: distant visitors are updated at 2 Hz instead of 10 Hz.
+- Tests: 72/72 (new path-finding check); load test at 1,000 visitors: p99 6 ms.

@@ -75,6 +75,11 @@ try {
   await A.page.mouse.click(640, 300); await A.page.waitForTimeout(1500);
   const p2 = (await state(A.page)).pos;
   check('Controls: click-to-move walks toward clicked point', Math.hypot(p2[0], p2[2] - 40) > 1, JSON.stringify(p2.map((v) => +v.toFixed(1))));
+  // Path-finding: from the incense courtyard to behind the main hall (straight line is blocked by the hall).
+  await T(A.page, () => { const c = window.__t034.controls; c.teleport(0, 20, Math.PI); c.walkTo(0, -12); });
+  let pf = null;
+  for (let i = 0; i < 40; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
+  check('Controls: walking routes around the main hall', Math.hypot(pf[0], pf[1] + 12) < 1, JSON.stringify(pf.slice(0, 2).map((v) => +v.toFixed(1))));
   await A.page.keyboard.press('v');
   check('Camera: V toggles first person', await T(A.page, () => window.__t034.controls.firstPerson));
   await A.page.keyboard.press('v');

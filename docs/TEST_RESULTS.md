@@ -1,6 +1,10 @@
 # Test Results
 
-## Latest run: 2026-12-18, production bundle (`node dist-server/index.js`)
+## Latest run: 2026-12-18, 72/72 after adding path-finding and interest management
+
+The suite now has 72 checks (new: "walking routes around the main hall"). It also passed 71/71 inside the production Docker container (`deploy/docker-compose.yml`).
+
+## Earlier run: 2026-12-18, production bundle (`node dist-server/index.js`)
 
 **71 / 71 checks passed.** Suite: `tests/e2e.mjs` (Playwright Chromium, desktop 1280×720, plus an iPhone 13 emulation). Two independent visitors are used for the multiplayer checks. Screenshots are written to `tests/screenshots/`.
 
@@ -91,6 +95,7 @@ Server and load generator ran on the **same** 4-core container, so these figures
 | 120 | 50/50/20 | ~1 ms | — | ~1 ms | 72 MB | — |
 | 1,000 | 20 × 50 | 1 ms | — | 19 ms | ~105 MB | 18 KB/s (all bots moving constantly) |
 | 3,000 | 60 × 50 | 1 ms | 70 ms | 104 ms | 124 MB | ~18 KB/s |
+| 1,000 (after interest management) | 20 × 50 | 1 ms | 2 ms | 6 ms | 115 MB | 15 KB/s |
 
 Interpretation: a single small node comfortably serves about 1,000 to 2,000 concurrent visitors. 10,000 and 100,000 need the multi-node design in ARCHITECTURE.md, which has **not been built or tested**.
 

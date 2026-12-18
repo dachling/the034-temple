@@ -294,14 +294,39 @@ wss.on('connection', (ws, req) => {
   ws.on('error', () => ws.close());
 });
 
-// 10 Hz snapshots of changed visitors per room
+// Snapshots of changed visitors per room. Interest management: visitors within
+// NEAR metres of the receiver are sent at 10 Hz; those further away are coalesced
+// and sent at 2 Hz (invisible at that distance, and it cuts traffic in busy rooms).
+// A visitor never receives their own state back.
+const NEAR = 40, FAR_EVERY = 5;
+let snapTick = 0;
+const farPending = new WeakMap<Client, Map<string, string>>();
 setInterval(() => {
+  const flushFar = ++snapTick % FAR_EVERY === 0;
+  // 10 cm / 0.01 rad precision is invisible after client smoothing and trims ~25% of bandwidth
+  const r1 = (n: number) => Math.round(n * 10) / 10;
   for (const rooms of temples.values()) for (const r of rooms.values()) {
-    const s: unknown[] = [];
-    // 10 cm / 0.01 rad precision is invisible after client smoothing and trims ~25% of bandwidth
-    const r1 = (n: number) => Math.round(n * 10) / 10;
-    for (const c of r.clients.values()) if (c.dirty) { c.dirty = false; s.push([c.id, r1(c.p[0]), r1(c.p[1]), r1(c.p[2]), Math.round(c.y * 100) / 100, c.a, r1(c.v)]); }
-    if (s.length) broadcast(r, { t: 'snap', s });
+    const changed: { c: Client; j: string }[] = [];
+    for (const c of r.clients.values()) if (c.dirty) {
+      c.dirty = false;
+      changed.push({ c, j: JSON.stringify([c.id, r1(c.p[0]), r1(c.p[1]), r1(c.p[2]), Math.round(c.y * 100) / 100, c.a, r1(c.v)]) });
+    }
+    if (!changed.length && !flushFar) continue;
+    for (const rc of r.clients.values()) {
+      let far = farPending.get(rc);
+      const out: string[] = [];
+      for (const { c, j } of changed) {
+        if (c === rc) continue;
+        const dx = c.p[0] - rc.p[0], dz = c.p[2] - rc.p[2];
+        if (dx * dx + dz * dz <= NEAR * NEAR) { out.push(j); far?.delete(c.id); }
+        else { if (!far) farPending.set(rc, (far = new Map())); far.set(c.id, j); }
+      }
+      if (flushFar && far?.size) {
+        for (const [id, j] of far) if (r.clients.has(id)) out.push(j);
+        far.clear();
+      }
+      if (out.length) send(rc, '{"t":"snap","s":[' + out.join(',') + ']}');
+    }
   }
 }, 100);
 

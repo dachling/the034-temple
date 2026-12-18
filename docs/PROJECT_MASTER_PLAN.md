@@ -44,7 +44,7 @@ Against **reference-site parity only**: about 23 of 30 features are matched or e
 
 ## Owner decisions needed
 
-1. **Hosting spend**: AWS Lightsail Singapore $12/month (about RM 49–55 including possible service tax). The earlier RM 20–45 estimate was too low for Singapore.
+1. ~~Hosting spend~~: approved 2026-12-18, Hostinger KVM 2, RM 959.76 for 24 months (renews RM 59.99/month). Purchase by owner.
 2. **DNS**: the034.com is at GoDaddy. After hosting is approved, the owner (or a delegate) edits `@` and adds `staging` per DEPLOYMENT_GUIDE.md. Email records stay as they are.
 3. **GitHub**: connect a GitHub account or name a repository so the code can be pushed and CI can run.
 4. ~~Branding~~: confirmed as **灵山寺 Lingshan Temple** (2026-12-18).

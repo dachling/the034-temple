@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { World } from './world';
+import { PathGrid } from './pathfind';
 
 /** Player locomotion + orbit / first-person camera. Keyboard, mouse and touch. */
 export class Controls {
@@ -13,6 +14,9 @@ export class Controls {
   onMoveIntent?: () => void;
   private keys = new Set<string>();
   private target: THREE.Vector3 | null = null;
+  /** Remaining waypoints after `target` (path-finding). */
+  private path: { x: number; z: number }[] = [];
+  private grid: PathGrid | null = null;
   private joy = new THREE.Vector2();
   private drag: { x: number; y: number; moved: boolean; id: number } | null = null;
   private pinch = 0;
@@ -68,7 +72,16 @@ export class Controls {
   setJoystick(x: number, y: number) { this.joy.set(x, y); if (this.joy.lengthSq() > 0.01) { this.target = null; this.intent(); } }
 
   /** Programmatic walk (rituals, map): does not count as the user taking control. */
-  walkTo(x: number, z: number) { this.target = new THREE.Vector3(x, 0, z); this.autoPath = null; }
+  walkTo(x: number, z: number) { this.route(x, z); this.autoPath = null; }
+
+  /** Plan a route around obstacles to (x, z); falls back to a straight line. */
+  private route(x: number, z: number) {
+    this.grid ??= new PathGrid(this.world.colliders, this.world.cfg.worldRadius);
+    const pts = this.grid.find(this.pos.x, this.pos.z, x, z) ?? [{ x, z }];
+    const first = pts.shift()!;
+    this.target = new THREE.Vector3(first.x, 0, first.z);
+    this.path = pts;
+  }
 
   teleport(x: number, z: number, yaw: number) { this.pos.set(x, this.world.groundY(x, z), z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.target = null; this.marker.visible = false; }
 
@@ -78,7 +91,7 @@ export class Controls {
     const targets = this.world.scene.children.filter((o) => o.name === 'terrain' || o.name === 'static');
     const hit = this.ray.intersectObjects(targets, true)[0];
     if (!hit || hit.distance > 120) return;
-    this.target = hit.point.clone();
+    this.route(hit.point.x, hit.point.z);
     this.marker.position.copy(hit.point).add(new THREE.Vector3(0, 0.06, 0));
     this.marker.visible = true;
     this.intent();
@@ -110,17 +123,20 @@ export class Controls {
       vx = Math.sin(dir) * len * maxSpeed; vz = Math.cos(dir) * len * maxSpeed;
       this.target = null; this.marker.visible = false;
     } else if (this.target) {
-      const dx = this.target.x - this.pos.x, dz = this.target.z - this.pos.z;
-      const d = Math.hypot(dx, dz);
+      let dx = this.target.x - this.pos.x, dz = this.target.z - this.pos.z, d = Math.hypot(dx, dz);
+      while (this.path.length && d < 0.6) { // reached a waypoint: head for the next one
+        const nx = this.path.shift()!; this.target.set(nx.x, 0, nx.z);
+        dx = nx.x - this.pos.x; dz = nx.z - this.pos.z; d = Math.hypot(dx, dz);
+      }
       if (d < 0.3) { this.target = null; this.marker.visible = false; }
-      else { const s = Math.min(maxSpeed, d * 3); vx = (dx / d) * s; vz = (dz / d) * s; }
+      else { const s = Math.min(maxSpeed, this.path.length ? maxSpeed : d * 3); vx = (dx / d) * s; vz = (dz / d) * s; }
     }
     if (!auto) {
       if (vx || vz) {
         const nx = this.pos.x + vx * dt, nz = this.pos.z + vz * dt;
         const [cx, cz] = this.world.collide(nx, nz);
         const moved = Math.hypot(cx - this.pos.x, cz - this.pos.z);
-        if (this.target && moved < 0.002) { this.target = null; this.marker.visible = false; } // blocked
+        if (this.target && moved < 0.002) { this.target = null; this.path = []; this.marker.visible = false; } // blocked
         this.pos.x = cx; this.pos.z = cz;
         this.speed = moved / dt;
         const want = Math.atan2(vx, vz);

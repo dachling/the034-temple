@@ -12,7 +12,7 @@ Reference: https://sansatemple.com/ ("산사 · 넓어진 마을"), investigated
 |---|---|---|---|---|---|
 | 1 | Walkable 3D temple village, Three.js + GLB models (`*.glb`, `scene-bvh-worker`) | Procedural Three.js temple engine, 17 areas, no downloaded models | ✅ | e2e "Environment: …" ×16 | Loads ~205 KB gzipped total vs multi-MB GLB/texture payload |
 | 2 | Click to walk · drag to look · scroll to zoom (on-screen hint) | Same + WASD/arrows, Q/E turn, pinch zoom, touch joystick, first-person (V) | ✅ | e2e Controls ×3, Mobile joystick | Keyboard + first-person + joystick |
-| 3 | Path-finding route worker (`village-route-worker`) | Straight-line click-to-move with collision; stops when blocked | 🟡 | e2e click-to-move | **Gap:** no path-finding around buildings yet |
+| 3 | Path-finding route worker (`village-route-worker`) | Grid A* route-finding with path smoothing for click-to-move, map travel and ritual approach walks | ✅ | e2e "walking routes around the main hall" | Plans in 5–32 ms on the main thread |
 | 4 | Greet button | Greet with 6 preset phrases, auto-shown in each viewer's language | ✅ | e2e greeting bubble | Cross-language greetings |
 | 5 | Bow button | Bow ×1/3/9/108 with joined palms | ✅ | e2e (bow via prostration cycle) | Repetition counts |
 | 6 | Wooden drum / moktak (CC BY recording) | Wooden fish (木鱼) with synthesised knock, rhythm, spatial audio for others | ✅ | e2e wooden fish | Others hear you nearby |

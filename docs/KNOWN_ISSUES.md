@@ -2,8 +2,8 @@
 
 | ID | Severity | Issue | Plan |
 |---|---|---|---|
-| KI-1 | High (launch) | Not deployed. Domain, hosting and GitHub access are needed from the owner | See NEXT_ACTIONS.md |
-| KI-2 | Medium | Click-to-move walks in a straight line and stops at obstacles (no path-finding) | Navmesh/grid A* in a worker |
+| KI-1 | High (launch) | Not deployed. Hosting is bought (Hostinger KVM 2); still needs GitHub connected, the server IPv4, and the GoDaddy records | See NEXT_ACTIONS.md |
+| KI-2 | — | ~~No path-finding~~: **fixed 2026-12-18** (grid A* with path smoothing, 5–32 ms per route) | — |
 | KI-3 | Medium | Chanting is a synthesised evocation, not real human chanting | License CC BY/CC0 recordings or commission them |
 | KI-4 | Medium | Scripture renderings (EN/BM), the loving-kindness text and UI translations have not yet had expert or native review | Engage reviewers before public launch |
 | KI-5 | Medium | One server node only. Verified 1,000 concurrent (p99 19 ms). 3,000 works but p99 is 104 ms. 10k/100k need the sharded design | Build Redis room directory plus multi-node |
