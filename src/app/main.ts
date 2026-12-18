@@ -1,0 +1,858 @@
+import * as THREE from 'three';
+import { World, dayFraction } from '../engine/world';
+import { Controls } from '../engine/controls';
+import { Avatar, ROBES } from '../engine/avatar';
+import { SoundEngine, CHANNELS, DEFAULT_AUDIO, type AudioPrefs, type Channel } from '../engine/audio';
+import { Net, type GroupSession, type PeerState, type RoomInfo } from '../engine/net';
+import { ActivityRunner, type ActivitySpec } from '../engine/activity';
+import { t, L, setLang, lang, detectLang, translateDom, registerLanguage, onLangChange } from '../engine/i18n';
+import { LANGS, type ActionId, type AvatarLook, type Lang, type PoseId, type Quality, type Season, type TimeMode, type Weather, type ZoneDef } from '../engine/types';
+import { Community, Journal, block, blocked, unblock, type Item, type Kind } from './community';
+import { THE034 } from '../temples/the034/config';
+import { DICTS, LANG_NAMES } from '../temples/the034/i18n';
+
+const CFG = THE034;
+for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
+
+// ---------------------------------------------------------------------------
+// Preferences (all local; nothing personal is sent anywhere except the chosen display name)
+// ---------------------------------------------------------------------------
+interface Prefs { name: string; look: number; quality: Quality; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean }
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true };
+const prefs: Prefs = (() => { try { const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}'); return { ...defaultPrefs, ...p, audio: { ...DEFAULT_AUDIO, ...(p.audio ?? {}), ch: { ...DEFAULT_AUDIO.ch, ...(p.audio?.ch ?? {}) } } }; } catch { return defaultPrefs; } })();
+const savePrefs = () => localStorage.setItem('t034.prefs', JSON.stringify(prefs));
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+function randomName() {
+  const adj = t('names.adj').split(','), noun = t('names.noun').split(',');
+  const a = adj[Math.floor(Math.random() * adj.length)], n = noun[Math.floor(Math.random() * noun.length)];
+  return ['zh-Hans', 'zh-Hant', 'ja'].includes(lang()) ? a + n : lang() === 'ko' ? `${a} ${n}` : lang() === 'ms' ? `${n} ${a}` : `${a} ${n}`;
+}
+
+function toast(msg: string, ms = 4000) {
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  $('toasts').appendChild(el); setTimeout(() => el.remove(), ms);
+}
+
+// ---------------------------------------------------------------------------
+// Language selects and entry screen
+// ---------------------------------------------------------------------------
+setLang(detectLang());
+function fillLangSelect(sel: HTMLSelectElement) {
+  sel.innerHTML = LANGS.map((l) => `<option value="${l}">${LANG_NAMES[l]}</option>`).join('');
+  sel.value = lang();
+  sel.onchange = () => setLang(sel.value as Lang);
+}
+fillLangSelect($<HTMLSelectElement>('entry-lang'));
+fillLangSelect($<HTMLSelectElement>('hud-lang'));
+function refreshTexts() {
+  translateDom();
+  $('entry-title').textContent = L(CFG.name);
+  $('entry-tagline').textContent = L(CFG.tagline);
+  $('brand-name').textContent = L(CFG.name);
+  document.title = `${L(CFG.name)} · the034`;
+  $<HTMLSelectElement>('entry-lang').value = lang(); $<HTMLSelectElement>('hud-lang').value = lang();
+}
+onLangChange(() => { refreshTexts(); app?.onLang(); });
+refreshTexts();
+
+const nameInput = $<HTMLInputElement>('entry-name');
+nameInput.value = prefs.name || randomName();
+$('entry-reroll').onclick = () => (nameInput.value = randomName());
+const looksEl = $('entry-looks');
+ROBES.forEach((r, i) => {
+  const b = document.createElement('button');
+  b.className = 'look' + (i === prefs.look ? ' sel' : '');
+  b.style.background = '#' + r.robe.toString(16).padStart(6, '0');
+  b.style.setProperty('--sash', '#' + r.sash.toString(16).padStart(6, '0'));
+  b.title = r.kind === 'monk' ? t('entry.monk') : t('entry.visitor');
+  b.onclick = () => { prefs.look = i; looksEl.querySelectorAll('.look').forEach((x, k) => x.classList.toggle('sel', k === i)); };
+  looksEl.appendChild(b);
+});
+
+let app: App | undefined;
+$('entry-go').onclick = () => enter();
+nameInput.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
+function enter() {
+  prefs.name = (nameInput.value.trim() || randomName()).slice(0, 20);
+  savePrefs();
+  $('entry-loading').hidden = false;
+  sessionStorage.setItem('t034.entered', '1');
+  setTimeout(() => { app = new App(); }, 30);
+}
+if (sessionStorage.getItem('t034.entered') && new URLSearchParams(location.search).get('auto') !== '0') enter();
+
+// ---------------------------------------------------------------------------
+// The running temple
+// ---------------------------------------------------------------------------
+interface Peer { av: Avatar; tgt: THREE.Vector3; yaw: number; state: PeerState }
+
+class App {
+  renderer: THREE.WebGLRenderer;
+  camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
+  world: World;
+  controls: Controls;
+  sound = new SoundEngine(prefs.audio);
+  me: Avatar;
+  peers = new Map<string, Peer>();
+  npcs: { av: Avatar; def: (typeof CFG.npcs)[number]; len: number; segs: number[] }[] = [];
+  net: Net;
+  runner: ActivityRunner;
+  community = new Community(CFG.id);
+  zone: ZoneDef | null = null;
+  rooms: RoomInfo[] = [];
+  total = 1;
+  session: GroupSession | null = null;
+  clock = new THREE.Clock();
+  fps = 60; private fpsAcc = 0; private fpsN = 0; private lowFpsFor = 0;
+  private lastTime = 0;
+  private lanternGroup = new THREE.Group();
+  private lanternCount = 0;
+  private stats = { incense: 0 };
+
+  constructor() {
+    const q = prefs.quality;
+    const canvas = $<HTMLCanvasElement>('scene');
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q !== 'low', powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2));
+    this.renderer.setSize(innerWidth, innerHeight);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.95;
+    this.renderer.shadowMap.enabled = q !== 'low';
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.world = new World(CFG, { quality: q, season: prefs.season, weather: prefs.weather, time: prefs.time });
+    this.world.scene.add(this.lanternGroup);
+    this.controls = new Controls(canvas, this.camera, this.world);
+    this.controls.firstPerson = prefs.firstPerson;
+    this.controls.teleport(CFG.spawn[0], CFG.spawn[1], CFG.spawnFacing);
+    this.controls.onMoveIntent = () => { if (this.runner.state !== 'idle') this.runner.interrupt(); };
+    this.me = new Avatar(ROBES[prefs.look] ?? ROBES[0], prefs.name, { self: true });
+    this.world.scene.add(this.me.root);
+    this.runner = new ActivityRunner({
+      walkTo: (x, z) => this.controls.walkTo(x, z),
+      distTo: (x, z) => Math.hypot(this.controls.pos.x - x, this.controls.pos.z - z),
+      face: (x, z) => { this.controls.yaw = Math.atan2(x - this.controls.pos.x, z - this.controls.pos.z); },
+      setPose: (p) => this.me.setPose(p),
+    });
+    this.runner.onChange = () => this.renderActivity();
+    this.spawnNpcs();
+    this.world.setTimeOfDay(dayFraction(prefs.time));
+    this.net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    this.setupNet();
+    this.setupHud();
+    this.loadCommunity();
+    addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
+    // audio needs a user gesture: the Enter click counts
+    this.sound.start();
+    if (CFG.waterfallPos) this.sound.setWaterfall(CFG.waterfallPos[0], 4, CFG.waterfallPos[1]);
+    $('entry').hidden = true; $('hud').hidden = false;
+    setTimeout(() => $('hint').style.opacity = '0', 9000);
+    this.renderer.setAnimationLoop(() => this.frame());
+    (window as any).__t034 = this;
+  }
+
+  onLang() {
+    this.me.setName(prefs.name, { self: true });
+    for (const n of this.npcs) n.av.setName(L(n.def.name), { npc: true });
+    this.renderActions();
+    this.renderActivity();
+    this.renderRooms();
+  }
+
+  // ------------------------------------------------------------------ NPCs
+  spawnNpcs() {
+    for (const def of CFG.npcs) {
+      const av = new Avatar({ kind: 'monk', robe: def.robe, sash: 0xd8a84a, skin: 0xf2c9a4, hair: 0 }, L(def.name), { npc: true });
+      const segs: number[] = []; let len = 0;
+      for (let i = 0; i < def.route.length; i++) {
+        const a = def.route[i], b = def.route[(i + 1) % def.route.length];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push(d); len += d;
+      }
+      if (def.pose) av.setPose(def.pose);
+      av.root.visible = prefs.showNpcs;
+      this.world.scene.add(av.root);
+      this.npcs.push({ av, def, len, segs });
+    }
+  }
+
+  updateNpcs(dt: number, now: number) {
+    const tSec = this.net.serverNow() / 1000; // shared clock: every visitor sees NPCs in the same place
+    for (const n of this.npcs) {
+      const r = n.def.route;
+      let x = r[0][0], z = r[0][1], yaw = n.av.root.rotation.y, speed = 0;
+      if (n.len > 0 && n.def.speed > 0) {
+        let d = (tSec * n.def.speed) % n.len;
+        for (let i = 0; i < r.length; i++) {
+          if (d <= n.segs[i]) {
+            const a = r[i], b = r[(i + 1) % r.length], f = d / n.segs[i];
+            x = a[0] + (b[0] - a[0]) * f; z = a[1] + (b[1] - a[1]) * f;
+            yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); speed = n.def.speed; break;
+          }
+          d -= n.segs[i];
+        }
+      } else if (n.def.pose === 'meditate' || n.def.pose === 'woodfish') {
+        yaw = n.def.pose === 'woodfish' ? Math.PI : Math.PI / 2;
+        if (n.def.pose === 'woodfish' && Math.floor(tSec * 1.2) !== n.av.root.userData.beat) {
+          n.av.root.userData.beat = Math.floor(tSec * 1.2);
+          n.av.pulse();
+          const d = this.controls.pos.distanceTo(n.av.root.position);
+          if (d < 16 && this.zone?.id === 'mainHall') this.sound.woodfish({ x, y: 1, z });
+        }
+      }
+      n.av.root.position.set(x, this.world.groundY(x, z), z);
+      let diff = yaw - n.av.root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      n.av.root.rotation.y += diff * Math.min(1, dt * 5);
+      n.av.speed = speed;
+      n.av.update(dt, now);
+    }
+  }
+
+  // ------------------------------------------------------------------ network
+  setupNet() {
+    this.net.onStatus = (s) => {
+      $('net-dot').className = 'dot ' + (s === 'online' ? '' : s === 'connecting' ? 'wait' : 'off');
+      if (s !== 'online') { this.renderRooms(); }
+    };
+    this.net.on((m) => {
+      switch (m.t) {
+        case 'welcome':
+          for (const p of this.peers.values()) p.av.dispose();
+          this.peers.clear();
+          m.peers.forEach((p) => this.addPeer(p));
+          this.rooms = m.rooms; this.total = m.total; this.session = m.session ?? null;
+          this.renderRooms(); this.renderSession();
+          break;
+        case 'join': this.addPeer(m.peer); break;
+        case 'leave': { const p = this.peers.get(m.id); if (p) { p.av.dispose(); this.peers.delete(m.id); } break; }
+        case 'snap':
+          for (const [id, x, y, z, yaw, a, v] of m.s) {
+            const p = this.peers.get(id); if (!p) continue;
+            p.tgt.set(x, y, z); p.yaw = yaw; p.av.setPose(a); p.av.speed = v;
+          }
+          break;
+        case 'counts': this.rooms = m.rooms; this.total = m.total; this.renderRooms(); break;
+        case 'session': this.session = m.session; this.renderSession(); break;
+        case 'act': this.onPeerAct(m.id, m.k, m.d); break;
+      }
+    });
+    // static preview builds have no server: run as a quiet solo visit without retry noise
+    if (import.meta.env.VITE_OFFLINE === '1') { this.net.onStatus?.('offline'); return; }
+    this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: ROBES[prefs.look] ?? ROBES[0] });
+    setInterval(() => this.net.send({ t: 'ping', c: Date.now() }), 20000);
+  }
+
+  addPeer(s: PeerState) {
+    if (s.id === this.net.id || this.peers.has(s.id)) return;
+    const av = new Avatar(s.look, s.name);
+    av.root.position.set(...s.p); av.root.rotation.y = s.y; av.setPose(s.a);
+    const hidden = blocked().includes('peer:' + s.name);
+    av.root.visible = !hidden;
+    this.world.scene.add(av.root);
+    this.peers.set(s.id, { av, tgt: new THREE.Vector3(...s.p), yaw: s.y, state: s });
+  }
+
+  onPeerAct(id: string, k: string, d: any) {
+    const p = this.peers.get(id);
+    const pos = p?.av.root.position;
+    const now = this.clock.elapsedTime;
+    if (k === 'greet' && p && p.av.root.visible) p.av.say(t(`greet.${d}`), now);
+    if (k === 'bell') { this.world.apis.bell?.ring(); this.sound.bell(this.bellPos()); }
+    if (k === 'woodfish' && pos && pos.distanceTo(this.controls.pos) < 25) { p!.av.pulse(); this.sound.woodfish(pos); }
+    if (k === 'incense') this.world.apis.burner?.addStick();
+    if (k === 'candle' && typeof d === 'string') this.world.apis[d]?.light();
+    if (k === 'offering' && d) this.showOffering(d as Item, false);
+    if (k === 'gift' && d?.to === this.net.id && p) {
+      toast(t('gift.received', { name: p.state.name, item: t(`gift.${d.item}`) }));
+      this.me.say(t(`gift.${d.item}`), now);
+      if (this.runner.state === 'idle') { this.me.setPose('tea'); setTimeout(() => { if (this.runner.state === 'idle') this.me.setPose('idle'); }, 6000); }
+    }
+  }
+
+  bellPos() { const b = CFG.structures.find((s) => s.type === 'bellTower')!; return { x: b.pos[0], y: 6, z: b.pos[1] }; }
+
+  // ------------------------------------------------------------------ main loop
+  frame() {
+    const rawDt = Math.min(1, this.clock.getDelta());
+    const dt = Math.min(0.1, rawDt); // animation step; rituals use real time so timers stay honest on slow devices
+    const now = this.clock.elapsedTime;
+    this.fpsAcc += dt; this.fpsN++;
+    if (this.fpsAcc > 1) {
+      this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
+      this.world.setTimeOfDay(dayFraction(prefs.time));
+      if (this.fps < 24 && prefs.quality !== 'low') { if (++this.lowFpsFor === 6) toast(t('perf.suggestLow')); } else this.lowFpsFor = 0;
+    }
+    this.controls.update(dt);
+    this.runner.update(rawDt);
+    const c = this.controls;
+    this.me.root.position.copy(c.pos);
+    this.me.root.rotation.y = c.yaw;
+    this.me.speed = this.runner.state === 'running' ? 0 : c.speed;
+    if (this.me.speed > 0.2 && this.me.pose !== 'idle' && this.runner.state !== 'running') this.me.setPose('idle');
+    this.me.update(dt, now);
+    this.me.root.visible = !c.firstPerson;
+    this.me.showLabel(prefs.showNames && this.camera.position.distanceTo(c.pos) > 5.5);
+    for (const p of this.peers.values()) {
+      p.av.root.position.lerp(p.tgt, Math.min(1, dt * 8));
+      let diff = p.yaw - p.av.root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      p.av.root.rotation.y += diff * Math.min(1, dt * 8);
+      p.av.update(dt, now);
+    }
+    this.updateNpcs(dt, now);
+    this.world.update(now, dt, this.camera.position, c.pos);
+    this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
+    this.updateZone();
+    // audio listener & ambience
+    const fwd = new THREE.Vector3(); this.camera.getWorldDirection(fwd);
+    const pc = CFG.pondCenter ?? [0, 0];
+    const nearWater = Math.max(0, 1 - Math.hypot(c.pos.x - pc[0], c.pos.z - pc[1]) / 35);
+    this.sound.updateWorld({ pos: this.camera.position, fwd, nearWater, raining: this.world.rain, wind: this.world.windLevel, night: this.world.night }, dt);
+    this.renderer.render(this.world.scene, this.camera);
+    if (now - this.lastTime > 0.25) { this.lastTime = now; this.tickHud(); }
+  }
+
+  updateZone() {
+    const p = this.controls.pos;
+    let best: ZoneDef | null = null, bd = Infinity;
+    for (const z of CFG.zones) {
+      const d = Math.hypot(p.x - z.center[0], p.z - z.center[1]);
+      if (d < z.radius && d < bd) { best = z; bd = d; }
+    }
+    if (best?.id !== this.zone?.id || (best === null && this.zone === null && !$('actions').childElementCount)) {
+      this.zone = best;
+      if (best) {
+        const b = $('zone-banner'); b.textContent = L(best.name); b.classList.add('show');
+        clearTimeout((b as any)._t); (b as any)._t = setTimeout(() => b.classList.remove('show'), 3000);
+      }
+      this.renderActions();
+    }
+  }
+
+  // ------------------------------------------------------------------ HUD
+  setupHud() {
+    $('btn-mute').onclick = () => { prefs.audio.muted = !prefs.audio.muted; this.sound.prefs = prefs.audio; this.sound.applyPrefs(); savePrefs(); this.tickHud(); };
+    $('btn-settings').onclick = () => this.openSettings();
+    $('btn-help').onclick = () => this.openHelp();
+    $('btn-map').onclick = () => this.openMap();
+    $('btn-board').onclick = () => this.openBoard();
+    $('btn-room').onclick = () => this.openRooms();
+    $('btn-visitors').onclick = () => this.openVisitors();
+    $('btn-chant').onclick = () => this.toggleChant();
+    $('act-pause').onclick = () => (this.runner.state === 'paused' ? this.runner.resume() : this.runner.pause());
+    $('act-stop').onclick = () => this.runner.stop(true);
+    $('act-tap').onclick = () => this.runner.advance();
+    $('modal').addEventListener('click', (e) => { if (e.target === $('modal') || (e.target as HTMLElement).classList.contains('modal-x')) this.closeModal(); });
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.closeModal();
+      if (e.key === ' ' && this.runner.state === 'running' && !(e.target as HTMLElement).closest('input,textarea')) { this.runner.advance(); e.preventDefault(); }
+    });
+    if (isTouch) this.setupJoystick();
+    this.renderActions();
+    this.renderRooms();
+  }
+
+  tickHud() {
+    $('btn-mute').textContent = prefs.audio.muted ? '🔇' : '🔊';
+    $('btn-chant').textContent = this.sound.chanting ? t('hud.stopChant') : t('hud.chant');
+    if (this.runner.spec) this.renderActivity();
+    this.renderSession();
+  }
+
+  setupJoystick() {
+    const j = $('joystick'); j.hidden = false;
+    const knob = j.querySelector('i') as HTMLElement;
+    let id: number | null = null;
+    const move = (e: PointerEvent) => {
+      const r = j.getBoundingClientRect();
+      let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+      const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+      knob.style.transform = `translate(${x * 34}px, ${y * 34}px)`;
+      this.controls.setJoystick(x, -y);
+    };
+    j.addEventListener('pointerdown', (e) => { id = e.pointerId; j.setPointerCapture(id); move(e); e.stopPropagation(); });
+    j.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+    const end = () => { id = null; knob.style.transform = ''; this.controls.setJoystick(0, 0); };
+    j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end);
+  }
+
+  renderRooms() {
+    const n = this.net?.status === 'online' ? (this.rooms.find((r) => r.id === this.net.room)?.n ?? 1) : 1;
+    $('room-label').textContent = this.net?.status === 'online' ? t('hud.room', { room: this.net.room }) : t('hud.solo');
+    $('visitor-count').textContent = this.net?.status === 'online' ? `${n} · ${t('hud.online', { n: this.total })}` : '1';
+  }
+
+  renderSession() {
+    const s = this.session; const el = $('session-banner');
+    if (!s || this.net.serverNow() > s.startedAt + s.duration * 1000) { el.hidden = true; return; }
+    const left = Math.max(0, Math.round((s.startedAt + s.duration * 1000 - this.net.serverNow()) / 1000));
+    const mmss = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    const joined = this.runner.spec?.id === 'group';
+    el.hidden = false;
+    if (el.dataset.state !== `${s.kind}${joined}`) {
+      el.dataset.state = `${s.kind}${joined}`;
+      el.innerHTML = `<div><strong>${t(s.kind === 'chant' ? 'session.chant' : 'session.meditate')}</strong> · <span class="left"></span></div>${joined ? '' : `<button class="ghost" id="join-session">${t('session.join')}</button>`}`;
+      el.querySelector('#join-session')?.addEventListener('click', () => this.joinSession());
+    }
+    el.querySelector('.left')!.textContent = mmss;
+  }
+
+  // ------------------------------------------------------------------ actions
+  renderActions() {
+    const bar = $('actions');
+    const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['more', '⋯']];
+    const zoneActs = this.zone?.actions ?? [];
+    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑' };
+    let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
+    if (zoneActs.length) html += '<span class="act-sep"></span>';
+    html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
+    bar.innerHTML = html;
+    bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => this.doAction(b.dataset.a as ActionId | 'more')));
+  }
+
+  renderActivity() {
+    const s = this.runner.spec; const el = $('activity');
+    if (!s) { el.hidden = true; return; }
+    el.hidden = false;
+    $('act-title').textContent = s.title;
+    $('act-count').textContent = this.runner.state === 'approach' ? '' : s.target ? `${this.runner.count} / ${s.target}` : s.interval ? String(this.runner.count) : '';
+    const status = this.runner.state === 'approach' ? t('act.walking') : this.runner.state === 'paused' ? t('act.paused') : s.status?.(this.runner.elapsed, this.runner.count) ?? '';
+    $('act-status').textContent = status;
+    $('act-bar').style.width = `${Math.round(this.runner.progress * 100)}%`;
+    $('act-pause').textContent = this.runner.state === 'paused' ? t('act.resume') : t('act.pause');
+    $('act-tap').hidden = !s.manual && !s.interval;
+    const beads = $('act-beads');
+    beads.hidden = s.id !== 'beads';
+    if (s.id === 'beads') {
+      if (beads.childElementCount !== 109) beads.innerHTML = '<i class="guru"></i>' + '<i></i>'.repeat(108);
+      beads.querySelectorAll('i').forEach((b, i) => i > 0 && b.classList.toggle('on', i <= this.runner.count));
+    }
+  }
+
+  doAction(a: ActionId | 'more') {
+    const z = this.zone;
+    const zoneStand = z?.stand, zoneFace = z?.face;
+    const R = this.runner;
+    const S = this.sound;
+    const pulse = () => this.me.pulse();
+    switch (a) {
+      case 'more': return this.openMore();
+      case 'greet': return this.openGreet();
+      case 'palms': return R.start({ id: 'palms', title: t('action.palms'), pose: 'palms' });
+      case 'sit': return R.start({ id: 'sit', title: t('action.sit'), pose: 'sit', status: () => t('act.sitHint') });
+      case 'kneel': return R.start({ id: 'kneel', title: t('action.kneel'), pose: 'kneel', stand: zoneStand, face: zoneFace });
+      case 'bow': return this.openBowChoice();
+      case 'prostrate108': return this.startProstrations(108, zoneStand, zoneFace);
+      case 'beads108': return R.start({
+        id: 'beads', title: t('action.beads108'), pose: 'beads', interval: 1.6, target: 108, manual: false,
+        onTick: () => { S.bead(); pulse(); }, status: () => t('act.beadsHint'),
+        onEnd: (done) => done && (S.bowl(), toast(t('done.beads'))),
+      });
+      case 'woodfish': {
+        const tempo = 72;
+        return R.start({
+          id: 'woodfish', title: t('action.woodfish'), pose: 'woodfish', interval: 60 / tempo,
+          onTick: () => { S.woodfish(); pulse(); this.net.send({ t: 'act', k: 'woodfish' }); }, status: () => t('act.woodfishHint'),
+        });
+      }
+      case 'meditate': return this.openMeditate();
+      case 'chant': return this.toggleChant(true);
+      case 'bell': {
+        const bp = this.bellPos();
+        return R.start({
+          id: 'bell', title: t('action.bell'), pose: 'bell', interval: 7, target: 3, stand: zoneStand, face: zoneFace,
+          onStart: () => R.advance(),
+          onTick: () => { pulse(); setTimeout(() => { this.world.apis.bell?.ring(); S.bell(bp); this.net.send({ t: 'act', k: 'bell' }); }, 350); },
+          status: () => t('act.bellHint'),
+        });
+      }
+      case 'incense': { let placed = false; return R.start({
+        id: 'incense', title: t('action.incense'), pose: 'incense', interval: 7, target: 1, stand: zoneStand, face: zoneFace,
+        poseAt: (f) => (f < 0.45 ? 'incense' : f < 0.6 ? 'palms' : 'bow'),
+        onFrame: (_dt, el) => { if (el > 2.8 && !placed) { placed = true; this.world.apis.burner?.addStick(); this.net.send({ t: 'act', k: 'incense' }); } },
+        status: () => t('act.incenseHint'),
+        onEnd: (done) => { if (done) toast(t('done.incense')); },
+      }); }
+      case 'candle': {
+        const altar = z?.id === 'guanyin' ? 'guanyinAltar' : z?.id === 'memorial' ? 'memorialAltar' : 'mainAltar';
+        return R.start({
+          id: 'candle', title: t('action.candle'), pose: 'kneel', duration: 4, stand: zoneStand, face: zoneFace,
+          onEnd: (done) => { if (done) { this.world.apis[altar]?.light(); this.net.send({ t: 'act', k: 'candle', d: altar }); toast(t('done.candle')); } },
+        });
+      }
+      case 'circumambulate': return this.startCircumambulation();
+      case 'tea': return R.start({
+        id: 'tea', title: t('action.tea'), pose: 'tea', interval: 6, stand: zoneStand, face: zoneFace,
+        onTick: pulse, status: () => t('act.teaHint'),
+      });
+      case 'scripture': return this.openScripture();
+      case 'lantern': case 'plaque': case 'lotus': case 'gratitude': case 'memorial': return this.openWriter(a);
+      case 'journal': return this.openJournal();
+    }
+  }
+
+  openBowChoice() {
+    this.modal(`<h2>${t('action.bow')}</h2><div class="row wrap gap">
+      ${[1, 3, 9, 108].map((n) => `<button class="ghost" data-n="${n}">${t('bow.times', { n })}</button>`).join('')}
+      <button class="ghost" data-n="p108">${t('action.prostrate108')}</button></div><p class="muted small">${t('bow.note')}</p>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('button[data-n]').forEach((b) => (b.onclick = () => {
+      this.closeModal();
+      if (b.dataset.n === 'p108') return this.startProstrations(108, this.zone?.stand, this.zone?.face);
+      const n = Number(b.dataset.n);
+      this.runner.start({
+        id: 'bow', title: t('action.bow'), pose: 'palms', interval: 3, target: n,
+        poseAt: (f) => (f < 0.3 ? 'palms' : f < 0.75 ? 'bow' : 'palms'),
+        onTick: () => this.sound.rustle(),
+        onEnd: (done) => done && n >= 9 && toast(t('done.bows', { n })),
+      });
+    }));
+  }
+
+  startProstrations(n: number, stand?: [number, number], face?: [number, number]) {
+    this.runner.start({
+      id: 'prostrate', title: t('action.prostrate108'), pose: 'palms', interval: 5.5, target: n, stand, face,
+      poseAt: (f) => (f < 0.18 ? 'palms' : f < 0.35 ? 'kneel' : f < 0.72 ? 'prostrate' : f < 0.86 ? 'kneel' : 'palms'),
+      onTick: (c) => { this.sound.rustle(); if (c % 27 === 0) this.sound.bowl(); },
+      status: () => t('act.prostrateHint'),
+      onEnd: (done, c) => done ? (this.sound.bowl(), toast(t('done.prostrate'))) : c > 0 && toast(t('done.partial', { n: c })),
+    });
+  }
+
+  startCircumambulation() {
+    const [cx, cz] = CFG.pagodaCenter!; const r = CFG.pagodaRadius!;
+    const p = this.controls.pos;
+    let theta = Math.atan2(p.x - cx, -(p.z - cz));
+    const start = theta; let rad = Math.max(r, Math.hypot(p.x - cx, p.z - cz));
+    const laps = 3;
+    this.runner.start({
+      id: 'circum', title: t('action.circumambulate'), pose: 'palms', target: laps,
+      onStart: () => {
+        this.controls.autoPath = (dt) => {
+          if (this.runner.state !== 'running') return null;
+          theta += dt * (1.15 / r); rad += (r - rad) * Math.min(1, dt * 2);
+          const lap = Math.floor((theta - start) / (Math.PI * 2));
+          if (lap > this.runner.count) { this.runner.advance(); this.sound.bowl(); }
+          return { x: cx + Math.sin(theta) * rad, z: cz - Math.cos(theta) * rad, yaw: Math.atan2(Math.cos(theta), Math.sin(theta)) };
+        };
+      },
+      onFrame: () => this.me.speed = 1.15,
+      status: () => t('act.circumHint'),
+      onEnd: (done) => { this.controls.autoPath = null; if (done) toast(t('done.circum')); },
+    });
+  }
+
+  toggleChant(withPose = false) {
+    if (this.sound.chanting) { this.sound.stopChant(); if (this.runner.spec?.id === 'chant') this.runner.stop(true); }
+    else {
+      this.sound.start(); this.sound.startChant();
+      if (withPose) this.runner.start({ id: 'chant', title: t('action.chant'), pose: this.zone?.id === 'mainHall' ? 'kneel' : 'palms', stand: this.zone?.stand, face: this.zone?.face, status: () => t('act.chantHint'), onEnd: () => this.sound.stopChant() });
+      toast(t('chant.note'));
+    }
+    this.tickHud();
+  }
+
+  // ------------------------------------------------------------------ meditation
+  openMeditate() {
+    this.modal(`<h2>${t('action.meditate')}</h2>
+      <p class="muted small">${t('med.intro')}</p>
+      <div class="row wrap gap">${[3, 5, 10, 20, 30].map((m) => `<button class="ghost" data-m="${m}">${t('med.min', { n: m })}</button>`).join('')}</div>
+      <h3>${t('med.together')}</h3>
+      <p class="muted small">${t('med.togetherNote')}</p>
+      <div class="row wrap gap">${[5, 10, 20].map((m) => `<button class="ghost" data-g="${m}">${t('med.startGroup', { n: m })}</button>`).join('')}</div>`);
+    const body = $('modal-body');
+    body.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => { this.closeModal(); this.startMeditation(Number(b.dataset.m) * 60); }));
+    body.querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => (b.onclick = () => {
+      this.closeModal();
+      if (this.net.status !== 'online') { toast(t('net.needOnline')); return this.startMeditation(Number(b.dataset.g) * 60); }
+      this.net.send({ t: 'act', k: 'session', d: { kind: 'meditate', duration: Number(b.dataset.g) * 60 } });
+      setTimeout(() => this.joinSession(), 400);
+    }));
+  }
+
+  startMeditation(seconds: number, id = 'meditate') {
+    this.sound.bowl();
+    const music = !this.sound.music; if (music) this.sound.startMusic();
+    this.runner.start({
+      id, title: id === 'group' ? t('session.meditate') : t('action.meditate'), pose: 'meditate', duration: seconds,
+      stand: this.zone?.actions.includes('meditate') ? this.zone.stand : undefined, face: this.zone?.face,
+      status: (el) => {
+        const left = Math.max(0, Math.ceil(seconds - el));
+        const breath = (el % 10) < 4 ? t('med.in') : t('med.out');
+        return `${breath} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      },
+      onEnd: (done) => { if (music) this.sound.stopMusic(); if (done) { this.sound.bowl(); toast(t('done.meditate')); } },
+    });
+  }
+
+  joinSession() {
+    const s = this.session; if (!s) return;
+    const left = (s.startedAt + s.duration * 1000 - this.net.serverNow()) / 1000;
+    if (left < 5) return;
+    if (s.kind === 'chant') { this.toggleChant(true); return; }
+    this.startMeditation(left, 'group');
+    this.renderSession();
+  }
+
+  // ------------------------------------------------------------------ greetings & visitors
+  openGreet() {
+    this.modal(`<h2>${t('action.greet')}</h2><p class="muted small">${t('greet.note')}</p><div class="list">${[1, 2, 3, 4, 5, 6].map((i) => `<button class="ghost" data-g="${i}">${t('greet.' + i)}</button>`).join('')}</div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-g]').forEach((b) => (b.onclick = () => {
+      this.closeModal();
+      const i = Number(b.dataset.g);
+      this.me.say(t('greet.' + i), this.clock.elapsedTime);
+      this.net.send({ t: 'act', k: 'greet', d: i });
+      this.runner.start({ id: 'greet', title: t('action.greet'), pose: 'greet', duration: 2.2 });
+    }));
+  }
+
+  openVisitors() {
+    const humans = [...this.peers.entries()];
+    const near = humans.map(([id, p]) => ({ id, p, d: p.av.root.position.distanceTo(this.controls.pos) })).sort((a, b) => a.d - b.d);
+    const bl = blocked();
+    this.modal(`<h2>${t('visitors.title')}</h2>
+      <p class="muted small">${this.net.status === 'online' ? t('visitors.summary', { n: humans.length + 1, room: this.net.room, total: this.total }) : t('visitors.offline')}</p>
+      <div class="list">
+        <div class="card"><strong>${esc(prefs.name)}</strong> <span class="muted small">(${t('visitors.you')})</span></div>
+        ${near.map(({ id, p, d }) => {
+          const isBlocked = bl.includes('peer:' + p.state.name);
+          return `<div class="card"><strong>${esc(p.state.name)}</strong> <span class="muted small">${Math.round(d)} m</span>
+          <div class="meta"><span>${t('visitors.human')}</span><span>
+            <button data-gift="${id}" data-item="tea">${t('gift.offerTea')}</button>
+            <button data-gift="${id}" data-item="coffee">${t('gift.offerCoffee')}</button>
+            <button data-block="${esc(p.state.name)}">${isBlocked ? t('mod.unblock') : t('mod.block')}</button></span></div></div>`;
+        }).join('')}
+        ${this.npcs.map((n) => `<div class="card"><strong>${esc(L(n.def.name))}</strong><span class="badge">AI</span><div class="meta"><span>${t('visitors.ai')}</span></div></div>`).join('')}
+      </div>`);
+    const body = $('modal-body');
+    body.querySelectorAll<HTMLButtonElement>('[data-gift]').forEach((b) => (b.onclick = () => {
+      this.net.send({ t: 'act', k: 'gift', d: { to: b.dataset.gift, item: b.dataset.item } });
+      toast(t('gift.sent', { item: t('gift.' + b.dataset.item) }));
+      this.runner.start({ id: 'tea', title: t('action.tea'), pose: 'tea', duration: 6 });
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-block]').forEach((b) => (b.onclick = () => {
+      const key = 'peer:' + b.dataset.block;
+      if (blocked().includes(key)) unblock(key); else block(key);
+      for (const p of this.peers.values()) p.av.root.visible = !blocked().includes('peer:' + p.state.name);
+      this.openVisitors();
+    }));
+  }
+
+  openRooms() {
+    if (this.net.status !== 'online') { toast(t('visitors.offline')); return; }
+    this.modal(`<h2>${t('rooms.title')}</h2><p class="muted small">${t('rooms.note')}</p><div class="list">${this.rooms.map((r) =>
+      `<button class="ghost" data-r="${r.id}" ${r.n >= r.cap && r.id !== this.net.room ? 'disabled' : ''}>${t('hud.room', { room: r.id })} · ${r.n}/${r.cap}${r.id === this.net.room ? ' ✓' : ''}</button>`).join('')}</div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => { this.closeModal(); this.net.switchRoom(b.dataset.r!); }));
+  }
+
+  // ------------------------------------------------------------------ community
+  async loadCommunity() {
+    const items = await this.community.list();
+    for (const it of items.slice(-150)) this.showOffering(it, true);
+    const s = await this.community.stats();
+    if (s) this.stats.incense = s.incense;
+  }
+
+  showOffering(it: Item, silent: boolean) {
+    if (it.kind === 'plaque') this.world.apis.wishTree?.add(it.color);
+    if (it.kind === 'lotus') this.world.apis.pond?.addLamp(it.color);
+    if (it.kind === 'lantern') this.addLantern(it.color);
+    if (!silent && it.text && (it.kind === 'lantern' || it.kind === 'plaque')) toast(`${it.name}: ${it.text.slice(0, 60)}`);
+  }
+
+  addLantern(color: number) {
+    // community lanterns hang in rows over the lantern garden
+    const i = this.lanternCount++ % 120;
+    const row = Math.floor(i / 20), col = i % 20;
+    const x = -37 + col * 1.15, z = 41 + row * 2.6, y = 3.6 + Math.sin(col * 0.4) * 0.15;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9 }));
+    m.scale.y = 1.25; m.position.set(x, y, z);
+    if (this.lanternGroup.children.length >= 120) this.lanternGroup.remove(this.lanternGroup.children[0]);
+    this.lanternGroup.add(m);
+  }
+
+  openWriter(kind: Kind) {
+    const colors = [0xd8352a, 0xf2a03d, 0xf6d06b, 0x7fb069, 0x6a9fd4, 0xf3a6c0, 0xf7f1e3];
+    let color = colors[0];
+    const max = kind === 'lotus' ? 80 : 200;
+    this.modal(`<h2>${t('action.' + kind)}</h2><p class="muted small">${t('write.' + kind)}</p>
+      <textarea id="w-text" maxlength="${max}" placeholder="${t('write.placeholder')}"></textarea>
+      <div class="row wrap gap" style="margin:10px 0">${colors.map((c, i) => `<button class="swatch${i ? '' : ' sel'}" data-c="${c}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
+      <div class="row gap"><button class="primary" id="w-go">${t('write.offer')}</button><button class="ghost" id="w-board">${t('hud.board')}</button></div>
+      <p class="tiny muted">${t('write.rules')}</p>`);
+    const body = $('modal-body');
+    body.querySelectorAll<HTMLButtonElement>('.swatch').forEach((b) => (b.onclick = () => { color = Number(b.dataset.c); body.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('sel', x === b)); }));
+    $('w-board').onclick = () => this.openBoard(kind);
+    $('w-go').onclick = async () => {
+      const text = ($('w-text') as HTMLTextAreaElement).value.trim();
+      if (!text && kind !== 'lotus') { toast(t('write.empty')); return; }
+      try {
+        const it = await this.community.create(kind, text, prefs.name, color);
+        this.closeModal();
+        this.showOffering(it, true);
+        this.net.send({ t: 'act', k: 'offering', d: it });
+        const pose: PoseId = kind === 'lotus' ? 'kneel' : 'palms';
+        this.runner.start({ id: 'offer', title: t('action.' + kind), pose, duration: 3, stand: this.zone?.stand, face: this.zone?.face });
+        if (kind === 'memorial') this.world.apis.memorialAltar?.light();
+        toast(t('write.done'));
+      } catch (e) { toast(t('write.error', { msg: String((e as Error).message) })); }
+    };
+  }
+
+  async openBoard(kind: Kind = 'lantern') {
+    const kinds: Kind[] = ['lantern', 'plaque', 'lotus', 'gratitude', 'memorial'];
+    const items = (await this.community.list(kind)).slice().reverse();
+    this.modal(`<h2>${t('board.title')}</h2>
+      <div class="tabs">${kinds.map((k) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}">${t('action.' + k)}</button>`).join('')}</div>
+      ${this.community.online ? '' : `<p class="tiny muted">${t('board.local')}</p>`}
+      <div class="list">${items.length ? items.map((i) => `<div class="card" data-id="${i.id}">
+        <div>${esc(i.text) || '—'}</div>
+        <div class="meta"><span>${esc(i.name)} · ${new Date(i.createdAt).toLocaleDateString(lang())}</span><span>
+        ${i.mine ? `<button data-edit="${i.id}">${t('mod.edit')}</button><button data-del="${i.id}">${t('mod.delete')}</button>` : `<button data-rep="${i.id}">${t('mod.report')}</button><button data-blk="${esc(i.author)}">${t('mod.block')}</button>`}
+        </span></div></div>`).join('') : `<p class="muted">${t('board.empty')}</p>`}</div>
+      <p class="tiny muted">${t('board.privacy')}</p>`);
+    const body = $('modal-body');
+    body.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => (b.onclick = () => this.openBoard(b.dataset.k as Kind)));
+    body.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) => (b.onclick = async () => { if (confirm(t('mod.confirmDelete'))) { await this.community.remove(b.dataset.del!); this.openBoard(kind); } }));
+    body.querySelectorAll<HTMLButtonElement>('[data-edit]').forEach((b) => (b.onclick = async () => {
+      const it = items.find((i) => i.id === b.dataset.edit)!;
+      const text = prompt(t('mod.edit'), it.text);
+      if (text !== null) { try { await this.community.update(it.id, text.trim()); } catch (e) { toast(String((e as Error).message)); } this.openBoard(kind); }
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-rep]').forEach((b) => (b.onclick = async () => {
+      const reason = prompt(t('mod.reportReason')) ?? '';
+      await this.community.report(b.dataset.rep!, reason); toast(t('mod.reported'));
+    }));
+    body.querySelectorAll<HTMLButtonElement>('[data-blk]').forEach((b) => (b.onclick = () => { block(b.dataset.blk!); toast(t('mod.blocked')); this.openBoard(kind); }));
+  }
+
+  openJournal() {
+    const render = () => {
+      const list = Journal.all();
+      this.modal(`<h2>${t('action.journal')}</h2><p class="muted small">${t('journal.private')}</p>
+        <textarea id="j-text" maxlength="4000" placeholder="${t('journal.placeholder')}"></textarea>
+        <div class="row gap" style="margin:8px 0 14px"><button class="primary" id="j-save">${t('journal.save')}</button></div>
+        <div class="list">${list.map((e) => `<div class="card"><div style="white-space:pre-wrap">${esc(e.text)}</div><div class="meta"><span>${new Date(e.at).toLocaleString(lang())}</span><span><button data-e="${e.id}">${t('mod.edit')}</button><button data-d="${e.id}">${t('mod.delete')}</button></span></div></div>`).join('')}</div>`);
+      $('j-save').onclick = () => { const v = ($('j-text') as HTMLTextAreaElement).value.trim(); if (v) { Journal.add(v); render(); } };
+      $('modal-body').querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => (b.onclick = () => { if (confirm(t('mod.confirmDelete'))) { Journal.remove(b.dataset.d!); render(); } }));
+      $('modal-body').querySelectorAll<HTMLButtonElement>('[data-e]').forEach((b) => (b.onclick = () => {
+        const e = Journal.all().find((x) => x.id === b.dataset.e)!; const v = prompt(t('mod.edit'), e.text); if (v !== null) { Journal.edit(e.id, v); render(); }
+      }));
+    };
+    render();
+  }
+
+  // ------------------------------------------------------------------ scriptures
+  openScripture(id = 'heart') {
+    const s = CFG.scriptures.find((x) => x.id === id) ?? CFG.scriptures[0];
+    this.modal(`<h2>${t('action.scripture')}</h2>
+      <div class="tabs">${CFG.scriptures.map((x) => `<button data-s="${x.id}" class="${x.id === s.id ? 'on' : ''}">${esc(L(x.title))}</button>`).join('')}</div>
+      <div class="scripture">${esc(L(s.text))}</div>
+      <p class="tiny muted">${t('scripture.source')}: ${esc(s.source)}<br>${esc(s.licence)}</p>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => (b.onclick = () => this.openScripture(b.dataset.s)));
+    if (this.runner.spec?.id !== 'read') this.runner.start({ id: 'read', title: t('action.scripture'), pose: 'read', status: () => L(s.title) });
+  }
+
+  // ------------------------------------------------------------------ more / map / settings / help
+  openMore() {
+    const items: ActionId[] = ['palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
+    this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
+      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button></div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));
+    $('modal-body').querySelector<HTMLButtonElement>('[data-x=visitors]')!.onclick = () => this.openVisitors();
+    $('modal-body').querySelector<HTMLButtonElement>('[data-x=map]')!.onclick = () => this.openMap();
+  }
+
+  openMap() {
+    this.modal(`<h2>${t('hud.map')}</h2><canvas id="map" class="map" width="600" height="600"></canvas>
+      <div class="zone-list">${CFG.zones.map((z) => `<button data-z="${z.id}">${esc(L(z.name))}</button>`).join('')}</div>`);
+    const cv = $<HTMLCanvasElement>('map'); const g = cv.getContext('2d')!;
+    const S = 600 / 280, toC = (x: number, z: number) => [300 + x * S, 300 + (z - 0) * S];
+    g.fillStyle = '#dfe6d2'; g.fillRect(0, 0, 600, 600);
+    g.fillStyle = '#c8d6b8'; g.beginPath(); g.arc(300, 300, CFG.worldRadius * S, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#8a7f6a'; g.lineWidth = 3; const [wx, wz] = toC(-45, -68); g.strokeRect(wx, wz, 90 * S, 130 * S);
+    for (const s of CFG.structures) {
+      const [x, y] = toC(...s.pos);
+      g.fillStyle = s.type === 'pond' ? '#6aa5b8' : s.type === 'hall' ? '#9b2d20' : s.type === 'pagoda' ? '#8a8476' : s.type === 'bamboo' ? '#6f9a3f' : '';
+      if (!g.fillStyle || s.type === 'path' || s.type === 'trees') continue;
+      const r = s.type === 'pond' ? 11 * S : s.type === 'hall' ? 6 * S : s.type === 'bamboo' ? 12 * S : 4 * S;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    g.font = '13px system-ui'; g.textAlign = 'center';
+    for (const z of CFG.zones) { const [x, y] = toC(...z.center); g.fillStyle = '#1f2a26'; g.fillText(L(z.name), x, y - 10); }
+    for (const p of this.peers.values()) { const [x, y] = toC(p.av.root.position.x, p.av.root.position.z); g.fillStyle = '#2c5a8c'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
+    const [mx, my] = toC(this.controls.pos.x, this.controls.pos.z); g.fillStyle = '#e8a03a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 7, 0, 7); g.fill(); g.stroke();
+    const go = (z: ZoneDef) => {
+      this.closeModal(); this.runner.interrupt();
+      const [x, zz] = z.stand ?? [z.center[0], z.center[1] + Math.min(5, z.radius - 1)];
+      const face = z.face ?? z.center;
+      this.controls.teleport(x, zz, Math.atan2(face[0] - x, face[1] - zz));
+    };
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-z]').forEach((b) => (b.onclick = () => go(CFG.zones.find((z) => z.id === b.dataset.z)!)));
+    cv.onclick = (e) => {
+      const r = cv.getBoundingClientRect(); const x = ((e.clientX - r.left) / r.width * 600 - 300) / S, z = ((e.clientY - r.top) / r.height * 600 - 300) / S;
+      let best = CFG.zones[0], bd = Infinity; for (const zz of CFG.zones) { const d = Math.hypot(zz.center[0] - x, zz.center[1] - z); if (d < bd) { bd = d; best = zz; } }
+      go(best);
+    };
+  }
+
+  openSettings() {
+    const opt = (v: string, cur: string, label: string) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label}</option>`;
+    const a = prefs.audio;
+    this.modal(`<h2>${t('hud.settings')}</h2>
+      <h3>${t('settings.display')}</h3>
+      <div class="form-row">
+        <label>${t('settings.name')}</label><input type="text" id="s-name" maxlength="20" value="${esc(prefs.name)}">
+        <label>${t('settings.quality')}</label><select id="s-quality">${(['low', 'medium', 'high'] as const).map((q) => opt(q, prefs.quality, t('quality.' + q))).join('')}</select>
+        <label>${t('settings.camera')}</label><select id="s-camera">${opt('third', prefs.firstPerson ? 'first' : 'third', t('camera.third'))}${opt('first', prefs.firstPerson ? 'first' : 'third', t('camera.first'))}</select>
+        <label>${t('settings.time')}</label><select id="s-time">${(['local', 'cycle', 'dawn', 'day', 'dusk', 'night'] as const).map((q) => opt(q, prefs.time, t('time.' + q))).join('')}</select>
+        <label>${t('settings.season')}</label><select id="s-season">${(['auto', 'spring', 'summer', 'autumn', 'winter'] as const).map((q) => opt(q, prefs.season, t('season.' + q))).join('')}</select>
+        <label>${t('settings.weather')}</label><select id="s-weather">${(['auto', 'clear', 'cloudy', 'rain', 'snow', 'mist'] as const).map((q) => opt(q, prefs.weather, t('weather.' + q))).join('')}</select>
+        <label>${t('settings.names')}</label><input type="checkbox" id="s-names" ${prefs.showNames ? 'checked' : ''}>
+        <label>${t('settings.npcs')}</label><input type="checkbox" id="s-npcs" ${prefs.showNpcs ? 'checked' : ''}>
+      </div>
+      <h3>${t('settings.sound')}</h3>
+      <div class="form-row">
+        <label>${t('settings.master')}</label><input type="range" id="s-master" min="0" max="1" step="0.05" value="${a.master}">
+        ${CHANNELS.map((c) => `<label>${t('ch.' + c)}</label><input type="range" data-ch="${c}" min="0" max="1" step="0.05" value="${a.ch[c]}">`).join('')}
+      </div>
+      <p class="tiny muted">${t('settings.reloadNote')}</p>
+      <div class="row gap"><button class="primary" id="s-save">${t('settings.save')}</button></div>`);
+    const body = $('modal-body');
+    $<HTMLInputElement>('s-master').oninput = (e) => { a.master = Number((e.target as HTMLInputElement).value); this.sound.applyPrefs(); };
+    body.querySelectorAll<HTMLInputElement>('[data-ch]').forEach((r) => (r.oninput = () => { a.ch[r.dataset.ch as Channel] = Number(r.value); this.sound.applyPrefs(); }));
+    $<HTMLSelectElement>('s-weather').onchange = (e) => { prefs.weather = (e.target as HTMLSelectElement).value as Weather; this.world.setWeather(prefs.weather === 'auto' ? 'clear' : prefs.weather as Exclude<Weather, 'auto'>); };
+    $<HTMLSelectElement>('s-time').onchange = (e) => { prefs.time = (e.target as HTMLSelectElement).value as TimeMode; this.world.setTimeOfDay(dayFraction(prefs.time)); };
+    $<HTMLSelectElement>('s-camera').onchange = (e) => { prefs.firstPerson = (e.target as HTMLSelectElement).value === 'first'; this.controls.firstPerson = prefs.firstPerson; };
+    $('s-save').onclick = () => {
+      const needReload = $<HTMLSelectElement>('s-quality').value !== prefs.quality || $<HTMLSelectElement>('s-season').value !== prefs.season;
+      prefs.quality = $<HTMLSelectElement>('s-quality').value as Quality;
+      prefs.season = $<HTMLSelectElement>('s-season').value as Season;
+      prefs.showNames = $<HTMLInputElement>('s-names').checked;
+      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked;
+      const nm = $<HTMLInputElement>('s-name').value.trim().slice(0, 20);
+      if (nm && nm !== prefs.name) { prefs.name = nm; this.me.setName(nm, { self: true }); this.net.send({ t: 'act', k: 'rename', d: nm }); }
+      for (const n of this.npcs) n.av.root.visible = prefs.showNpcs;
+      this.world.scene.traverse((o) => { if ((o as THREE.Sprite).isSprite && o.parent?.parent !== null && o.renderOrder === 10) o.visible = prefs.showNames; });
+      savePrefs(); this.closeModal();
+      if (needReload) location.reload();
+    };
+  }
+
+  openHelp() {
+    this.modal(`<h2>${t('help.title')}</h2>
+      <h3>${t('help.controls')}</h3><p class="small">${t('help.controlsText')}</p>
+      <h3>${t('help.etiquette')}</h3><p class="small">${t('help.etiquetteText')}</p>
+      <h3>${t('help.respect')}</h3><p class="small">${t('help.respectText')}</p>
+      <h3>${t('help.privacy')}</h3><p class="small">${t('help.privacyText')}</p>
+      <h3>${t('help.credits')}</h3><p class="small">${t('help.creditsText')}</p>
+      <p class="tiny muted">FPS ${Math.round(this.fps)} · ${this.renderer.info.render.calls} draw calls · ${prefs.quality}</p>`);
+  }
+
+  modal(html: string) { $('modal-body').innerHTML = html; $('modal').hidden = false; }
+  closeModal() {
+    if ($('modal').hidden) return;
+    $('modal').hidden = true;
+    if (this.runner.spec?.id === 'read') this.runner.stop(true);
+  }
+}

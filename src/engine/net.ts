@@ -1,0 +1,103 @@
+import type { AvatarLook, PoseId } from './types';
+
+// Wire protocol (JSON). Kept tiny: positions are rounded to 2 decimals.
+export type ClientMsg =
+  | { t: 'hello'; temple: string; name: string; look: AvatarLook; token?: string; room?: string }
+  | { t: 's'; p: [number, number, number]; y: number; a: PoseId; v: number }
+  | { t: 'act'; k: string; d?: unknown }
+  | { t: 'room'; room: string }
+  | { t: 'ping'; c: number };
+
+export interface PeerState { id: string; name: string; look: AvatarLook; p: [number, number, number]; y: number; a: PoseId; v: number }
+
+export type ServerMsg =
+  | { t: 'welcome'; id: string; token: string; room: string; peers: PeerState[]; rooms: RoomInfo[]; total: number; session?: GroupSession | null; serverTime: number }
+  | { t: 'join'; peer: PeerState }
+  | { t: 'leave'; id: string }
+  | { t: 'snap'; s: [string, number, number, number, number, PoseId, number][] }
+  | { t: 'act'; id: string; k: string; d?: unknown }
+  | { t: 'counts'; rooms: RoomInfo[]; total: number }
+  | { t: 'session'; session: GroupSession | null }
+  | { t: 'community'; item: unknown }
+  | { t: 'pong'; c: number; s: number }
+  | { t: 'error'; msg: string };
+
+export interface RoomInfo { id: string; n: number; cap: number }
+export interface GroupSession { kind: 'meditate' | 'chant'; startedAt: number; duration: number; host: string }
+
+type Handler = (m: ServerMsg) => void;
+
+export class Net {
+  ws?: WebSocket;
+  id = '';
+  room = '';
+  status: 'offline' | 'connecting' | 'online' = 'offline';
+  private retry = 0;
+  private hello?: Extract<ClientMsg, { t: 'hello' }>;
+  private handlers: Handler[] = [];
+  private lastSent = '';
+  private lastSentAt = 0;
+  serverOffset = 0;   // serverTime - Date.now()
+  onStatus?: (s: Net['status']) => void;
+
+  constructor(private url: string) {}
+
+  on(h: Handler) { this.handlers.push(h); }
+
+  connect(hello: Extract<ClientMsg, { t: 'hello' }>) {
+    this.hello = hello;
+    this.open();
+  }
+
+  private open() {
+    if (!this.hello) return;
+    this.setStatus('connecting');
+    let ws: WebSocket;
+    try { ws = new WebSocket(this.url); } catch { this.scheduleRetry(); return; }
+    this.ws = ws;
+    ws.onopen = () => {
+      this.retry = 0;
+      const token = sessionStorage.getItem('t034.session') ?? undefined;
+      ws.send(JSON.stringify({ ...this.hello, token, room: this.room || this.hello!.room }));
+    };
+    ws.onmessage = (ev) => {
+      let m: ServerMsg;
+      try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.t === 'welcome') {
+        this.id = m.id; this.room = m.room;
+        sessionStorage.setItem('t034.session', m.token);
+        this.serverOffset = m.serverTime - Date.now();
+        this.setStatus('online');
+      }
+      if (m.t === 'pong') this.serverOffset = m.s - (Date.now() + m.c) / 2;
+      for (const h of this.handlers) h(m);
+    };
+    ws.onclose = () => { if (this.ws === ws) { this.setStatus('offline'); this.scheduleRetry(); } };
+    ws.onerror = () => ws.close();
+  }
+
+  private scheduleRetry() {
+    const delay = Math.min(15000, 800 * Math.pow(1.7, this.retry++)) * (0.8 + Math.random() * 0.4);
+    setTimeout(() => this.open(), delay);
+  }
+
+  private setStatus(s: Net['status']) { this.status = s; this.onStatus?.(s); }
+
+  send(m: ClientMsg) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); }
+
+  /** Rate-limited state push (max 10 Hz, only when changed, keep-alive every 2 s). */
+  sendState(p: [number, number, number], y: number, a: PoseId, v: number) {
+    const now = performance.now();
+    if (now - this.lastSentAt < 100) return;
+    const r = (n: number) => Math.round(n * 100) / 100;
+    const msg = { t: 's' as const, p: [r(p[0]), r(p[1]), r(p[2])] as [number, number, number], y: r(y), a, v: r(v) };
+    const key = JSON.stringify(msg);
+    if (key === this.lastSent && now - this.lastSentAt < 2000) return;
+    this.lastSent = key; this.lastSentAt = now;
+    this.send(msg);
+  }
+
+  switchRoom(room: string) { this.room = room; this.send({ t: 'room', room }); }
+
+  serverNow() { return Date.now() + this.serverOffset; }
+}

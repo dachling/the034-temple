@@ -1,0 +1,363 @@
+{
+  "at": "2026-12-18T09:34:55.711Z",
+  "base": "http://localhost:8787",
+  "passed": 71,
+  "total": 71,
+  "results": [
+    {
+      "name": "Boot: enters temple and spawns at gate",
+      "ok": true,
+      "detail": "{\"zone\":\"entrance\",\"pose\":\"idle\",\"act\":null,\"st\":\"idle\",\"count\":0,\"pos\":[0,1.0029163215526846,97]}"
+    },
+    {
+      "name": "Boot: connected to multiplayer server",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Render: scene is not black at spawn (day)",
+      "ok": true,
+      "detail": "avg=191"
+    },
+    {
+      "name": "Render: draw calls under 1000",
+      "ok": true,
+      "detail": "{\"calls\":783,\"tris\":283020}"
+    },
+    {
+      "name": "Environment: lanterns reachable & visible",
+      "ok": true,
+      "detail": "zone=lanterns brightness=118"
+    },
+    {
+      "name": "Environment: incense reachable & visible",
+      "ok": true,
+      "detail": "zone=incense brightness=180"
+    },
+    {
+      "name": "Environment: bell reachable & visible",
+      "ok": true,
+      "detail": "zone=bell brightness=147"
+    },
+    {
+      "name": "Environment: pagoda reachable & visible",
+      "ok": true,
+      "detail": "zone=pagoda brightness=202"
+    },
+    {
+      "name": "Environment: mainHall reachable & visible",
+      "ok": true,
+      "detail": "zone=mainHall brightness=92 (indoor)"
+    },
+    {
+      "name": "Environment: guanyin reachable & visible",
+      "ok": true,
+      "detail": "zone=guanyin brightness=103 (indoor)"
+    },
+    {
+      "name": "Environment: meditation reachable & visible",
+      "ok": true,
+      "detail": "zone=meditation brightness=73 (indoor)"
+    },
+    {
+      "name": "Environment: library reachable & visible",
+      "ok": true,
+      "detail": "zone=library brightness=70 (indoor)"
+    },
+    {
+      "name": "Environment: memorial reachable & visible",
+      "ok": true,
+      "detail": "zone=memorial brightness=69 (indoor)"
+    },
+    {
+      "name": "Environment: reflection reachable & visible",
+      "ok": true,
+      "detail": "zone=reflection brightness=210"
+    },
+    {
+      "name": "Environment: quarters reachable & visible",
+      "ok": true,
+      "detail": "zone=quarters brightness=130"
+    },
+    {
+      "name": "Environment: pond reachable & visible",
+      "ok": true,
+      "detail": "zone=pond brightness=155"
+    },
+    {
+      "name": "Environment: tea reachable & visible",
+      "ok": true,
+      "detail": "zone=tea brightness=199"
+    },
+    {
+      "name": "Environment: bamboo reachable & visible",
+      "ok": true,
+      "detail": "zone=bamboo brightness=166"
+    },
+    {
+      "name": "Environment: waterfall reachable & visible",
+      "ok": true,
+      "detail": "zone=waterfall brightness=184"
+    },
+    {
+      "name": "Environment: summit reachable & visible",
+      "ok": true,
+      "detail": "zone=summit brightness=175"
+    },
+    {
+      "name": "Controls: S key walks the avatar backwards",
+      "ok": true,
+      "detail": "moved 2.94 m"
+    },
+    {
+      "name": "Collision: cannot stand inside incense burner",
+      "ok": true,
+      "detail": "pushed out 2.50 m"
+    },
+    {
+      "name": "Controls: click-to-move walks toward clicked point",
+      "ok": true,
+      "detail": "[0,0.1,36.6]"
+    },
+    {
+      "name": "Camera: V toggles first person",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ritual: incense offering starts with incense pose",
+      "ok": true,
+      "detail": "{\"zone\":\"incense\",\"pose\":\"incense\",\"act\":\"incense\",\"st\":\"running\",\"count\":0,\"pos\":[0,0.03146454331013584,32.5]}"
+    },
+    {
+      "name": "Ritual: incense completes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ritual: bell ringing counts strokes",
+      "ok": true,
+      "detail": "{\"zone\":\"bell\",\"pose\":\"bell\",\"act\":\"bell\",\"st\":\"running\",\"count\":1,\"pos\":[-27.5,-0.019744803846197256,30]}"
+    },
+    {
+      "name": "Ritual: 108 prayer beads advance by tap and show bead ring",
+      "ok": true,
+      "detail": "count=10 ui=10"
+    },
+    {
+      "name": "Ritual: pause holds the count",
+      "ok": true,
+      "detail": "11->11"
+    },
+    {
+      "name": "Ritual: resume continues",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ritual: stop ends activity",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ritual: 108 prostrations cycle stand→kneel→prostrate",
+      "ok": true,
+      "detail": "kneel,prostrate,palms"
+    },
+    {
+      "name": "Ritual: wooden fish keeps rhythm",
+      "ok": true,
+      "detail": "{\"zone\":\"mainHall\",\"pose\":\"woodfish\",\"act\":\"woodfish\",\"st\":\"running\",\"count\":3,\"pos\":[0,0.3,3.4]}"
+    },
+    {
+      "name": "Ritual: candle lighting lights the altar",
+      "ok": true,
+      "detail": "flames visible=8"
+    },
+    {
+      "name": "Ritual: circumambulation walks around the pagoda",
+      "ok": true,
+      "detail": "radius=7.50"
+    },
+    {
+      "name": "Ritual: meditation timer with breathing guide",
+      "ok": true,
+      "detail": "Breathe in · 2:59"
+    },
+    {
+      "name": "Scripture: Heart Sutra reader opens with source",
+      "ok": true,
+      "detail": "The Heart of the Perfection of Wisdom\n(Rendered from the Chi"
+    },
+    {
+      "name": "Scripture: switch to Three Refuges",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ritual: drinking tea at the pavilion",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Audio: Web Audio running with 10 independent channels",
+      "ok": true,
+      "detail": "{\"state\":\"running\",\"ch\":10}"
+    },
+    {
+      "name": "Audio: chanting toggles on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Community: lantern offering saved and listed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Moderation: links/spam rejected by server",
+      "ok": true,
+      "detail": "status=422"
+    },
+    {
+      "name": "Community: owner can edit own offering",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Multiplayer: visitors see each other",
+      "ok": true,
+      "detail": "A sees Tester B; B sees Tester A"
+    },
+    {
+      "name": "Multiplayer: auto-allocated to the same room",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Multiplayer: movement is synchronised",
+      "ok": true,
+      "detail": "B self 0,0,34.1 seen by A 0,0,34.6"
+    },
+    {
+      "name": "Multiplayer: others see you meditating",
+      "ok": true,
+      "detail": "meditate"
+    },
+    {
+      "name": "Multiplayer: greeting bubble appears for others",
+      "ok": true,
+      "detail": "sprites=2"
+    },
+    {
+      "name": "Multiplayer: tea gift received",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Multiplayer: live visitor count shown",
+      "ok": true,
+      "detail": "2 · 2 online"
+    },
+    {
+      "name": "Multiplayer: group meditation session broadcast",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AI monks present and labelled separately",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Network: reconnects and resumes the same session",
+      "ok": true,
+      "detail": "2f5da -> 2f5da"
+    },
+    {
+      "name": "Moderation: report endpoint accepts reports",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Security: cannot delete someone else’s offering",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "Community: owner can delete own offering",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Language: zh-Hans switches UI",
+      "ok": true,
+      "detail": "🙏问候🙇礼拜📿念珠🪘木鱼🧘静坐🪑坐下⋯更多"
+    },
+    {
+      "name": "Language: zh-Hant switches UI",
+      "ok": true,
+      "detail": "🙏問候🙇禮拜📿念珠🪘木魚🧘靜坐🪑坐下⋯更多"
+    },
+    {
+      "name": "Language: ms switches UI",
+      "ok": true,
+      "detail": "🙏Sapa🙇Tunduk hormat📿Manik doa🪘Ikan kayu🧘Medit"
+    },
+    {
+      "name": "Language: ko switches UI",
+      "ok": true,
+      "detail": "🙏인사🙇절📿염주🪘목탁🧘명상🪑앉기⋯더 보기"
+    },
+    {
+      "name": "Language: ja switches UI",
+      "ok": true,
+      "detail": "🙏あいさつ🙇礼拝📿数珠🪘木魚🧘瞑想🪑座る⋯その他"
+    },
+    {
+      "name": "Language: en switches UI",
+      "ok": true,
+      "detail": "🙏Greet🙇Bow📿Prayer beads🪘Wooden fish🧘Meditate\ud83e"
+    },
+    {
+      "name": "Journal: private entry saved locally only",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Weather & time: night rain renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "No JavaScript errors in visitor A",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "No JavaScript errors in visitor B",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Mobile: touch joystick shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Mobile: online and rendering",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Mobile: joystick moves avatar",
+      "ok": true,
+      "detail": "moved 3.27"
+    },
+    {
+      "name": "No JavaScript errors on mobile",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

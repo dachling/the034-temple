@@ -1,0 +1,82 @@
+// Shared engine types. Nothing in src/engine may import from src/temples:
+// a temple is pure configuration handed to the engine at boot.
+
+export type Lang = 'en' | 'zh-Hans' | 'zh-Hant' | 'ms' | 'ko' | 'ja';
+export const LANGS: Lang[] = ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja'];
+export type Localised = Partial<Record<Lang, string>> & { en: string };
+
+export type Vec2 = [number, number];
+
+export type StructureType =
+  | 'gate' | 'hall' | 'pagoda' | 'bellTower' | 'pavilion' | 'incenseBurner'
+  | 'pond' | 'waterfall' | 'bamboo' | 'lanternString' | 'wishTree' | 'buddha'
+  | 'guanyin' | 'altar' | 'zenGarden' | 'wall' | 'path' | 'bench' | 'stoneLantern'
+  | 'trees' | 'mountainPath';
+
+export interface StructureDef {
+  type: StructureType;
+  pos: Vec2;
+  rot?: number;            // radians around Y
+  scale?: number;
+  params?: Record<string, unknown>;
+}
+
+export type ActionId =
+  | 'greet' | 'palms' | 'bow' | 'prostrate108' | 'beads108' | 'woodfish' | 'meditate'
+  | 'sit' | 'chant' | 'bell' | 'incense' | 'candle' | 'lantern' | 'lotus' | 'scripture'
+  | 'circumambulate' | 'tea' | 'plaque' | 'memorial' | 'gratitude' | 'journal' | 'kneel';
+
+export interface ZoneDef {
+  id: string;
+  name: Localised;
+  center: Vec2;
+  radius: number;
+  actions: ActionId[];
+  /** Where the avatar stands / faces while performing the zone ritual */
+  stand?: Vec2;
+  face?: Vec2;
+}
+
+export interface ScriptureDef {
+  id: string;
+  title: Localised;
+  source: string;        // provenance shown to the reader
+  licence: string;
+  text: Localised;
+}
+
+export interface TempleConfig {
+  id: string;
+  name: Localised;
+  tagline: Localised;
+  spawn: Vec2;
+  spawnFacing: number;
+  worldRadius: number;
+  structures: StructureDef[];
+  zones: ZoneDef[];
+  scriptures: ScriptureDef[];
+  npcs: { name: Localised; route: Vec2[]; robe: number; speed: number; pose?: PoseId }[];
+  pagodaCenter?: Vec2;
+  pagodaRadius?: number;
+  pondCenter?: Vec2;
+  waterfallPos?: Vec2;
+}
+
+export type PoseId =
+  | 'idle' | 'walk' | 'sit' | 'kneel' | 'bow' | 'prostrate' | 'palms' | 'meditate'
+  | 'incense' | 'beads' | 'tea' | 'bell' | 'woodfish' | 'greet' | 'read';
+
+export interface AvatarLook {
+  robe: number;   // hex colour
+  sash: number;
+  skin: number;
+  hair: number;   // 0 = shaved (monk)
+  kind: 'monk' | 'visitor';
+}
+
+export interface Collider { x: number; z: number; r?: number; hw?: number; hd?: number; rot?: number }
+
+export type Quality = 'low' | 'medium' | 'high';
+export type Season = 'auto' | 'spring' | 'summer' | 'autumn' | 'winter';
+export type Weather = 'auto' | 'clear' | 'cloudy' | 'rain' | 'snow' | 'mist';
+export type TimeMode = 'local' | 'cycle' | 'dawn' | 'day' | 'dusk' | 'night';

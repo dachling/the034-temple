@@ -1,0 +1,9 @@
+# Caddy obtains and renews TLS certificates automatically.
+www.the034.com, the034.com {
+	encode zstd gzip
+	reverse_proxy temple:8787
+}
+staging.the034.com {
+	encode zstd gzip
+	reverse_proxy temple:8787
+}

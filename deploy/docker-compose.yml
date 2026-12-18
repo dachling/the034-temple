@@ -1,0 +1,22 @@
+# Production: temple server + Caddy (automatic HTTPS via Let's Encrypt).
+# Usage on the server: ADMIN_TOKEN=... docker compose up -d --build
+services:
+  temple:
+    build: ..
+    restart: unless-stopped
+    environment:
+      - ADMIN_TOKEN=${ADMIN_TOKEN:?set ADMIN_TOKEN}
+      - ALLOWED_ORIGINS=https://the034.com,https://www.the034.com
+    volumes:
+      - temple-data:/data
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [temple]
+volumes:
+  temple-data:
+  caddy-data:

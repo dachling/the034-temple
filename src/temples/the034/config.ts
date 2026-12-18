@@ -1,0 +1,118 @@
+import type { StructureDef, TempleConfig, ZoneDef } from '../../engine/types';
+import { SCRIPTURES } from './scriptures';
+
+// Layout: the visitor arrives from the south (+z) and walks north (-z) along the
+// central axis: gate -> lantern garden -> incense courtyard (bell tower & pagoda)
+// -> Grand Buddha Hall -> reflection courtyard -> monastery quarters.
+const PI = Math.PI;
+
+const structures: StructureDef[] = [
+  // ground paths
+  { type: 'path', pos: [0, 0], params: { points: [[0, 106], [0, 12]], width: 4 } },
+  { type: 'path', pos: [0, 0], params: { points: [[-28, 16], [28, 16]], width: 3 } },
+  { type: 'path', pos: [0, 0], params: { points: [[-28, 16], [-24, 3]], width: 2.6 } },
+  { type: 'path', pos: [0, 0], params: { points: [[28, 16], [24, 3]], width: 2.6 } },
+  { type: 'path', pos: [0, 0], params: { points: [[-15, 12], [-15, -48], [15, -48], [15, 12]], width: 2.6 } },
+  { type: 'path', pos: [0, 0], params: { points: [[-15, -32], [-24, -32]], width: 2.4 } },
+  { type: 'path', pos: [0, 0], params: { points: [[15, -32], [24, -32]], width: 2.4 } },
+  { type: 'path', pos: [0, 0], params: { points: [[-45, 30], [-52, 24], [-58, 18]], width: 2.4 } },
+  { type: 'path', pos: [0, 0], params: { points: [[45, 30], [64, 30], [64, 4]], width: 2.2 } },
+  { type: 'path', pos: [0, 0], params: { points: [[-15, -48], [-40, -58], [-55, -56]], width: 2.2 } },
+  // perimeter wall with openings (gate, west to the pond, east to bamboo, north-east to the mountain trail, north-west to the waterfall)
+  { type: 'wall', pos: [0, 0], params: { points: [[-45, 62], [-45, -68], [45, -68], [45, 62], [-45, 62]], gaps: [[0, 62, 7], [-45, 30, 4], [45, 30, 4], [45, -45, 4], [-38, -68, 5]] } },
+  { type: 'gate', pos: [0, 62], params: { w: 10, h: 6, plaque: '云莲寺' } },
+  { type: 'gate', pos: [0, 84], params: { w: 7, h: 5, plaque: '一心' } },
+  // lantern garden & wishing tree
+  { type: 'lanternString', pos: [0, 0], params: { points: [[-4, 57], [-4, 47], [-4, 37]] } },
+  { type: 'lanternString', pos: [0, 0], params: { points: [[4, 57], [4, 47], [4, 37]] } },
+  { type: 'lanternString', pos: [0, 0], params: { points: [[-38, 56], [-27, 56], [-16, 56]] } },
+  { type: 'lanternString', pos: [0, 0], params: { points: [[-38, 38], [-27, 38], [-16, 38]] } },
+  { type: 'wishTree', pos: [-27, 47], params: { id: 'wishTree' } },
+  { type: 'bench', pos: [-20, 44], rot: PI / 2 },
+  { type: 'bench', pos: [-34, 44], rot: PI / 2 },
+  // incense courtyard
+  { type: 'incenseBurner', pos: [0, 28], params: { id: 'burner' } },
+  { type: 'bellTower', pos: [-22, 30], params: { id: 'bell' } },
+  { type: 'pagoda', pos: [22, 30], params: { tiers: 7 } },
+  { type: 'stoneLantern', pos: [-6, 44] }, { type: 'stoneLantern', pos: [6, 44] },
+  { type: 'stoneLantern', pos: [-6, 18] }, { type: 'stoneLantern', pos: [6, 18] },
+  // Grand Buddha Hall
+  { type: 'hall', pos: [0, 0], params: { w: 22, d: 16, h: 5.8, double: true, plaque: '大雄寶殿' } },
+  { type: 'buddha', pos: [0, -4.8], params: { y: 0.6, scale: 1.15 } },
+  { type: 'altar', pos: [0, -1.0], params: { y: 0.6, w: 5.5, id: 'mainAltar' } },
+  // Guanyin Hall (west), Meditation Hall (east)
+  { type: 'hall', pos: [-32, 0], rot: PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '觀音殿' } },
+  { type: 'guanyin', pos: [-35.6, 0], rot: PI / 2, params: { y: 0.6, scale: 0.9 } },
+  { type: 'altar', pos: [-33.3, 0], rot: PI / 2, params: { y: 0.6, w: 3.6, id: 'guanyinAltar', lit: true } },
+  { type: 'hall', pos: [32, 0], rot: -PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '禪堂', interior: 'meditation' } },
+  { type: 'buddha', pos: [37, 0], rot: -PI / 2, params: { y: 0.9, scale: 0.55 } },
+  // Scripture Library (north-west), Memorial Hall (north-east)
+  { type: 'hall', pos: [-32, -32], rot: PI / 2, params: { w: 14, d: 12, h: 4.6, double: true, plaque: '藏經閣', interior: 'library' } },
+  { type: 'hall', pos: [32, -32], rot: -PI / 2, params: { w: 14, d: 12, h: 4.6, plaque: '念恩堂', interior: 'memorial' } },
+  { type: 'altar', pos: [34.2, -32], rot: -PI / 2, params: { y: 0.6, w: 4, id: 'memorialAltar' } },
+  // Reflection courtyard and monastery quarters
+  { type: 'zenGarden', pos: [0, -28], params: { w: 18, d: 10 } },
+  { type: 'bench', pos: [0, -21.5] },
+  { type: 'hall', pos: [0, -56], params: { w: 28, d: 8, h: 3.8, plaque: '雲水寮', base: 0.4, roofH: 2.6 } },
+  // Outside the walls: lotus pond & tea pavilion (west), bamboo forest (east), waterfall (north-west), mountain trail (north-east)
+  { type: 'pond', pos: [-62, 30], params: { r: 11, id: 'pond', y: 0 } },
+  { type: 'pavilion', pos: [-60, 12], params: { r: 3.4, sides: 6, tea: true } },
+  { type: 'bench', pos: [-48, 38], rot: 0.6 }, { type: 'bench', pos: [-70, 44], rot: -0.4 },
+  { type: 'bamboo', pos: [64, 16], params: { w: 22, d: 34 } },
+  { type: 'waterfall', pos: [-64, -70], rot: PI / 4, params: { h: 16, w: 5 } },
+  { type: 'bench', pos: [-54, -60], rot: PI / 4 },
+  { type: 'mountainPath', pos: [0, 0], params: { points: [[45, -45], [58, -56], [72, -62], [86, -74], [100, -84]] } },
+  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10]] } },
+];
+
+const z = (id: string, en: string, zhs: string, zht: string, ms: string, ko: string, ja: string, center: [number, number], radius: number, actions: ZoneDef['actions'], stand?: [number, number], face?: [number, number]): ZoneDef =>
+  ({ id, name: { en, 'zh-Hans': zhs, 'zh-Hant': zht, ms, ko, ja }, center, radius, actions, stand, face });
+
+const zones: ZoneDef[] = [
+  z('entrance', 'Mountain Gate', '山门', '山門', 'Gerbang Gunung', '일주문', '山門', [0, 80], 22, []),
+  z('lanterns', 'Lantern Garden', '灯笼园', '燈籠園', 'Taman Tanglung', '연등 정원', '灯籠の庭', [-27, 47], 12, ['lantern', 'plaque'], [-27, 51], [-27, 47]),
+  z('incense', 'Incense Courtyard', '香炉庭院', '香爐庭院', 'Halaman Colok', '향로 마당', '香炉の庭', [0, 28], 6, ['incense'], [0, 32.5], [0, 28]),
+  z('bell', 'Bell Tower', '钟楼', '鐘樓', 'Menara Loceng', '범종각', '鐘楼', [-22, 30], 7, ['bell'], [-27.5, 30], [-22, 30]),
+  z('pagoda', 'Seven-Storey Pagoda', '七层宝塔', '七層寶塔', 'Pagoda Tujuh Tingkat', '칠층석탑', '七重塔', [22, 30], 10, ['circumambulate'], [22, 37.5], [22, 30]),
+  z('mainHall', 'Grand Buddha Hall', '大雄宝殿', '大雄寶殿', 'Dewan Agung Buddha', '대웅전', '大雄宝殿', [0, 2], 9, ['prostrate108', 'candle', 'woodfish', 'chant', 'kneel'], [0, 3.4], [0, -4.8]),
+  z('guanyin', 'Guanyin Hall', '观音殿', '觀音殿', 'Dewan Guanyin', '관음전', '観音堂', [-30, 0], 7, ['kneel', 'candle', 'prostrate108'], [-30.2, 0], [-35.6, 0]),
+  z('meditation', 'Meditation Hall', '禅堂', '禪堂', 'Dewan Meditasi', '선원', '禅堂', [30, 0], 7, ['meditate'], [30, 0], [37, 0]),
+  z('library', 'Scripture Library', '藏经阁', '藏經閣', 'Perpustakaan Kitab', '장경각', '経蔵', [-30, -32], 7, ['scripture'], [-30, -32], [-36, -32]),
+  z('memorial', 'Memorial Hall', '念恩堂', '念恩堂', 'Dewan Peringatan', '추모관', '追悼堂', [30, -32], 7, ['memorial', 'candle'], [30.8, -32], [36, -32]),
+  z('reflection', 'Reflection Courtyard', '静思庭院', '靜思庭院', 'Halaman Renungan', '성찰의 뜰', '内省の庭', [0, -27], 11, ['meditate', 'gratitude', 'journal'], [0, -21], [0, -28]),
+  z('quarters', 'Monastery Quarters', '僧寮', '僧寮', 'Kuarters Biara', '요사채', '僧坊', [0, -52], 12, ['sit']),
+  z('pond', 'Lotus Pond', '莲花池', '蓮花池', 'Kolam Teratai', '연못', '蓮池', [-62, 30], 15, ['lotus'], [-52, 36], [-62, 30]),
+  z('tea', 'Tea Pavilion', '茶亭', '茶亭', 'Pavilion Teh', '찻집 정자', '茶亭', [-60, 12], 6, ['tea'], [-60, 13.6], [-60, 12]),
+  z('bamboo', 'Bamboo Forest', '竹林', '竹林', 'Hutan Buluh', '대나무 숲', '竹林', [64, 16], 18, ['meditate']),
+  z('waterfall', 'Waterfall', '瀑布', '瀑布', 'Air Terjun', '폭포', '滝', [-60, -64], 12, ['meditate']),
+  z('summit', 'Mountain Lookout', '山顶观景亭', '山頂觀景亭', 'Tinjauan Puncak', '산 전망대', '山頂の東屋', [100, -84], 7, ['meditate']),
+];
+
+export const THE034: TempleConfig = {
+  id: 'the034',
+  name: { en: 'Cloud Lotus Temple', 'zh-Hans': '云莲寺', 'zh-Hant': '雲蓮寺', ms: 'Kuil Teratai Awan', ko: '운련사', ja: '雲蓮寺' },
+  tagline: {
+    en: 'A quiet online temple, open to everyone, anywhere',
+    'zh-Hans': '一座向所有人开放的宁静网上寺院',
+    'zh-Hant': '一座向所有人開放的寧靜網上寺院',
+    ms: 'Kuil dalam talian yang tenang, terbuka kepada semua',
+    ko: '누구에게나 열려 있는 고요한 온라인 사찰',
+    ja: 'だれでも訪れられる、静かなオンライン寺院',
+  },
+  spawn: [0, 97],
+  spawnFacing: PI,
+  worldRadius: 132,
+  structures, zones,
+  scriptures: SCRIPTURES,
+  pagodaCenter: [22, 30], pagodaRadius: 7.5,
+  pondCenter: [-62, 30],
+  waterfallPos: [-64, -70],
+  npcs: [
+    { name: { en: 'Venerable Jing', 'zh-Hans': '净法师', 'zh-Hant': '淨法師', ko: '정 스님', ja: '浄法師' }, route: [[0, 50], [0, 20], [-12, 16], [-12, 40], [0, 50]], robe: 0xb9b4a8, speed: 0.9 },
+    { name: { en: 'Venerable Hui', 'zh-Hans': '慧法师', 'zh-Hant': '慧法師', ko: '혜 스님', ja: '慧法師' }, route: [[22, 37.5], [29.5, 30], [22, 22.5], [14.5, 30]], robe: 0xc98b3a, speed: 0.7 },
+    { name: { en: 'Venerable Ming', 'zh-Hans': '明法师', 'zh-Hant': '明法師', ko: '명 스님', ja: '明法師' }, route: [[3.6, 2.6]], robe: 0x8f9a8a, speed: 0, pose: 'woodfish' },
+    { name: { en: 'Venerable An', 'zh-Hans': '安法师', 'zh-Hant': '安法師', ko: '안 스님', ja: '安法師' }, route: [[32.5, 2.2]], robe: 0xb9b4a8, speed: 0, pose: 'meditate' },
+    { name: { en: 'Venerable Shan', 'zh-Hans': '善法师', 'zh-Hant': '善法師', ko: '선 스님', ja: '善法師' }, route: [[-58, 13.2]], robe: 0xc98b3a, speed: 0, pose: 'tea' },
+    { name: { en: 'Venerable Yuan', 'zh-Hans': '圆法师', 'zh-Hant': '圓法師', ko: '원 스님', ja: '円法師' }, route: [[-15, 8], [-15, -46], [15, -46], [15, 8]], robe: 0x8f9a8a, speed: 0.8 },
+  ],
+};

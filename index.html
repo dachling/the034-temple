@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Cloud Lotus Temple · the034 Online Temple</title>
+  <meta name="description" content="A peaceful, multilingual online Buddhist temple. Walk the grounds, offer incense, ring the bell, meditate together with visitors from around the world. No sign-up needed." />
+  <meta name="theme-color" content="#1f2a26" />
+  <meta property="og:title" content="Cloud Lotus Temple · the034" />
+  <meta property="og:description" content="A peaceful online Buddhist temple open to everyone." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 8c6 10 6 22 0 32-6-10-6-22 0-32z' fill='%23e9a7b8'/%3E%3Cpath d='M32 40C22 38 12 30 8 20c10 0 20 6 24 20zm0 0c10-2 20-10 24-20-10 0-20 6-24 20z' fill='%23f2c3cf'/%3E%3Cpath d='M10 46h44' stroke='%23c9a24a' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/ui/style.css" />
+</head>
+<body>
+  <canvas id="scene" aria-label="3D temple"></canvas>
+
+  <!-- Entry -->
+  <section id="entry" class="entry">
+    <div class="entry-card">
+      <div class="lotus" aria-hidden="true"></div>
+      <h1 id="entry-title">Cloud Lotus Temple</h1>
+      <p id="entry-tagline" class="muted"></p>
+      <label class="field"><span data-i18n="entry.name">Your name in the temple</span>
+        <div class="row"><input id="entry-name" maxlength="20" autocomplete="off" /><button id="entry-reroll" class="icon-btn" data-i18n-title="entry.reroll">↻</button></div>
+      </label>
+      <div class="field"><span data-i18n="entry.robe">Choose your robe</span><div id="entry-looks" class="looks"></div></div>
+      <label class="field"><span data-i18n="settings.language">Language</span><select id="entry-lang" class="lang-select"></select></label>
+      <button id="entry-go" class="primary" data-i18n="entry.enter">Enter the temple</button>
+      <p class="tiny muted" data-i18n="entry.note">No sign-up needed. Please keep the temple peaceful.</p>
+      <p id="entry-loading" class="tiny muted" hidden data-i18n="entry.loading">Preparing the temple grounds…</p>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <div id="hud" hidden>
+    <div class="pill top-left">
+      <button id="btn-map" class="icon-btn" data-i18n-title="hud.map">⌖</button>
+      <div class="brand"><strong id="brand-name"></strong>
+        <button id="btn-room" class="room-btn"><span id="room-label"></span> ▾</button>
+      </div>
+      <button id="btn-visitors" class="visitors"><i id="net-dot" class="dot off"></i><span id="visitor-count">1</span></button>
+    </div>
+    <div class="pill top-right">
+      <select id="hud-lang" class="lang-select" aria-label="Language"></select>
+      <button id="btn-chant" class="text-btn" data-i18n="hud.chant">Listen to chanting</button>
+      <button id="btn-mute" class="icon-btn" data-i18n-title="hud.sound">🔊</button>
+      <button id="btn-board" class="icon-btn" data-i18n-title="hud.board">✎</button>
+      <button id="btn-settings" class="icon-btn" data-i18n-title="hud.settings">⚙</button>
+      <button id="btn-help" class="icon-btn" data-i18n-title="hud.help">?</button>
+    </div>
+    <div id="zone-banner" class="zone-banner"></div>
+    <div id="hint" class="hint" data-i18n="hud.hint">Click to walk · Drag to look · Scroll to zoom · V for first person</div>
+    <div id="session-banner" class="session-banner" hidden></div>
+    <div id="activity" class="activity" hidden>
+      <div class="activity-head"><strong id="act-title"></strong><span id="act-count"></span></div>
+      <div id="act-status" class="muted small"></div>
+      <div class="bar"><i id="act-bar"></i></div>
+      <div id="act-beads" class="beads" hidden></div>
+      <div class="row gap">
+        <button id="act-tap" class="ghost" data-i18n="act.tap">Tap</button>
+        <button id="act-pause" class="ghost" data-i18n="act.pause">Pause</button>
+        <button id="act-stop" class="ghost" data-i18n="act.stop">Stop</button>
+      </div>
+    </div>
+    <nav id="actions" class="actions" aria-label="Actions"></nav>
+    <div id="joystick" class="joystick" hidden><i></i></div>
+  </div>
+
+  <div id="modal" class="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card"><button class="modal-x icon-btn" aria-label="Close">×</button><div id="modal-body"></div></div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>

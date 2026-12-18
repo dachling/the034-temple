@@ -1,0 +1,32 @@
+# Development Log
+
+## 2026-12-18: Session 1 (foundation to verified MVP)
+
+**Research**
+- Investigated sansatemple.com with a headless browser, using public access only. It is JS-rendered Three.js with GLB models, worker-based path-finding and BVH, and WebSocket presence with elastic rooms and resume. Built the parity matrix (30 features).
+- The user's "Temple AI Studio" could not be evaluated because no GitHub account is connected to this session. The project was started as a new standalone repository so no existing work is affected.
+
+**Decisions**
+- Procedural assets throughout, for zero licensing risk and a small download (~205 KB gzipped).
+- Engine/temple split so the same engine can host more temples.
+- A single Node `ws` server and JSON store for launch at minimal cost, with a documented path to Postgres, Redis and multi-node.
+
+**Built**
+- 17-area temple, day/night with moonlight, 4 seasons, 5 weather types, 3 quality levels, wildlife and water.
+- Procedural avatars with 15 poses; keyboard, mouse, touch and joystick controls; click-to-move; first-person view; camera collision.
+- All rituals with start/pause/resume/stop, and 4 sourced scriptures in 6 languages.
+- 10-channel synthesised soundscape with spatial bell, wooden fish and waterfall.
+- Multiplayer: rooms of 50, resume, greetings across languages, tea/coffee gifts, group meditation, hourly communal chanting, 6 AI monks clearly labelled.
+- Community offerings with moderation; private journal kept on the device.
+- Docker, Caddy, CI, backups and a load-test tool.
+
+**Defects found and fixed during QA** (run 1: 55/71 → 71/71)
+- Black screen at spawn: the camera was inside the outer gate's roof. Added camera collision, moved spawn, added moonlight.
+- Dark hall interiors: replaced per-hall point lights with a single interior light that follows the player, and clamped the camera indoors.
+- Pond water hidden under the terrain: carved terrain basins.
+- Collision failed at a collider's exact centre.
+- Action bar not re-translated after a language change.
+- Ritual timers drifted on slow frames: the runner now uses real elapsed time.
+- Entry button unreachable on short screens; mobile top bar overflowed.
+
+**Verified:** 71/71 e2e on the production bundle; load tests at 1,000 visitors (p99 19 ms) and 3,000 (p99 104 ms).
