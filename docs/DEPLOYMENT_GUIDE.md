@@ -93,6 +93,17 @@ Add or change **only**:
 
 Do **not** touch MX, SPF/TXT, DKIM, DMARC or any other existing records. Export the zone before making changes.
 
+### Server (Hostinger KVM 2)
+
+| Item | Value |
+|---|---|
+| Location | Malaysia (confirmed by owner, 2026-12-18) |
+| Hostname | `srv2288034.hstgr.cloud` |
+| IPv4 | `187.52.115.127` |
+| IPv6 | `2a02:4780:5e:c8d0::1` |
+
+Records to enter at GoDaddy: A `@` → `187.52.115.127`, A `staging` → `187.52.115.127`, AAAA `@` → `2a02:4780:5e:c8d0::1`, AAAA `staging` → `2a02:4780:5e:c8d0::1`, CNAME `www` → `@` (usually already present). TTL 600.
+
 ### GoDaddy steps (the034.com DNS is at GoDaddy)
 
 Do this only after the server exists, because you need its IP address. It takes about two minutes. GoDaddy's menu labels change from time to time, so the wording may differ slightly.

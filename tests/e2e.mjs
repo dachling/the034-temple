@@ -10,6 +10,8 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
 fs.mkdirSync(SHOTS, { recursive: true });
 const results = [];
+// Poll until fn() is truthy or the time runs out (CI machines render far more slowly).
+const until = async (fn, ms = 15000, step = 250) => { const end = Date.now() + ms; let v; while (!(v = await fn()) && Date.now() < end) await new Promise((res) => setTimeout(res, step)); return v; };
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail: String(detail).slice(0, 300) }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + String(detail).slice(0, 160) : ''}`); };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -56,6 +58,7 @@ try {
   // ------------------------------------------------------------------ environments
   for (const z of ['lanterns', 'incense', 'bell', 'pagoda', 'mainHall', 'guanyin', 'meditation', 'library', 'memorial', 'reflection', 'quarters', 'pond', 'tea', 'bamboo', 'waterfall', 'summit']) {
     await teleport(A.page, z); await A.page.waitForTimeout(900);
+    await until(async () => (await state(A.page)).zone === z, 8000);
     const s = await state(A.page); const b = await brightness(A.page);
     // indoor halls are lit warmer and dimmer than the open grounds (verified visually); outdoor scenes must be bright
     const indoor = ['mainHall', 'guanyin', 'meditation', 'library', 'memorial'].includes(z);
@@ -78,7 +81,7 @@ try {
   // Path-finding: from the incense courtyard to behind the main hall (straight line is blocked by the hall).
   await T(A.page, () => { const c = window.__t034.controls; c.teleport(0, 20, Math.PI); c.walkTo(0, -12); });
   let pf = null;
-  for (let i = 0; i < 40; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
+  for (let i = 0; i < 150; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
   check('Controls: walking routes around the main hall', Math.hypot(pf[0], pf[1] + 12) < 1, JSON.stringify(pf.slice(0, 2).map((v) => +v.toFixed(1))));
   await A.page.keyboard.press('v');
   check('Camera: V toggles first person', await T(A.page, () => window.__t034.controls.firstPerson));
@@ -134,6 +137,7 @@ try {
   await teleport(A.page, 'pagoda'); await A.page.waitForTimeout(500);
   const c0 = (await state(A.page)).pos;
   await clickAction(A.page, 'circumambulate'); await A.page.waitForTimeout(3000);
+  await until(async () => { const p = (await state(A.page)).pos; return Math.hypot(p[0] - c0[0], p[2] - c0[2]) > 1; }, 20000);
   const c1 = await state(A.page);
   const r1 = Math.hypot(c1.pos[0] - 22, c1.pos[2] - 30);
   check('Ritual: circumambulation walks around the pagoda', c1.act === 'circum' && Math.hypot(c1.pos[0] - c0[0], c1.pos[2] - c0[2]) > 1 && r1 > 6 && r1 < 9, `radius=${r1.toFixed(2)}`);
@@ -259,11 +263,15 @@ try {
   // ------------------------------------------------------------------ mobile
   const M = await visitor('Phone', {}, { ...devices['iPhone 13'] });
   check('Mobile: touch joystick shown', !(await M.page.isHidden('#joystick')));
+  await until(async () => (await T(M.page, () => window.__t034.net.status)) === 'online', 20000);
+  await until(async () => (await brightness(M.page)) > 40, 20000, 1000);
   check('Mobile: online and rendering', (await T(M.page, () => window.__t034.net.status)) === 'online' && (await brightness(M.page)) > 40);
   const mp0 = (await state(M.page)).pos;
   const box = await M.page.locator('#joystick').boundingBox();
   await M.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await M.page.mouse.down();
-  await M.page.mouse.move(box.x + box.width / 2, box.y + 5, { steps: 4 }); await M.page.waitForTimeout(1200); await M.page.mouse.up();
+  await M.page.mouse.move(box.x + box.width / 2, box.y + 5, { steps: 4 }); await M.page.waitForTimeout(1200);
+  await until(async () => { const p = (await state(M.page)).pos; return Math.hypot(p[0] - mp0[0], p[2] - mp0[2]) > 1; }, 15000);
+  await M.page.mouse.up();
   const mp1 = (await state(M.page)).pos;
   check('Mobile: joystick moves avatar', Math.hypot(mp1[0] - mp0[0], mp1[2] - mp0[2]) > 1, `moved ${Math.hypot(mp1[0] - mp0[0], mp1[2] - mp0[2]).toFixed(2)}`);
   await M.page.screenshot({ path: `${SHOTS}/mobile.png` });
