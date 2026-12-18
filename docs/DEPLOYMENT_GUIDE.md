@@ -25,7 +25,7 @@ Exchange rate assumed: USD 1 ≈ RM 4.05–4.25 (live sources disagreed). Foreig
 
 | Provider (Singapore) | Plan | vCPU / RAM / disk / transfer | USD/mo | ≈ RM/mo |
 |---|---|---|---|---|
-| **AWS Lightsail** (recommended) | $12 bundle, IPv4 included | 2 / 2 GB / 60 GB / 3 TB | 12 | 49–51 |
+| **AWS Lightsail** (best pay-monthly option) | $12 bundle, IPv4 included | 2 / 2 GB / 60 GB / 3 TB | 12 | 49–51 |
 | AWS Lightsail | $24 bundle | 2 / 4 GB / 80 GB / 4 TB | 24 | 97–102 |
 | DigitalOcean | Basic Regular | 1 / 2 GB / 50 GB / 2 TB | 12 | 49–51 |
 | DigitalOcean | Basic Regular | 2 / 2 GB / 60 GB / 3 TB | 18 | 73–77 |
@@ -33,6 +33,13 @@ Exchange rate assumed: USD 1 ≈ RM 4.05–4.25 (live sources disagreed). Foreig
 | Akamai (Linode) | Shared 4 GB | 2 / 4 GB / 80 GB / 4 TB | 24 | 97–102 (Singapore price not confirmed) |
 | Hetzner | CPX22 (Singapore) | 2 / 4 GB / 80 GB / 1 TB | €26.99 excl. VAT | highest; marked "currently unavailable" |
 | Vultr | — | — | — | pricing page refused automated access; not compared |
+| **Hostinger** (recommended if prepaying) | KVM 2 | 2 / 8 GB / 100 GB / 8 TB | — | **RM 39.99** (24-month prepay RM 959.76; renews RM 59.99) |
+| Hostinger | KVM 1 | 1 / 4 GB / 50 GB / 4 TB | — | RM 29.99 (24-month prepay RM 719.76; renews RM 49.99) |
+
+Hostinger notes (hostinger.com/my, checked 2026-12-18): free weekly backups, 30-day money-back guarantee, and no monthly-billing option was found. Not verified from the page text: the data-centre list (a Malaysia location appears only in a summary of the page), whether a dedicated IPv4 is included, and whether SST is added. Confirm all three in the cart before paying.
+
+
+Choice: Hostinger KVM 2 gives 4× the memory and more transfer for less per month (RM 960 for 24 months against roughly RM 1,170–1,320 for Lightsail $12), but it needs that amount upfront. Lightsail suits paying month by month with no commitment.
 
 Rationale: the measured server footprint is ~105 MB RAM at 1,000 simulated visitors, so 2 GB is ample for launch. Lightsail's $12 plan is the cheapest 2-vCPU option in Singapore and can be resized to the $24 plan from a snapshot. Put Cloudflare (free) in front so static files are served from its cache and do not count against the transfer allowance.
 
