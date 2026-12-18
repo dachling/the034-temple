@@ -20,7 +20,7 @@ const structures: StructureDef[] = [
   { type: 'path', pos: [0, 0], params: { points: [[-15, -48], [-40, -58], [-55, -56]], width: 2.2 } },
   // perimeter wall with openings (gate, west to the pond, east to bamboo, north-east to the mountain trail, north-west to the waterfall)
   { type: 'wall', pos: [0, 0], params: { points: [[-45, 62], [-45, -68], [45, -68], [45, 62], [-45, 62]], gaps: [[0, 62, 7], [-45, 30, 4], [45, 30, 4], [45, -45, 4], [-38, -68, 5]] } },
-  { type: 'gate', pos: [0, 62], params: { w: 10, h: 6, plaque: '云莲寺' } },
+  { type: 'gate', pos: [0, 62], params: { w: 10, h: 6, plaque: '灵山寺' } },
   { type: 'gate', pos: [0, 84], params: { w: 7, h: 5, plaque: '一心' } },
   // lantern garden & wishing tree
   { type: 'lanternString', pos: [0, 0], params: { points: [[-4, 57], [-4, 47], [-4, 37]] } },
@@ -90,7 +90,7 @@ const zones: ZoneDef[] = [
 
 export const THE034: TempleConfig = {
   id: 'the034',
-  name: { en: 'Cloud Lotus Temple', 'zh-Hans': '云莲寺', 'zh-Hant': '雲蓮寺', ms: 'Kuil Teratai Awan', ko: '운련사', ja: '雲蓮寺' },
+  name: { en: 'Lingshan Temple', 'zh-Hans': '灵山寺', 'zh-Hant': '靈山寺', ms: 'Kuil Lingshan', ko: '영산사', ja: '霊山寺' },
   tagline: {
     en: 'A quiet online temple, open to everyone, anywhere',
     'zh-Hans': '一座向所有人开放的宁静网上寺院',

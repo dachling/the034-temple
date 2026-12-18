@@ -4,6 +4,8 @@
 
 **71 / 71 checks passed.** Suite: `tests/e2e.mjs` (Playwright Chromium, desktop 1280×720, plus an iPhone 13 emulation). Two independent visitors are used for the multiplayer checks. Screenshots are written to `tests/screenshots/`.
 
+Re-run after the rename to 灵山寺 (same day, production bundle): 71/71.
+
 Earlier runs: run 1 got 55/71. The 16 failures were fixed (dark interiors, collision at a collider's centre, the action bar not refreshing after a language switch, ritual timing on slow frames, plus test-side corrections). Run 2 on the dev server got 71/71.
 
 | Check | Result |

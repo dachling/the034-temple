@@ -30,3 +30,7 @@
 - Entry button unreachable on short screens; mobile top bar overflowed.
 
 **Verified:** 71/71 e2e on the production bundle; load tests at 1,000 visitors (p99 19 ms) and 3,000 (p99 104 ms).
+
+## 2026-12-18: Temple name
+
+- The owner named the temple **灵山寺**. Localised as Lingshan Temple (en), 靈山寺 (zh-Hant), Kuil Lingshan (ms), 영산사 (ko) and 霊山寺 (ja). The outer gate plaque now reads 灵山寺.

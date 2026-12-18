@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-18T09:34:55.711Z",
+  "at": "2026-12-18T09:49:57.700Z",
   "base": "http://localhost:8787",
   "passed": 71,
   "total": 71,
@@ -22,17 +22,17 @@
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":783,\"tris\":283020}"
+      "detail": "{\"calls\":784,\"tris\":282604}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=118"
+      "detail": "zone=lanterns brightness=106"
     },
     {
       "name": "Environment: incense reachable & visible",
       "ok": true,
-      "detail": "zone=incense brightness=180"
+      "detail": "zone=incense brightness=172"
     },
     {
       "name": "Environment: bell reachable & visible",
@@ -82,7 +82,7 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=155"
+      "detail": "zone=pond brightness=154"
     },
     {
       "name": "Environment: tea reachable & visible",
@@ -92,12 +92,12 @@
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=166"
+      "detail": "zone=bamboo brightness=151"
     },
     {
       "name": "Environment: waterfall reachable & visible",
       "ok": true,
-      "detail": "zone=waterfall brightness=184"
+      "detail": "zone=waterfall brightness=202"
     },
     {
       "name": "Environment: summit reachable & visible",
@@ -107,7 +107,7 @@
     {
       "name": "Controls: S key walks the avatar backwards",
       "ok": true,
-      "detail": "moved 2.94 m"
+      "detail": "moved 2.52 m"
     },
     {
       "name": "Collision: cannot stand inside incense burner",
@@ -237,7 +237,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,34.1 seen by A 0,0,34.6"
+      "detail": "B self 0,0,33.6 seen by A 0,0,34.2"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -272,7 +272,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "2f5da -> 2f5da"
+      "detail": "273fa -> 273fa"
     },
     {
       "name": "Moderation: report endpoint accepts reports",

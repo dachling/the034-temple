@@ -42,6 +42,22 @@ Add or change **only**:
 
 Do **not** touch MX, SPF/TXT, DKIM, DMARC or any other existing records. Export the zone before making changes.
 
+### GoDaddy steps (the034.com DNS is at GoDaddy)
+
+Do this only after the server exists, because you need its IP address. It takes about two minutes. GoDaddy's menu labels change from time to time, so the wording may differ slightly.
+
+1. Sign in to GoDaddy → **My Products** → **Domains** → `the034.com` → **DNS** (or "Manage DNS").
+2. **Back up first:** screenshot the full record list, or use the zone export option if your account offers one.
+3. Find the **A** record with name `@`. It usually points to "Parked" or an old IP. **Edit** it to the server's IPv4 and set TTL to 600 seconds (or the lowest offered).
+4. `www`: GoDaddy usually has a **CNAME** `www` → `@`. Leave it; it then follows step 3. If `www` is instead an A record, edit it to the same IP.
+5. **Add** a new A record: name `staging`, value the same IPv4, TTL 600.
+6. If the server has IPv6, add **AAAA** records for `@`, `www` and `staging`. Skip this if it has none.
+7. Under **Forwarding**, make sure domain forwarding for the034.com is **off**, otherwise it overrides the A record.
+8. **Do not edit or delete** MX, TXT (SPF, DMARC, verification), CNAMEs such as `email`, `autodiscover` or `_domainconnect`, SRV, or NS records.
+9. Check with `dig +short www.the034.com` (or https://dnschecker.org). It normally updates within minutes, and can take up to 48 hours. Caddy issues HTTPS certificates automatically once the name resolves.
+
+Rollback: set the `@` A record back to its previous value, as shown in your backup.
+
 Optional: put Cloudflare (free plan) in front for CDN and DDoS protection. WebSockets work on the free plan. Set SSL mode to "Full (strict)" and set `TRUST_PROXY=1`.
 
 ## Configuration

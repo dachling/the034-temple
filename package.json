@@ -1,7 +1,7 @@
 {
   "name": "the034-temple",
   "version": "1.0.0",
-  "description": "Cloud Lotus Temple: a reusable multiplayer online temple engine",
+  "description": "Lingshan Temple (灵山寺): a reusable multiplayer online temple engine",
   "scripts": {
     "dev": "vite",
     "server": "tsx watch server/index.ts",
