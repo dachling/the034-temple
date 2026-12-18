@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-18T10:32:00.826Z",
+  "at": "2026-12-18T11:10:01.777Z",
   "base": "http://localhost:8787",
   "passed": 72,
   "total": 72,
@@ -17,22 +17,22 @@
     {
       "name": "Render: scene is not black at spawn (day)",
       "ok": true,
-      "detail": "avg=190"
+      "detail": "avg=191"
     },
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":793,\"tris\":283474}"
+      "detail": "{\"calls\":784,\"tris\":282738}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=99"
+      "detail": "zone=lanterns brightness=118"
     },
     {
       "name": "Environment: incense reachable & visible",
       "ok": true,
-      "detail": "zone=incense brightness=158"
+      "detail": "zone=incense brightness=180"
     },
     {
       "name": "Environment: bell reachable & visible",
@@ -82,22 +82,22 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=156"
+      "detail": "zone=pond brightness=152"
     },
     {
       "name": "Environment: tea reachable & visible",
       "ok": true,
-      "detail": "zone=tea brightness=199"
+      "detail": "zone=tea brightness=200"
     },
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=163"
+      "detail": "zone=bamboo brightness=178"
     },
     {
       "name": "Environment: waterfall reachable & visible",
       "ok": true,
-      "detail": "zone=waterfall brightness=176"
+      "detail": "zone=waterfall brightness=201"
     },
     {
       "name": "Environment: summit reachable & visible",
@@ -117,7 +117,7 @@
     {
       "name": "Controls: click-to-move walks toward clicked point",
       "ok": true,
-      "detail": "[-0.6,0.1,36.3]"
+      "detail": "[-0.5,0.1,36.7]"
     },
     {
       "name": "Controls: walking routes around the main hall",
@@ -187,7 +187,7 @@
     {
       "name": "Ritual: meditation timer with breathing guide",
       "ok": true,
-      "detail": "Breathe in · 2:58"
+      "detail": "Breathe in · 2:59"
     },
     {
       "name": "Scripture: Heart Sutra reader opens with source",
@@ -242,7 +242,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,34.1 seen by A 0,0,34.6"
+      "detail": "B self 0,0,33.6 seen by A 0,0,34.2"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -277,7 +277,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "rxf2de -> rxf2de"
+      "detail": "2e145 -> 2e145"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -357,7 +357,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.27"
+      "detail": "moved 3.66"
     },
     {
       "name": "No JavaScript errors on mobile",
