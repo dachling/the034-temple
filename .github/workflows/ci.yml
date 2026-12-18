@@ -9,7 +9,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      # Playwright is a test-only tool, installed here rather than in package.json
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: npm start & sleep 3 && npm test
         env: { DATA_FILE: /tmp/store.json }
       - uses: actions/upload-artifact@v4
