@@ -19,17 +19,20 @@ export function blocked(): string[] { try { return JSON.parse(localStorage.getIt
 export function block(author: string) { const b = new Set(blocked()); b.add(author); localStorage.setItem(BLOCK_KEY, JSON.stringify([...b])); }
 export function unblock(author: string) { localStorage.setItem(BLOCK_KEY, JSON.stringify(blocked().filter((a) => a !== author))); }
 
+const OFFLINE = import.meta.env.VITE_OFFLINE === '1';
+
 export class Community {
-  online = true;
+  online = !OFFLINE;
   constructor(private temple: string) {}
 
   private headers() { return { 'content-type': 'application/json', 'x-owner': ownerToken() }; }
 
   private local(): Item[] { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]'); } catch { return []; } }
-  private saveLocal(items: Item[]) { localStorage.setItem(LOCAL_KEY, JSON.stringify(items.slice(-300))); }
+  private saveLocal(items: Item[]) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(items.slice(-300))); } catch { /* storage unavailable */ } }
 
   async list(kind?: Kind): Promise<Item[]> {
     try {
+      if (OFFLINE) throw new Error('offline');
       const r = await fetch(`/api/community?temple=${this.temple}${kind ? `&kind=${kind}` : ''}`, { headers: this.headers() });
       if (!r.ok) throw new Error(String(r.status));
       this.online = true;
@@ -77,6 +80,7 @@ export class Community {
   }
 
   async stats(): Promise<{ incense: number; bells: number; bows: number; visitorsToday: number } | null> {
+    if (OFFLINE) return null;
     try { const r = await fetch(`/api/stats?temple=${this.temple}`); return r.ok ? r.json() : null; } catch { return null; }
   }
 }

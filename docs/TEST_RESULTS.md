@@ -102,3 +102,7 @@ Interpretation: a single small node comfortably serves about 1,000 to 2,000 conc
 - In the e2e suite: links and spam rejected (422); reports accepted; deleting someone else's offering refused (403).
 - Checked manually with curl against the production bundle: `/healthz` OK; CSP, HSTS, nosniff and frame-ancestors headers present.
 - Not yet automated: path-traversal and oversized-frame tests (the code guards exist; tests to be added).
+
+## Preview build
+
+Offline solo preview (`npm run build:preview`) smoke-tested in Chromium on 2026-12-18: enters the temple, renders, no console errors. The community API is skipped in this build and offerings are saved in the browser only. Selected screenshots are in `docs/screenshots/`.
