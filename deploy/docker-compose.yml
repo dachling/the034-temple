@@ -1,14 +1,28 @@
-# Production: temple server + Caddy (automatic HTTPS via Let's Encrypt).
-# Usage on the server: ADMIN_TOKEN=... docker compose up -d --build
+# Production + staging on one server, each with its own data volume.
+# Caddy terminates HTTPS (Let's Encrypt) for both.
+# Usage on the server (from this folder): docker compose up -d --build
+# ADMIN_TOKEN is read from ./.env (created by setup-server.sh).
 services:
   temple:
     build: ..
+    image: the034-temple:latest
     restart: unless-stopped
     environment:
-      - ADMIN_TOKEN=${ADMIN_TOKEN:?set ADMIN_TOKEN}
+      - ADMIN_TOKEN=${ADMIN_TOKEN:?set ADMIN_TOKEN in deploy/.env}
       - ALLOWED_ORIGINS=https://the034.com,https://www.the034.com
     volumes:
       - temple-data:/data
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+  temple-staging:
+    image: the034-temple:latest
+    restart: unless-stopped
+    environment:
+      - ADMIN_TOKEN=${ADMIN_TOKEN}
+      - ALLOWED_ORIGINS=https://staging.the034.com
+    volumes:
+      - staging-data:/data
+    depends_on: [temple]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -16,7 +30,10 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
-    depends_on: [temple]
+      - caddy-config:/config
+    depends_on: [temple, temple-staging]
 volumes:
   temple-data:
+  staging-data:
   caddy-data:
+  caddy-config:

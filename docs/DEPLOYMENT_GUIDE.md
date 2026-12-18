@@ -41,17 +41,34 @@ Hostinger notes (hostinger.com/my, checked 2026-12-18): free weekly backups, 30-
 
 Choice: Hostinger KVM 2 gives 4× the memory and more transfer for less per month (RM 960 for 24 months against roughly RM 1,170–1,320 for Lightsail $12), but it needs that amount upfront. Lightsail suits paying month by month with no commitment.
 
-Rationale: the measured server footprint is ~105 MB RAM at 1,000 simulated visitors, so 2 GB is ample for launch. Lightsail's $12 plan is the cheapest 2-vCPU option in Singapore and can be resized to the $24 plan from a snapshot. Put Cloudflare (free) in front so static files are served from its cache and do not count against the transfer allowance.
+Rationale: the measured server footprint is ~105 MB RAM at 1,000 simulated visitors, so 2 GB is ample for launch. Lightsail's $12 plan is the cheapest 2-vCPU option in Singapore and can be resized to the $24 plan from a snapshot.
 
 ## Production server (one VPS)
 
-Recommended: AWS Lightsail $12 bundle (2 vCPU, 2 GB) in Singapore, Ubuntu 24.04. Must be approved by the owner before purchase.
+Chosen: **Hostinger KVM 2** (2 vCPU, 8 GB, 100 GB NVMe, 8 TB), 24-month term, **Ubuntu 24.04**, Malaysia location (Singapore if not offered).
 
-1. Install Docker and the Compose plugin.
-2. `git clone <repo> /opt/the034 && cd /opt/the034/deploy`
-3. Create `.env` containing `ADMIN_TOKEN=<long random string>` (never commit it).
-4. `docker compose up -d --build`
-5. Caddy obtains Let's Encrypt certificates automatically once DNS points at the server.
+### Go-live (one command)
+
+In Hostinger's hPanel, open the VPS's **Browser terminal** (or SSH in as root) and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/deploy/setup-server.sh | bash -s -- https://github.com/<owner>/<repo>.git main
+```
+
+For a private repository, clone with a read-only deploy key or a fine-grained token instead. Never paste a token into chat.
+
+`deploy/setup-server.sh` is safe to re-run: re-running it is also how updates are deployed. It:
+1. installs Docker, git and ufw;
+2. opens only SSH, 80 and 443 in the firewall;
+3. clones or updates the code in `/opt/the034`;
+4. creates `deploy/.env` with a random `ADMIN_TOKEN` (readable by root only);
+5. builds and starts **production** (`www`), **staging** (`staging`) and Caddy (HTTPS);
+6. installs the daily 03:17 backup;
+7. prints the server's IPv4 address for the GoDaddy records.
+
+Caddy obtains Let's Encrypt certificates automatically as soon as DNS points at the server. Until then, HTTPS errors are expected.
+
+Verified on 2026-12-18 in Docker: the image builds, the production and staging containers are healthy, the full e2e suite passes against the container (71/71), the data volume is writable, the backup script works and the Caddy config validates.
 
 ### DNS (preserve existing records)
 
@@ -82,7 +99,7 @@ Do this only after the server exists, because you need its IP address. It takes 
 
 Rollback: set the `@` A record back to its previous value, as shown in your backup.
 
-Optional: put Cloudflare (free plan) in front for CDN and DDoS protection. WebSockets work on the free plan. Set SSL mode to "Full (strict)" and set `TRUST_PROXY=1`.
+Optional, later: Cloudflare (free) as CDN and DDoS shield. It requires moving the domain's nameservers from GoDaddy to Cloudflare, so every existing record (especially email) must be checked after import. Because of that risk to email, it is not part of launch. If adopted: SSL mode "Full (strict)", leave `/.well-known/acme-challenge/` reachable over HTTP or switch Caddy to the DNS challenge.
 
 ## Configuration
 
@@ -98,7 +115,7 @@ Optional: put Cloudflare (free plan) in front for CDN and DDoS protection. WebSo
 
 ## Backups
 
-`deploy/backup.sh` (cron, daily): copies `store.json` with a timestamp and keeps 30 days. Recommended additions: an off-site copy (e.g. object storage, small cost) and a monthly restore drill.
+`deploy/backup.sh` (cron, daily at 03:17, installed by the setup script): copies production and staging `store.json` to `/opt/the034-backups` with a date stamp and keeps 30 days. Hostinger's free weekly VPS backups cover the whole server as a second layer. Recommended additions: an off-site copy (e.g. object storage, small cost) and a monthly restore drill.
 
 ## Monitoring
 
@@ -110,7 +127,7 @@ Optional: put Cloudflare (free plan) in front for CDN and DDoS protection. WebSo
 
 1. CI runs build plus e2e on each push (`.github/workflows/ci.yml`).
 2. Tag the release: `git tag vX.Y.Z && git push --tags`.
-3. Deploy to staging, smoke test, then production: `git checkout vX.Y.Z && docker compose up -d --build`.
+3. Deploy: re-run `deploy/setup-server.sh` with the release branch or tag. Staging and production run the same image with separate data, so smoke-test on staging.the034.com straight after.
 4. **Rollback:** `git checkout <previous tag> && docker compose up -d --build`. Data is in the `/data` volume and is unaffected. Restore `store.json` from backup if needed.
 
 ## Moderation (admin)

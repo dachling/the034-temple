@@ -1,9 +1,13 @@
-# Caddy obtains and renews TLS certificates automatically.
-www.the034.com, the034.com {
+# Caddy obtains and renews TLS certificates automatically once DNS points here.
+www.the034.com {
 	encode zstd gzip
 	reverse_proxy temple:8787
 }
+# Apex redirects to www.
+the034.com {
+	redir https://www.the034.com{uri} permanent
+}
 staging.the034.com {
 	encode zstd gzip
-	reverse_proxy temple:8787
+	reverse_proxy temple-staging:8787
 }
