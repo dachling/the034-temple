@@ -2,7 +2,7 @@
 
 ## Waiting on the owner (blocking launch)
 
-1. **Approve hosting**: one small VPS (2 vCPU / 2–4 GB, Singapore). Estimated RM 20–45/month; live prices to be checked before purchase.
+1. **Approve hosting**: AWS Lightsail Singapore, $12/month bundle (2 vCPU, 2 GB), about RM 49–55/month including possible 8% service tax. See DEPLOYMENT_GUIDE.md › Hosting cost comparison.
 2. **DNS** for the034.com is at **GoDaddy**. Once the server exists, enter 2–3 records using DEPLOYMENT_GUIDE.md › GoDaddy steps (about 2 minutes). Email records stay as they are.
 3. **GitHub**: connect GitHub to Claude, or name a repository (a new private repo is recommended), so the code can be pushed and CI enabled.
 4. ~~Name~~: done, 灵山寺 Lingshan Temple.

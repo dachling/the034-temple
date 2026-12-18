@@ -19,9 +19,26 @@ npm test                     # Playwright e2e against http://localhost:8787
 node scripts/loadtest.mjs 1000 30 ws://localhost:8787/ws
 ```
 
+## Hosting cost comparison (checked 2026-12-18, official pricing pages)
+
+Exchange rate assumed: USD 1 ≈ RM 4.05–4.25 (live sources disagreed). Foreign digital services may add Malaysian service tax (8%).
+
+| Provider (Singapore) | Plan | vCPU / RAM / disk / transfer | USD/mo | ≈ RM/mo |
+|---|---|---|---|---|
+| **AWS Lightsail** (recommended) | $12 bundle, IPv4 included | 2 / 2 GB / 60 GB / 3 TB | 12 | 49–51 |
+| AWS Lightsail | $24 bundle | 2 / 4 GB / 80 GB / 4 TB | 24 | 97–102 |
+| DigitalOcean | Basic Regular | 1 / 2 GB / 50 GB / 2 TB | 12 | 49–51 |
+| DigitalOcean | Basic Regular | 2 / 2 GB / 60 GB / 3 TB | 18 | 73–77 |
+| DigitalOcean | Basic Regular | 2 / 4 GB / 80 GB / 4 TB | 24 | 97–102 |
+| Akamai (Linode) | Shared 4 GB | 2 / 4 GB / 80 GB / 4 TB | 24 | 97–102 (Singapore price not confirmed) |
+| Hetzner | CPX22 (Singapore) | 2 / 4 GB / 80 GB / 1 TB | €26.99 excl. VAT | highest; marked "currently unavailable" |
+| Vultr | — | — | — | pricing page refused automated access; not compared |
+
+Rationale: the measured server footprint is ~105 MB RAM at 1,000 simulated visitors, so 2 GB is ample for launch. Lightsail's $12 plan is the cheapest 2-vCPU option in Singapore and can be resized to the $24 plan from a snapshot. Put Cloudflare (free) in front so static files are served from its cache and do not count against the transfer allowance.
+
 ## Production server (one VPS)
 
-Recommended minimum: 2 vCPU, 2–4 GB RAM, Ubuntu 24.04, in Singapore for the best Malaysian latency. Must be approved by the owner before purchase.
+Recommended: AWS Lightsail $12 bundle (2 vCPU, 2 GB) in Singapore, Ubuntu 24.04. Must be approved by the owner before purchase.
 
 1. Install Docker and the Compose plugin.
 2. `git clone <repo> /opt/the034 && cd /opt/the034/deploy`
