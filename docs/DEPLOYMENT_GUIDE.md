@@ -47,15 +47,25 @@ Rationale: the measured server footprint is ~105 MB RAM at 1,000 simulated visit
 
 Chosen: **Hostinger KVM 2** (2 vCPU, 8 GB, 100 GB NVMe, 8 TB), 24-month term, **Ubuntu 24.04**, Malaysia location (Singapore if not offered).
 
-### Go-live (one command)
+### Go-live (private repo `dachling/the034-temple`, read-only deploy key)
 
-In Hostinger's hPanel, open the VPS's **Browser terminal** (or SSH in as root) and run:
+In hPanel → VPS → **Browser terminal** (logged in as root):
+
+**Step 1: create the server's read-only key and show it**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/deploy/setup-server.sh | bash -s -- https://github.com/<owner>/<repo>.git main
+apt-get update -q && apt-get install -y -q git openssh-client && mkdir -p /root/.ssh && ssh-keygen -t ed25519 -N "" -f /root/.ssh/the034_deploy -C the034-server && printf 'Host github.com\n  IdentityFile /root/.ssh/the034_deploy\n  StrictHostKeyChecking accept-new\n' >> /root/.ssh/config && cat /root/.ssh/the034_deploy.pub
 ```
 
-For a private repository, clone with a read-only deploy key or a fine-grained token instead. Never paste a token into chat.
+**Step 2:** copy the line it prints (starts with `ssh-ed25519`). In GitHub, open the repo → **Settings → Deploy keys → Add deploy key**, title `the034 server`, paste it, leave "Allow write access" **unticked**, then **Add key**.
+
+**Step 3: install and start everything**
+
+```bash
+git clone git@github.com:dachling/the034-temple.git /opt/the034 && bash /opt/the034/deploy/setup-server.sh git@github.com:dachling/the034-temple.git main
+```
+
+To update later, run `bash /opt/the034/deploy/setup-server.sh git@github.com:dachling/the034-temple.git main` again.
 
 `deploy/setup-server.sh` is safe to re-run: re-running it is also how updates are deployed. It:
 1. installs Docker, git and ufw;
