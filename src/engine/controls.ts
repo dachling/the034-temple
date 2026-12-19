@@ -133,10 +133,32 @@ export class Controls {
     }
     if (!auto) {
       if (vx || vz) {
-        const nx = this.pos.x + vx * dt, nz = this.pos.z + vz * dt;
-        const [cx, cz] = this.world.collide(nx, nz);
-        const moved = Math.hypot(cx - this.pos.x, cz - this.pos.z);
-        if (this.target && moved < 0.002) { this.target = null; this.path = []; this.marker.visible = false; } // blocked
+        // move in small sub-steps so slow devices (large frames) slide along corners instead of snagging
+        const steps = Math.max(1, Math.ceil((Math.hypot(vx, vz) * dt) / 0.12));
+        const tryMove = (ux: number, uz: number) => {
+          let x = this.pos.x, z = this.pos.z;
+          for (let i = 0; i < steps; i++) [x, z] = this.world.collide(x + (ux * dt) / steps, z + (uz * dt) / steps);
+          return [x, z] as const;
+        };
+        let [cx, cz] = tryMove(vx, vz);
+        let moved = Math.hypot(cx - this.pos.x, cz - this.pos.z);
+        // wedged in a corner between two walls: slide along one axis
+        if (this.target && moved < 0.002) {
+          // slide at full walking speed along one axis (the target's sideways component can be tiny)
+          const sp = Math.hypot(vx, vz), sxv = Math.sign(vx) * sp, szv = Math.sign(vz) * sp;
+          const order: [number, number][] = Math.abs(vx) > Math.abs(vz) ? [[sxv, 0], [0, szv]] : [[0, szv], [sxv, 0]];
+          for (const [ux, uz] of order) {
+            if (!ux && !uz) continue;
+            const [sx, sz] = tryMove(ux, uz); const m = Math.hypot(sx - this.pos.x, sz - this.pos.z);
+            if (m >= 0.002) { cx = sx; cz = sz; moved = m; break; }
+          }
+        }
+        if (this.target && moved < 0.002) {
+          // blocked: try the next waypoint before giving up
+          const nx = this.path.shift();
+          if (nx) this.target.set(nx.x, 0, nx.z);
+          else { this.target = null; this.path = []; this.marker.visible = false; }
+        }
         this.pos.x = cx; this.pos.z = cz;
         this.speed = moved / dt;
         const want = Math.atan2(vx, vz);

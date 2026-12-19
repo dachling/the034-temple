@@ -16,14 +16,14 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 
-async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, height: 800 } }, lang = 'en') {
+async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, height: 800 } }, lang = 'en', query = '') {
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // 4xx responses are deliberately provoked by the negative security tests
   page.on('console', (m) => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) errors.push(m.text()); });
-  await page.goto(`${BASE}/?lang=${lang}`);
+  await page.goto(`${BASE}/?lang=${lang}${query}`);
   await page.evaluate(([n, p]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', ...p })); localStorage.setItem('t034.lang', 'en'); }, [name, prefs]);
   await page.reload();
   await page.fill('#entry-name', name);
@@ -87,6 +87,10 @@ try {
   let pf = null;
   for (let i = 0; i < 150; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
   check('Controls: walking routes around the main hall', Math.hypot(pf[0], pf[1] + 12) < 1, JSON.stringify(pf.slice(0, 2).map((v) => +v.toFixed(1))));
+  // regression: starting wedged in the corner between two hall walls must not stop the walk
+  await T(A.page, () => { const c = window.__t034.controls; c.teleport(11.4, 8.4, Math.PI); c.walkTo(0, -12); });
+  for (let i = 0; i < 150; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
+  check('Controls: slides out of a wall corner instead of stopping', Math.hypot(pf[0], pf[1] + 12) < 1, JSON.stringify(pf.slice(0, 2).map((v) => +v.toFixed(1))));
   await A.page.keyboard.press('v');
   check('Camera: V toggles first person', await T(A.page, () => window.__t034.controls.firstPerson));
   await A.page.keyboard.press('v');
@@ -361,14 +365,12 @@ try {
   check('Invite: visitors panel offers an invite link', await A.page.isVisible('#invite-btn'));
   await A.page.keyboard.press('Escape');
   const roomA = await T(A.page, () => window.__t034.net.room);
-  const F = await browser.newContext({ viewport: { width: 900, height: 600 } }); const fp = await F.newPage();
-  await fp.goto(`${BASE}/?room=${roomA}`); await fp.evaluate(() => localStorage.setItem('t034.prefs', JSON.stringify({ name: 'Friend', time: 'day' })));
-  // wait for the app script before pressing Enter (slow CI machines load it late)
-  await fp.reload({ waitUntil: 'load' }); await fp.click('#entry-go');
-  await fp.waitForFunction(() => window.__t034?.net?.status === 'online' && window.__t034.net.room, null, { timeout: 60000 }).catch(() => {});
-  const roomF = await fp.evaluate(() => window.__t034?.net?.room);
-  check('Invite: ?room= link joins the same room', roomF === roomA, `inviter=${roomA} friend=${roomF}`);
-  await F.close();
+  // the friend arrives exactly like any other visitor, through the invite link (slow CI machines: wait generously)
+  const Fv = await visitor('Friend', {}, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
+  await until(async () => (await T(Fv.page, () => window.__t034?.net?.room ?? null)) != null, 60000, 500);
+  const fState = await T(Fv.page, () => ({ room: window.__t034?.net?.room ?? null, status: window.__t034?.net?.status ?? 'not started' }));
+  check('Invite: ?room= link joins the same room', fState.room === roomA, `inviter=${roomA} friend=${JSON.stringify(fState)} ${Fv.errors.join(' | ')}`);
+  await Fv.ctx.close();
   // privacy notice
   const priv = await T(A.page, async () => { const r = await fetch('/privacy.html'); return { s: r.status, ok: (await r.text()).includes('Privacy notice') }; });
   check('Privacy: notice page is served', priv.s === 200 && priv.ok, JSON.stringify(priv));

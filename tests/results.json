@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-19T16:22:13.988Z",
+  "at": "2026-12-19T17:02:17.409Z",
   "base": "http://localhost:8787",
-  "passed": 97,
-  "total": 97,
+  "passed": 98,
+  "total": 98,
   "results": [
     {
       "name": "Boot: enters temple and spawns at gate",
@@ -17,12 +17,12 @@
     {
       "name": "Render: scene is not black at spawn (day)",
       "ok": true,
-      "detail": "avg=190"
+      "detail": "avg=191"
     },
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":791,\"tris\":283606}"
+      "detail": "{\"calls\":787,\"tris\":284456}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
@@ -32,7 +32,7 @@
     {
       "name": "Environment: incense reachable & visible",
       "ok": true,
-      "detail": "zone=incense brightness=164"
+      "detail": "zone=incense brightness=180"
     },
     {
       "name": "Environment: bell reachable & visible",
@@ -82,22 +82,22 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=155"
+      "detail": "zone=pond brightness=157"
     },
     {
       "name": "Environment: tea reachable & visible",
       "ok": true,
-      "detail": "zone=tea brightness=200"
+      "detail": "zone=tea brightness=199"
     },
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=128"
+      "detail": "zone=bamboo brightness=145"
     },
     {
       "name": "Environment: waterfall reachable & visible",
       "ok": true,
-      "detail": "zone=waterfall brightness=166"
+      "detail": "zone=waterfall brightness=174"
     },
     {
       "name": "Environment: summit reachable & visible",
@@ -107,7 +107,7 @@
     {
       "name": "Controls: S key walks the avatar backwards",
       "ok": true,
-      "detail": "moved 1.75 m"
+      "detail": "moved 1.82 m"
     },
     {
       "name": "Collision: cannot stand inside incense burner",
@@ -117,10 +117,15 @@
     {
       "name": "Controls: click-to-move walks toward clicked point",
       "ok": true,
-      "detail": "[-0.2,0,39]"
+      "detail": "[-0.3,0,38.8]"
     },
     {
       "name": "Controls: walking routes around the main hall",
+      "ok": true,
+      "detail": "[0.3,-11.9]"
+    },
+    {
+      "name": "Controls: slides out of a wall corner instead of stopping",
       "ok": true,
       "detail": "[0.2,-11.9]"
     },
@@ -242,7 +247,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,30.5 seen by A 0,0,30.5"
+      "detail": "B self 0,0,30.5 seen by A 0,0,30.6"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -277,7 +282,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "29694 -> 29694"
+      "detail": "21e43 -> 21e43"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -347,7 +352,7 @@
     {
       "name": "Fortune: a numbered stick falls with a verse and its meaning",
       "ok": true,
-      "detail": "{\"n\":2,\"poem\":\"细雨无声润远山，春耕时节莫偷闲。一分汗水一分果，秋来自见稻金黄。\",\"meaning\":\"Quiet rain feeds the distant hills. This is a season for steady work. Effort given now ripens in its own time.\",\"note\":true}"
+      "detail": "{\"n\":8,\"poem\":\"松下清风一盏茶，闲心静看日西斜。身安便是人间福，何必奔波到天涯。\",\"meaning\":\"A cup of tea in the breeze under the pines. A body at ease and a quiet mind are already a blessing. Allow yourself to rest.\",\"note\":true}"
     },
     {
       "name": "Fortune: verse is framed as reflection, not prediction",
@@ -452,7 +457,7 @@
     {
       "name": "Invite: ?room= link joins the same room",
       "ok": true,
-      "detail": "inviter=1 friend=1"
+      "detail": "inviter=1 friend={\"room\":\"1\",\"status\":\"online\"} "
     },
     {
       "name": "Privacy: notice page is served",
@@ -482,7 +487,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.21"
+      "detail": "moved 3.64"
     },
     {
       "name": "No JavaScript errors on mobile",
