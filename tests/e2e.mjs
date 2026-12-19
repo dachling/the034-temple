@@ -78,7 +78,8 @@ try {
   const blocked = await T(A.page, () => { const w = window.__t034.world; const [x, z] = w.collide(0, 28); return Math.hypot(x, z - 28); });
   check('Collision: cannot stand inside incense burner', blocked > 2, `pushed out ${blocked.toFixed(2)} m`);
   await T(A.page, () => window.__t034.controls.teleport(0, 40, Math.PI));
-  await A.page.mouse.click(640, 300); await A.page.waitForTimeout(1500);
+  await A.page.mouse.click(640, 300);
+  await until(async () => { const p = (await state(A.page)).pos; return Math.hypot(p[0], p[2] - 40) > 1; }, 6000, 200);
   const p2 = (await state(A.page)).pos;
   check('Controls: click-to-move walks toward clicked point', Math.hypot(p2[0], p2[2] - 40) > 1, JSON.stringify(p2.map((v) => +v.toFixed(1))));
   // Path-finding: from the incense courtyard to behind the main hall (straight line is blocked by the hall).
@@ -200,12 +201,16 @@ try {
   check('Multiplayer: visitors see each other', seen.includes('Tester B') && seenB.includes('Tester A'), `A sees ${seen}; B sees ${seenB}`);
   const sameRoom = await T(A.page, () => window.__t034.net.room) === await T(B.page, () => window.__t034.net.room);
   check('Multiplayer: auto-allocated to the same room', sameRoom);
-  await T(B.page, () => window.__t034.controls.walkTo(0, 30)); await B.page.waitForTimeout(2000);
-  await B.page.waitForTimeout(800);
-  const bSelf = (await state(B.page)).pos;
-  const bPos = await T(A.page, () => { const p = [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B'); return p.av.root.position.toArray(); });
+  await T(B.page, () => window.__t034.controls.walkTo(0, 30));
+  // slow CI machines: wait until B has stopped walking, then until A's view of B has caught up
+  await until(async () => !(await T(B.page, () => !!window.__t034.controls.target)), 20000, 300);
+  const viewOfB = () => T(A.page, () => { const p = [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B'); return p.av.root.position.toArray(); });
+  let bSelf = (await state(B.page)).pos;
+  await until(async () => { bSelf = (await state(B.page)).pos; const q = await viewOfB(); return Math.hypot(q[0] - bSelf[0], q[2] - bSelf[2]) < 1; }, 10000, 300);
+  const bPos = await viewOfB();
   check('Multiplayer: movement is synchronised', Math.hypot(bPos[0] - bSelf[0], bPos[2] - bSelf[2]) < 1 && Math.abs(bSelf[2] - 37) > 1, `B self ${bSelf.map((v) => +v.toFixed(1))} seen by A ${bPos.map((v) => +v.toFixed(1))}`);
-  await B.page.click('#actions button[data-a="meditate"]'); await B.page.click('#modal-body [data-m="3"]'); await B.page.waitForTimeout(1200);
+  await B.page.click('#actions button[data-a="meditate"]'); await B.page.click('#modal-body [data-m="3"]');
+  await until(async () => (await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B').av.pose)) === 'meditate', 10000, 300);
   const bPose = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B').av.pose);
   check('Multiplayer: others see you meditating', bPose === 'meditate', bPose);
   await A.page.click('#actions button[data-a="greet"]'); await A.page.click('#modal-body [data-g="1"]'); await A.page.waitForTimeout(700);

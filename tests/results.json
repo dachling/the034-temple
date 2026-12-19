@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-19T16:02:27.046Z",
+  "at": "2026-12-19T16:22:13.988Z",
   "base": "http://localhost:8787",
   "passed": 97,
   "total": 97,
@@ -22,12 +22,12 @@
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":780,\"tris\":283014}"
+      "detail": "{\"calls\":791,\"tris\":283606}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=99"
+      "detail": "zone=lanterns brightness=118"
     },
     {
       "name": "Environment: incense reachable & visible",
@@ -82,27 +82,27 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=158"
+      "detail": "zone=pond brightness=155"
     },
     {
       "name": "Environment: tea reachable & visible",
       "ok": true,
-      "detail": "zone=tea brightness=199"
+      "detail": "zone=tea brightness=200"
     },
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=126"
+      "detail": "zone=bamboo brightness=128"
     },
     {
       "name": "Environment: waterfall reachable & visible",
       "ok": true,
-      "detail": "zone=waterfall brightness=152"
+      "detail": "zone=waterfall brightness=166"
     },
     {
       "name": "Environment: summit reachable & visible",
       "ok": true,
-      "detail": "zone=summit brightness=157"
+      "detail": "zone=summit brightness=175"
     },
     {
       "name": "Controls: S key walks the avatar backwards",
@@ -117,7 +117,7 @@
     {
       "name": "Controls: click-to-move walks toward clicked point",
       "ok": true,
-      "detail": "[-1.1,0,34.8]"
+      "detail": "[-0.2,0,39]"
     },
     {
       "name": "Controls: walking routes around the main hall",
@@ -242,7 +242,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,30.8 seen by A 0,0,31.2"
+      "detail": "B self 0,0,30.5 seen by A 0,0,30.5"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -277,7 +277,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "262e0 -> 262e0"
+      "detail": "29694 -> 29694"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -347,7 +347,7 @@
     {
       "name": "Fortune: a numbered stick falls with a verse and its meaning",
       "ok": true,
-      "detail": "{\"n\":6,\"poem\":\"莲出淤泥自清香，不随风浪任飘扬。守得本心如静水，福田自在善中长。\",\"meaning\":\"The lotus rises clean from the mud. Keep your heart as still as clear water. Good things grow from good deeds.\",\"note\":true}"
+      "detail": "{\"n\":2,\"poem\":\"细雨无声润远山，春耕时节莫偷闲。一分汗水一分果，秋来自见稻金黄。\",\"meaning\":\"Quiet rain feeds the distant hills. This is a season for steady work. Effort given now ripens in its own time.\",\"note\":true}"
     },
     {
       "name": "Fortune: verse is framed as reflection, not prediction",
@@ -482,7 +482,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.63"
+      "detail": "moved 3.21"
     },
     {
       "name": "No JavaScript errors on mobile",
