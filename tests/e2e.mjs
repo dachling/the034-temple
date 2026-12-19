@@ -69,7 +69,10 @@ try {
   // ------------------------------------------------------------------ movement & collision
   await teleport(A.page, 'incense');
   const p0 = (await state(A.page)).pos;
-  await A.page.keyboard.down('s'); await A.page.waitForTimeout(1200); await A.page.keyboard.up('s');
+  // hold S until the avatar has moved (slow CI machines render only a few frames per second)
+  await A.page.keyboard.down('s');
+  await until(async () => { const p = (await state(A.page)).pos; return Math.hypot(p[0] - p0[0], p[2] - p0[2]) > 1.5; }, 6000, 200);
+  await A.page.keyboard.up('s');
   const p1 = (await state(A.page)).pos;
   check('Controls: S key walks the avatar backwards', Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) > 1.5, `moved ${Math.hypot(p1[0] - p0[0], p1[2] - p0[2]).toFixed(2)} m`);
   const blocked = await T(A.page, () => { const w = window.__t034.world; const [x, z] = w.collide(0, 28); return Math.hypot(x, z - 28); });

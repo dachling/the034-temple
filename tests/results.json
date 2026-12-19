@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-19T15:36:54.095Z",
+  "at": "2026-12-19T15:45:56.534Z",
   "base": "http://localhost:8787",
   "passed": 97,
   "total": 97,
@@ -22,17 +22,17 @@
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":793,\"tris\":283330}"
+      "detail": "{\"calls\":781,\"tris\":282940}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=118"
+      "detail": "zone=lanterns brightness=99"
     },
     {
       "name": "Environment: incense reachable & visible",
       "ok": true,
-      "detail": "zone=incense brightness=180"
+      "detail": "zone=incense brightness=168"
     },
     {
       "name": "Environment: bell reachable & visible",
@@ -82,7 +82,7 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=154"
+      "detail": "zone=pond brightness=160"
     },
     {
       "name": "Environment: tea reachable & visible",
@@ -92,7 +92,7 @@
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=167"
+      "detail": "zone=bamboo brightness=169"
     },
     {
       "name": "Environment: waterfall reachable & visible",
@@ -107,7 +107,7 @@
     {
       "name": "Controls: S key walks the avatar backwards",
       "ok": true,
-      "detail": "moved 4.32 m"
+      "detail": "moved 1.75 m"
     },
     {
       "name": "Collision: cannot stand inside incense burner",
@@ -117,7 +117,7 @@
     {
       "name": "Controls: click-to-move walks toward clicked point",
       "ok": true,
-      "detail": "[1.1,0,34.6]"
+      "detail": "[-1.2,0,34.6]"
     },
     {
       "name": "Controls: walking routes around the main hall",
@@ -242,7 +242,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,30.8 seen by A 0,0,31.6"
+      "detail": "B self 0,0,30.5 seen by A 0,0,30.9"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -277,7 +277,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "20129 -> 20129"
+      "detail": "226c3 -> 226c3"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -347,7 +347,7 @@
     {
       "name": "Fortune: a numbered stick falls with a verse and its meaning",
       "ok": true,
-      "detail": "{\"n\":8,\"poem\":\"松下清风一盏茶，闲心静看日西斜。身安便是人间福，何必奔波到天涯。\",\"meaning\":\"A cup of tea in the breeze under the pines. A body at ease and a quiet mind are already a blessing. Allow yourself to rest.\",\"note\":true}"
+      "detail": "{\"n\":7,\"poem\":\"急水行舟莫逞强，且将帆落待天光。三思而后方移步，稳中自有好时光。\",\"meaning\":\"The current is fast; this is not a time to force your way. Lower the sail and wait for light. Think it through, then move.\",\"note\":true}"
     },
     {
       "name": "Fortune: verse is framed as reflection, not prediction",
@@ -482,7 +482,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.42"
+      "detail": "moved 3.43"
     },
     {
       "name": "No JavaScript errors on mobile",

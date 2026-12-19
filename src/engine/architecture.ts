@@ -627,8 +627,10 @@ function pond(p: P): Built {
   };
   return {
     group: g, colliders: [{ x: 0, z: 0, r: r - 0.3 }],
-    update: (t, dt, night) => {
-      clock = t;
+    update: (t, _dt, night) => {
+      // koi move by real elapsed time (the frame dt is capped), so they still reach the food
+      // before it dissolves on slow devices running at a few frames per second
+      const dt = Math.min(2, Math.max(0, t - clock)); clock = t;
       // expire eaten food
       while (feeds.length && t - feeds[0].t0 > FEED_TTL) feeds.shift()!.m.removeFromParent();
       for (const fd of feeds) {
