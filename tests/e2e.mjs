@@ -322,6 +322,43 @@ try {
   check('Ask a monk: available in Chinese', (await A.page.textContent('#modal-body')).includes('怎样上香'));
   await A.page.keyboard.press('Escape'); await A.page.selectOption('#hud-lang', 'en');
 
+  // ------------------------------------------------------------------ v1.2 improvements
+  // show location of an offering
+  await teleport(A.page, 'incense'); await A.page.waitForTimeout(500);
+  await T(A.page, () => window.__t034.community.create('lantern', 'Peace to all', 'Tester A', 0xffcc66));
+  await A.page.click('#btn-board'); await A.page.waitForSelector('#modal-body [data-k="lantern"]');
+  await A.page.click('#modal-body [data-k="lantern"]'); await A.page.waitForTimeout(400);
+  const hasLoc = await A.page.isVisible('#modal-body [data-loc]');
+  if (hasLoc) await A.page.click('#modal-body [data-loc]');
+  await until(async () => (await state(A.page)).zone === 'lanterns', 5000);
+  check('Board: "show location" takes you to the offering', hasLoc && (await state(A.page)).zone === 'lanterns', `zone=${(await state(A.page)).zone}`);
+  // keepsake card
+  await A.page.click('#btn-passport'); await A.page.click('#passport-share');
+  await A.page.waitForSelector('#share-img', { timeout: 5000 }).catch(() => {});
+  const card = await T(A.page, async () => { const i = document.querySelector('#share-img'); if (!i) return null; await i.decode(); return { w: i.naturalWidth, h: i.naturalHeight, dl: !!document.querySelector('#share-dl[download]') }; });
+  check('Keepsake card: image generated on the device with a save link', card && card.w === 1080 && card.h === 1350 && card.dl, JSON.stringify(card));
+  await A.page.screenshot({ path: `${SHOTS}/keepsake-card.png` });
+  await A.page.keyboard.press('Escape');
+  // background sound setting
+  await A.page.click('#btn-settings'); await A.page.check('#s-bg'); await A.page.click('#s-save');
+  check('Settings: background sound can be switched on', await T(A.page, () => window.__t034.sound.background && JSON.parse(localStorage.getItem('t034.prefs')).background === true));
+  await A.page.click('#btn-settings'); await A.page.uncheck('#s-bg'); await A.page.click('#s-save');
+  check('Settings: background sound can be switched off', await T(A.page, () => !window.__t034.sound.background));
+  // invite link puts a friend in the same room
+  await A.page.click('#btn-visitors');
+  check('Invite: visitors panel offers an invite link', await A.page.isVisible('#invite-btn'));
+  await A.page.keyboard.press('Escape');
+  const roomA = await T(A.page, () => window.__t034.net.room);
+  const F = await browser.newContext({ viewport: { width: 900, height: 600 } }); const fp = await F.newPage();
+  await fp.goto(`${BASE}/?room=${roomA}`); await fp.evaluate(() => localStorage.setItem('t034.prefs', JSON.stringify({ name: 'Friend', time: 'day' })));
+  await fp.reload(); await fp.evaluate(() => document.querySelector('#entry-go').click());
+  await fp.waitForFunction(() => window.__t034?.net?.status === 'online', null, { timeout: 20000 }).catch(() => {});
+  check('Invite: ?room= link joins the same room', (await fp.evaluate(() => window.__t034?.net?.room)) === roomA, `room=${roomA}`);
+  await F.close();
+  // privacy notice
+  const priv = await T(A.page, async () => { const r = await fetch('/privacy.html'); return { s: r.status, ok: (await r.text()).includes('Privacy notice') }; });
+  check('Privacy: notice page is served', priv.s === 200 && priv.ok, JSON.stringify(priv));
+
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));
 

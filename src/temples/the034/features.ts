@@ -183,4 +183,71 @@ const ja: Record<string, string> = {
   'passport.verses': '残した詩', 'passport.reset': '新しい御朱印帳を始める', 'passport.resetConfirm': 'この端末のすべての印を消しますか？',
 };
 
-export const FEATURE_DICTS: Record<Lang, Record<string, string>> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ms, ko, ja };
+// v1.2: show location, keepsake cards, invite links, background sound, privacy page
+const v12: Record<Lang, Record<string, string>> = {
+  en: {
+    'board.show': 'Show location', 'settings.background': 'Keep sound playing in background',
+    'settings.backgroundNote': 'Lets the temple sounds continue when you switch apps or lock your phone.',
+    'share.card': 'Make a keepsake card', 'share.title': 'Keepsake card', 'share.download': 'Save image', 'share.share': 'Share',
+    'share.note': 'The card is made on your device. Nothing is uploaded.', 'share.unsupported': 'Sharing is not supported here. Use “Save image”.',
+    'share.giftTitle': 'A cup offered with care', 'share.giftLine': '{from} offered {item} to {to} at the temple. May your day be peaceful.',
+    'share.passportLine': 'Walking the temple grounds, one quiet step at a time.',
+    'invite.button': 'Invite a friend to this room', 'invite.copied': 'Invite link copied. Send it to a friend to meet here.',
+    'invite.text': 'Come and visit the temple with me', 'privacy.link': 'Read the privacy notice',
+  },
+  'zh-Hans': {
+    'board.show': '查看位置', 'settings.background': '切换到后台时继续播放声音',
+    'settings.backgroundNote': '切换应用或锁屏时，寺院的声音仍会继续。',
+    'share.card': '制作纪念卡', 'share.title': '纪念卡', 'share.download': '保存图片', 'share.share': '分享',
+    'share.note': '纪念卡在你的设备上生成，不会上传任何内容。', 'share.unsupported': '此处不支持分享，请使用“保存图片”。',
+    'share.giftTitle': '用心奉上的一杯', 'share.giftLine': '{from} 在寺中为 {to} 奉上{item}。愿你今日平安。',
+    'share.passportLine': '漫步寺院，一步一份宁静。',
+    'invite.button': '邀请朋友来这个房间', 'invite.copied': '邀请链接已复制。发给朋友，一起在这里相见。',
+    'invite.text': '来和我一起参访寺院吧', 'privacy.link': '阅读隐私声明',
+  },
+  'zh-Hant': {
+    'board.show': '查看位置', 'settings.background': '切換到背景時繼續播放聲音',
+    'settings.backgroundNote': '切換應用程式或鎖螢幕時，寺院的聲音仍會繼續。',
+    'share.card': '製作紀念卡', 'share.title': '紀念卡', 'share.download': '儲存圖片', 'share.share': '分享',
+    'share.note': '紀念卡在你的裝置上產生，不會上傳任何內容。', 'share.unsupported': '此處不支援分享，請使用「儲存圖片」。',
+    'share.giftTitle': '用心奉上的一杯', 'share.giftLine': '{from} 在寺中為 {to} 奉上{item}。願你今日平安。',
+    'share.passportLine': '漫步寺院，一步一份寧靜。',
+    'invite.button': '邀請朋友來這個房間', 'invite.copied': '邀請連結已複製。傳給朋友，一起在這裡相見。',
+    'invite.text': '來和我一起參訪寺院吧', 'privacy.link': '閱讀隱私聲明',
+  },
+  ms: {
+    'board.show': 'Tunjuk lokasi', 'settings.background': 'Teruskan bunyi di latar belakang',
+    'settings.backgroundNote': 'Bunyi kuil diteruskan apabila anda bertukar aplikasi atau mengunci telefon.',
+    'share.card': 'Buat kad kenangan', 'share.title': 'Kad kenangan', 'share.download': 'Simpan imej', 'share.share': 'Kongsi',
+    'share.note': 'Kad dibuat pada peranti anda. Tiada apa-apa dimuat naik.', 'share.unsupported': 'Perkongsian tidak disokong di sini. Gunakan “Simpan imej”.',
+    'share.giftTitle': 'Secawan yang diberi dengan ikhlas', 'share.giftLine': '{from} memberikan {item} kepada {to} di kuil. Semoga hari anda tenang.',
+    'share.passportLine': 'Menjelajah kawasan kuil, selangkah demi selangkah dengan tenang.',
+    'invite.button': 'Jemput rakan ke bilik ini', 'invite.copied': 'Pautan jemputan disalin. Hantar kepada rakan untuk bertemu di sini.',
+    'invite.text': 'Mari melawat kuil bersama saya', 'privacy.link': 'Baca notis privasi',
+  },
+  ko: {
+    'board.show': '위치 보기', 'settings.background': '백그라운드에서도 소리 계속 재생',
+    'settings.backgroundNote': '다른 앱으로 전환하거나 화면을 잠가도 절의 소리가 이어집니다.',
+    'share.card': '기념 카드 만들기', 'share.title': '기념 카드', 'share.download': '이미지 저장', 'share.share': '공유',
+    'share.note': '카드는 기기에서 만들어지며 아무것도 업로드되지 않습니다.', 'share.unsupported': '여기서는 공유를 지원하지 않습니다. “이미지 저장”을 사용하세요.',
+    'share.giftTitle': '정성으로 건넨 한 잔', 'share.giftLine': '{from} 님이 절에서 {to} 님께 {item}을(를) 건넸습니다. 평안한 하루 되세요.',
+    'share.passportLine': '고요한 걸음으로 절을 거닐며.',
+    'invite.button': '이 방으로 친구 초대하기', 'invite.copied': '초대 링크를 복사했습니다. 친구에게 보내 여기서 만나세요.',
+    'invite.text': '함께 절에 가요', 'privacy.link': '개인정보 안내 보기',
+  },
+  ja: {
+    'board.show': '場所を見る', 'settings.background': 'バックグラウンドでも音を流す',
+    'settings.backgroundNote': 'アプリを切り替えたり画面をロックしても、お寺の音が続きます。',
+    'share.card': '記念カードを作る', 'share.title': '記念カード', 'share.download': '画像を保存', 'share.share': '共有',
+    'share.note': 'カードはこの端末で作られ、何もアップロードされません。', 'share.unsupported': 'ここでは共有できません。「画像を保存」をお使いください。',
+    'share.giftTitle': '心をこめた一杯', 'share.giftLine': '{from}さんがお寺で{to}さんに{item}を差し上げました。穏やかな一日を。',
+    'share.passportLine': '静かな一歩ずつ、お寺を巡って。',
+    'invite.button': 'この部屋に友だちを招待', 'invite.copied': '招待リンクをコピーしました。友だちに送って、ここで会いましょう。',
+    'invite.text': '一緒にお寺を訪ねましょう', 'privacy.link': 'プライバシーのお知らせを読む',
+  },
+};
+
+export const FEATURE_DICTS: Record<Lang, Record<string, string>> = {
+  en: { ...en, ...v12.en }, 'zh-Hans': { ...zhHans, ...v12['zh-Hans'] }, 'zh-Hant': { ...zhHant, ...v12['zh-Hant'] },
+  ms: { ...ms, ...v12.ms }, ko: { ...ko, ...v12.ko }, ja: { ...ja, ...v12.ja },
+};

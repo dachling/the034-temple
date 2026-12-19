@@ -13,8 +13,8 @@
 | KI-7 | Low | No admin web UI; moderation is via API with curl | Simple admin page |
 | KI-8 | Low | Statues are stylised procedural models, less detailed than the reference's scanned statues | Commission or licence glTF models |
 | KI-9 | Low | Hall interiors are lit by one moving light; it is dimmer at the far corners | Baked lightmaps |
-| KI-10 | Low | No shareable image card for tea/coffee gifts; no "show location" for an offering | Phase 5 |
-| KI-11 | Low | Audio stops when the tab is in the background (browser policy); no background-playback option | Media Session API |
+| KI-10 | — | ~~No shareable card / show location~~: **fixed in v1.2** (keepsake cards, 📍 show location) | — |
+| KI-11 | Low | Background sound is now an opt-in setting (v1.2). iOS Safari may still pause it when the phone locks; untested on a real iPhone | Test on devices |
 | KI-12 | Info | The offline preview build has no multiplayer and saves offerings to the browser only | By design |
 | KI-13 | Info | Load tests ran with the generator on the same 4-core machine, so real capacity is likely higher | Re-test from a separate machine after deployment |
-| KI-14 | Info | No formal privacy policy or terms page | Draft for owner review |
+| KI-14 | Info | Privacy notice drafted (/privacy.html, v1.2) but contact details are placeholders [ ]; no terms page | Owner to complete and review |

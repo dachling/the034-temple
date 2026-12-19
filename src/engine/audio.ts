@@ -35,6 +35,7 @@ export class SoundEngine {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -10; comp.ratio.value = 6;
     this.master.connect(comp).connect(ctx.destination);
+    this.out_ = comp;
     for (const c of CHANNELS) { const g = ctx.createGain(); g.connect(this.master); this.bus[c] = g; }
     this.applyPrefs();
     const len = ctx.sampleRate * 3;
@@ -46,6 +47,35 @@ export class SoundEngine {
     this.bed('water', 1200, 0.8, 'bandpass', 0);
     this.bed('rain', 2500, 0.4, 'highpass', 0);
     this.bedSpatial('waterfall', 900);
+  }
+
+  private out_?: AudioNode;
+  private bgEl?: HTMLAudioElement;
+  private bgDest?: MediaStreamAudioDestinationNode;
+  get background() { return !!this.bgEl; }
+
+  /**
+   * Background playback: browsers (especially phones) pause Web Audio when the tab is hidden,
+   * but let a playing <audio> element continue. Route the mix through one so the temple keeps
+   * sounding with the screen off. Must be enabled from a user gesture.
+   */
+  setBackground(on: boolean, title = 'Temple') {
+    if (!this.ctx || !this.out_ || on === this.background) return;
+    if (on) {
+      this.bgDest = this.ctx.createMediaStreamDestination();
+      const el = new Audio(); el.srcObject = this.bgDest.stream;
+      this.out_.disconnect(); this.out_.connect(this.bgDest);
+      el.play().catch(() => { /* blocked: fall back to normal output */ this.setBackground(false); });
+      this.bgEl = el;
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'the034' });
+        navigator.mediaSession.setActionHandler('pause', () => { this.prefs.muted = true; this.applyPrefs(); });
+        navigator.mediaSession.setActionHandler('play', () => { this.prefs.muted = false; this.applyPrefs(); });
+      }
+    } else {
+      this.bgEl?.pause(); this.bgEl = undefined;
+      this.out_.disconnect(); this.out_.connect(this.ctx.destination); this.bgDest = undefined;
+    }
   }
 
   applyPrefs() {

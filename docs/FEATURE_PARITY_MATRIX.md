@@ -25,20 +25,20 @@ Reference: https://sansatemple.com/ ("산사 · 넓어진 마을"), investigated
 | 13 | Listen together | Scheduled communal chanting + user-started group meditation, synced by server clock | ✅ | e2e group session broadcast | Group meditation timer |
 | 14 | Lantern hanging, 5 colours, lantern path | Write a wish, 7 colours, lantern hangs in Lantern Garden for everyone | ✅ | e2e lantern saved & listed | Real-time broadcast |
 | 15 | Roof-tile (giwa) offering with message, tile courtyard | Wishing-tree plaque offering (equivalent message offering) | ➖ | e2e community | Different, culturally pan-Asian form |
-| 16 | Brew coffee for others / for me / for someone you care about | Offer tea or coffee to a specific visitor; they see a toast + cup animation | 🟡 | e2e tea gift | **Gap:** no shareable image card / "after 25 bows" reward |
+| 16 | Brew coffee for others / for me / for someone you care about | Offer tea or coffee to a specific visitor; they see a toast + cup animation | ✅ | e2e tea gift, keepsake card | v1.2: keepsake image card (gift, fortune verse, passport) made on-device, save or share |
 | 17 | Records list, my record, remove my record, report or block, blocked authors | Offerings board (5 kinds), edit/delete own, report, block author, server moderation | ✅ | e2e edit/delete/report/403 | Owner edit, auto-hide after 3 reports, admin API |
-| 18 | Record "show location" | — | ⬜ | — | Planned |
+| 18 | Record "show location" | 📍 Show location on every offering takes you to where it hangs/floats | ✅ | e2e show location | — |
 | 19 | Server 1 / Server 2, choose server, visitor list, refresh | Rooms of 50, auto-allocation, room picker, visitor list with distances | ✅ | e2e same room, counts; load test 50/room | Elastic rooms, AI/human distinction in list |
 | 20 | Presence over WebSocket with resume (`resume=1`), elastic rooms, region | WebSocket presence, session resume token (same identity after reconnect), elastic rooms | ✅ | e2e reconnect same id; load test 1,000 | Region routing not yet (single region) |
 | 21 | Map with named locations | Map with 17 locations, click to travel | ✅ | manual + e2e teleport | — |
 | 22 | Sound on/off, settings | Master + 10 independent channel sliders, mute | ✅ | e2e audio channels | Per-channel mixing |
-| 23 | Background playback setting | — | ⬜ | — | Planned |
+| 23 | Background playback setting | Setting routes the mix through a media element + Media Session so sound continues with the screen off | ✅ | e2e background on/off | Lock-screen play/pause |
 | 24 | Buddha statues from public-domain museum scans | Procedural seated Buddha, standing Guanyin, small Buddha | 🟡 | screenshots | **Gap:** sculptural detail lower than 3D scans |
 | 25 | Seasonal scenery (autumn forest, persimmons) | Auto seasons (spring blossom, summer, autumn, winter snow) + weather + day/night | ✅ | screenshots night-rain, winter | Full cycle, real local time |
 | 26 | Offering box / Kakao Pay support | — | ⬜ | — | **Needs owner decision** (payments, legal) |
 | 27 | Dance, headphones, read stories | Not planned (dance) / Scripture reader with 4 texts in 6 languages | ➖ | e2e scripture | Sourced scriptures |
 | 28 | Sponsored café partnership (CAFE25), bookshop | — | ➖ | — | Commercial decision for owner |
-| 29 | Privacy notices (Cloudflare, Supabase), privacy policy | In-app privacy note; no analytics, no third-party scripts | 🟡 | CSP header check | **Gap:** formal privacy policy page |
+| 29 | Privacy notices (Cloudflare, Supabase), privacy policy | In-app privacy note; no analytics, no third-party scripts | ✅ | CSP header check, e2e privacy page | /privacy.html in EN/BM/中文 (**draft: owner to fill contact details and review**) |
 | 30 | Korean UI | 6 languages: EN, 简体, 繁體, BM, 한국어, 日本語 | ✅ | e2e language ×6 | 6 vs 1 |
 
 ### v1.1 interactive features (2026-12-19)
@@ -49,6 +49,7 @@ Reference: https://sansatemple.com/ ("산사 · 넓어진 마을"), investigated
 | 32 | Temple passport | 17 place seals + 13 practice seals, saved verses; awarded on entering a zone or finishing a practice; stored in `localStorage` only | ✅ | e2e Passport ×2 |
 | 33 | Feed the koi together | Food floats on the pond and the koi swirl to it; shared via server act `koi` (position must be within 15 m of the sender); more feeders → bigger swirl and a "feeding together" message | ✅ | e2e Koi ×5 + security |
 | 34 | Ask a monk | Nearest resident monk answers 8 prepared questions plus "where next?" (suggests an unvisited place and can take you there); no AI service, labelled as a guide not a teacher | ✅ | e2e Ask ×5 |
+| 36 | Invite a friend | Invite link (?room=N) puts a friend in your room; Web Share on phones | ✅ | e2e invite |
 | 35 | Automatic deploy | Server cron checks GitHub every 5 min; deploys a new `main` commit only after its CI `test` job passed (`deploy/auto-update.sh`); no deploy keys or secrets | ✅ | Live run, see DEPLOYMENT_GUIDE |
 
 ## 2. Brief requirements beyond the reference

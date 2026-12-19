@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-19T15:22:39.816Z",
+  "at": "2026-12-19T15:36:54.095Z",
   "base": "http://localhost:8787",
-  "passed": 90,
-  "total": 90,
+  "passed": 97,
+  "total": 97,
   "results": [
     {
       "name": "Boot: enters temple and spawns at gate",
@@ -17,17 +17,17 @@
     {
       "name": "Render: scene is not black at spawn (day)",
       "ok": true,
-      "detail": "avg=191"
+      "detail": "avg=190"
     },
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":783,\"tris\":282882}"
+      "detail": "{\"calls\":793,\"tris\":283330}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=99"
+      "detail": "zone=lanterns brightness=118"
     },
     {
       "name": "Environment: incense reachable & visible",
@@ -82,7 +82,7 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=160"
+      "detail": "zone=pond brightness=154"
     },
     {
       "name": "Environment: tea reachable & visible",
@@ -92,7 +92,7 @@
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=147"
+      "detail": "zone=bamboo brightness=167"
     },
     {
       "name": "Environment: waterfall reachable & visible",
@@ -107,7 +107,7 @@
     {
       "name": "Controls: S key walks the avatar backwards",
       "ok": true,
-      "detail": "moved 4.36 m"
+      "detail": "moved 4.32 m"
     },
     {
       "name": "Collision: cannot stand inside incense burner",
@@ -117,12 +117,12 @@
     {
       "name": "Controls: click-to-move walks toward clicked point",
       "ok": true,
-      "detail": "[-1.1,0,34.7]"
+      "detail": "[1.1,0,34.6]"
     },
     {
       "name": "Controls: walking routes around the main hall",
       "ok": true,
-      "detail": "[0.2,-11.9]"
+      "detail": "[0.3,-11.9]"
     },
     {
       "name": "Camera: V toggles first person",
@@ -242,7 +242,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,30.8 seen by A 0,0,30.9"
+      "detail": "B self 0,0,30.8 seen by A 0,0,31.6"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -277,7 +277,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "2a863 -> 2a863"
+      "detail": "20129 -> 20129"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -347,7 +347,7 @@
     {
       "name": "Fortune: a numbered stick falls with a verse and its meaning",
       "ok": true,
-      "detail": "{\"n\":2,\"poem\":\"细雨无声润远山，春耕时节莫偷闲。一分汗水一分果，秋来自见稻金黄。\",\"meaning\":\"Quiet rain feeds the distant hills. This is a season for steady work. Effort given now ripens in its own time.\",\"note\":true}"
+      "detail": "{\"n\":8,\"poem\":\"松下清风一盏茶，闲心静看日西斜。身安便是人间福，何必奔波到天涯。\",\"meaning\":\"A cup of tea in the breeze under the pines. A body at ease and a quiet mind are already a blessing. Allow yourself to rest.\",\"note\":true}"
     },
     {
       "name": "Fortune: verse is framed as reflection, not prediction",
@@ -425,6 +425,41 @@
       "detail": ""
     },
     {
+      "name": "Board: \"show location\" takes you to the offering",
+      "ok": true,
+      "detail": "zone=lanterns"
+    },
+    {
+      "name": "Keepsake card: image generated on the device with a save link",
+      "ok": true,
+      "detail": "{\"w\":1080,\"h\":1350,\"dl\":true}"
+    },
+    {
+      "name": "Settings: background sound can be switched on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Settings: background sound can be switched off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Invite: visitors panel offers an invite link",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Invite: ?room= link joins the same room",
+      "ok": true,
+      "detail": "room=1"
+    },
+    {
+      "name": "Privacy: notice page is served",
+      "ok": true,
+      "detail": "{\"s\":200,\"ok\":true}"
+    },
+    {
       "name": "No JavaScript errors in visitor A",
       "ok": true,
       "detail": ""
@@ -447,7 +482,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.81"
+      "detail": "moved 3.42"
     },
     {
       "name": "No JavaScript errors on mobile",

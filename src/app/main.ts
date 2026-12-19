@@ -45,7 +45,7 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 // ---------------------------------------------------------------------------
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
 // ---------------------------------------------------------------------------
-interface Prefs { name: string; look: number; quality: Quality; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean }
+interface Prefs { name: string; look: number; quality: Quality; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; background?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true };
 const prefs: Prefs = (() => { try { const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}'); return { ...defaultPrefs, ...p, audio: { ...DEFAULT_AUDIO, ...(p.audio ?? {}), ch: { ...DEFAULT_AUDIO.ch, ...(p.audio?.ch ?? {}) } } }; } catch { return defaultPrefs; } })();
@@ -182,6 +182,7 @@ class App {
     addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
     // audio needs a user gesture: the Enter click counts
     this.sound.start();
+    if (prefs.background) this.sound.setBackground(true, L(CFG.name));
     if (CFG.waterfallPos) this.sound.setWaterfall(CFG.waterfallPos[0], 4, CFG.waterfallPos[1]);
     $('entry').hidden = true; $('hud').hidden = false;
     setTimeout(() => $('hint').style.opacity = '0', 9000);
@@ -275,7 +276,9 @@ class App {
     });
     // static preview builds have no server: run as a quiet solo visit without retry noise
     if (import.meta.env.VITE_OFFLINE === '1') { this.net.onStatus?.('offline'); return; }
-    this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: ROBES[prefs.look] ?? ROBES[0] });
+    // an invite link (?room=N) puts friends in the same room
+    const invited = new URLSearchParams(location.search).get('room')?.replace(/\D/g, '').slice(0, 3) || undefined;
+    this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: ROBES[prefs.look] ?? ROBES[0], room: invited });
     setInterval(() => this.net.send({ t: 'ping', c: Date.now() }), 20000);
   }
 
@@ -565,7 +568,8 @@ class App {
       <div class="fortune-poem" lang="${lang() === 'zh-Hant' ? 'zh-Hant' : 'zh-Hans'}">${lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>
       <p class="fortune-meaning">${esc(L(lot.meaning))}</p>
       <p class="tiny muted">${esc(t('fortune.note'))}</p>
-      <div class="row gap"><button class="primary" id="f-keep">${esc(t('fortune.keep'))}</button><button class="ghost" id="f-return">${esc(t('fortune.again'))}</button></div></div>`);
+      <div class="row gap"><button class="primary" id="f-keep">${esc(t('fortune.keep'))}</button><button class="ghost" id="f-share">${esc(t('share.card'))}</button><button class="ghost" id="f-return">${esc(t('fortune.again'))}</button></div></div>`);
+    $('f-share').onclick = () => this.shareCard(`${t('fortune.lot', { n: lot.n })} · ${t('fortune.grade' + lot.grade)}`, [L(lot.meaning)], lines.join('\n'));
     $('f-keep').onclick = () => {
       if (!passport.verses.includes(lot.n)) { passport.verses.push(lot.n); savePassport(); }
       toast(t('fortune.kept')); this.closeModal();
@@ -635,11 +639,66 @@ class App {
       this.openAsk(q === 'next' ? 'next' : Number(q));
     }));
     mb.querySelector<HTMLButtonElement>('[data-go]')?.addEventListener('click', (e) => {
-      const z = CFG.zones.find((zz) => zz.id === (e.currentTarget as HTMLElement).dataset.go)!;
-      this.closeModal(); this.runner.interrupt();
-      const [x, zz] = z.stand ?? [z.center[0], z.center[1] + Math.min(5, z.radius - 1)];
-      const face = z.face ?? z.center;
-      this.controls.teleport(x, zz, Math.atan2(face[0] - x, face[1] - zz));
+      this.closeModal(); this.travelTo(CFG.zones.find((zz) => zz.id === (e.currentTarget as HTMLElement).dataset.go)!);
+    });
+  }
+
+  /** Move to a zone's standing spot, facing its focus. */
+  travelTo(z: ZoneDef) {
+    this.runner.interrupt();
+    const [x, zz] = z.stand ?? [z.center[0], z.center[1] + Math.min(5, z.radius - 1)];
+    const face = z.face ?? z.center;
+    this.controls.teleport(x, zz, Math.atan2(face[0] - x, face[1] - zz));
+  }
+
+  /** Copy a link that brings a friend into this room. */
+  async invite() {
+    const url = `${location.origin}/?room=${encodeURIComponent(this.net.room || '1')}`;
+    try {
+      if (navigator.share && isTouch) await navigator.share({ title: L(CFG.name), text: t('invite.text'), url });
+      else { await navigator.clipboard.writeText(url); toast(t('invite.copied')); }
+    } catch { prompt(t('invite.button'), url); }
+  }
+
+  /**
+   * A keepsake image card (fortune verse, passport, a cup offered to someone) that visitors can
+   * save or share. Drawn on a canvas in the browser: nothing is uploaded.
+   */
+  shareCard(title: string, body: string[], accent = '') {
+    const W = 1080, H = 1350; const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d')!;
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fbf7ee'); bg.addColorStop(1, '#efe4cc'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(40, 40, W - 80, H - 80); g.lineWidth = 2; g.strokeRect(58, 58, W - 116, H - 116);
+    // lotus mark
+    g.fillStyle = '#e9a7b8'; g.beginPath(); g.ellipse(W / 2, 170, 26, 60, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f2c3cf'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(W / 2 + s * 46, 190, 22, 52, s * 0.7, 0, Math.PI * 2); g.fill(); }
+    g.textAlign = 'center'; g.fillStyle = '#1f2a26';
+    const serif = '"Noto Serif SC","Songti SC","SimSun",Georgia,serif';
+    g.font = `600 44px ${serif}`; g.fillText(L(CFG.name), W / 2, 300);
+    g.fillStyle = '#9b2d20'; g.font = `600 58px ${serif}`; g.fillText(title, W / 2, 400, W - 160);
+    const wrap = (text: string, font: string, maxW: number) => {
+      g.font = font; const out: string[] = []; let line = '';
+      const tokens = /[\u3000-\u9fff\uac00-\ud7af]/.test(text) ? [...text] : text.split(/(?<=\s)/);
+      for (const tk of tokens) { if (g.measureText(line + tk).width > maxW && line) { out.push(line.trim()); line = tk.trimStart(); } else line += tk; }
+      if (line.trim()) out.push(line.trim()); return out;
+    };
+    let y = 500;
+    if (accent) { g.fillStyle = '#9b2d20'; for (const l of accent.split('\n')) { g.font = `52px ${serif}`; g.fillText(l, W / 2, y); y += 78; } y += 20; }
+    g.fillStyle = '#1f2a26';
+    for (const para of body) { for (const l of wrap(para, `36px ${serif}`, W - 220)) { if (y > H - 220) break; g.fillText(l, W / 2, y); y += 54; } y += 24; }
+    // red seal + site
+    g.save(); g.translate(W - 190, H - 200); g.rotate(-0.12); g.strokeStyle = '#9b2d20'; g.lineWidth = 6; g.strokeRect(-55, -55, 110, 110);
+    g.fillStyle = '#9b2d20'; g.font = `700 64px ${serif}`; g.fillText('印', 0, 22); g.restore();
+    g.fillStyle = '#6b6a63'; g.font = '30px system-ui, sans-serif'; g.fillText(location.host || 'www.the034.com', W / 2, H - 100);
+    const dataUrl = cv.toDataURL('image/png');
+    this.modal(`<h2>${esc(t('share.title'))}</h2><img class="share-card" id="share-img" alt="${esc(title)}" src="${dataUrl}">
+      <div class="row gap"><a class="primary btn-link" id="share-dl" download="the034-${Date.now()}.png" href="${dataUrl}">${esc(t('share.download'))}</a>
+      <button class="ghost" id="share-go" ${'canShare' in navigator ? '' : 'hidden'}>${esc(t('share.share'))}</button></div>
+      <p class="tiny muted">${esc(t('share.note'))}</p>`);
+    $('share-go').onclick = () => cv.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], 'the034.png', { type: 'image/png' });
+      try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: L(CFG.name), url: location.origin }); else toast(t('share.unsupported')); } catch { /* cancelled */ }
     });
   }
 
@@ -654,7 +713,8 @@ class App {
       <h3>${esc(t('passport.places'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('zone:')).map(seal).join('')}</div>
       <h3>${esc(t('passport.practices'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('do:')).map(seal).join('')}</div>
       ${verses.length ? `<h3>${esc(t('passport.verses'))}</h3><div class="list">${verses.map((l) => `<button class="ghost" data-verse="${l.n}">${esc(t('fortune.lot', { n: l.n }))} · ${esc(t('fortune.grade' + l.grade))}</button>`).join('')}</div>` : ''}
-      <p><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></p>`);
+      <div class="row gap"><button class="ghost" id="passport-share">${esc(t('share.card'))}</button><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></div>`);
+    $('passport-share').onclick = () => this.shareCard(t('passport.title'), [t('passport.count', { n, total: SEAL_KEYS.length }), t('share.passportLine')]);
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-verse]').forEach((b) => (b.onclick = () => this.showFortune(LOTS.find((l) => l.n === Number(b.dataset.verse))!)));
     $('passport-reset').onclick = () => {
       if (!confirm(t('passport.resetConfirm'))) return;
@@ -784,6 +844,7 @@ class App {
     const bl = blocked();
     this.modal(`<h2>${t('visitors.title')}</h2>
       <p class="muted small">${this.net.status === 'online' ? t('visitors.summary', { n: humans.length + 1, room: this.net.room, total: this.total }) : t('visitors.offline')}</p>
+      ${this.net.status === 'online' ? `<button class="ghost" id="invite-btn">🔗 ${t('invite.button')}</button>` : ''}
       <div class="list">
         <div class="card"><strong>${esc(prefs.name)}</strong> <span class="muted small">(${t('visitors.you')})</span></div>
         ${near.map(({ id, p, d }) => {
@@ -798,10 +859,13 @@ class App {
       </div>`);
     const body = $('modal-body');
     body.querySelectorAll<HTMLButtonElement>('[data-ask]').forEach((b) => (b.onclick = () => this.openAsk()));
+    body.querySelector<HTMLButtonElement>('#invite-btn')?.addEventListener('click', () => this.invite());
     body.querySelectorAll<HTMLButtonElement>('[data-gift]').forEach((b) => (b.onclick = () => {
       this.net.send({ t: 'act', k: 'gift', d: { to: b.dataset.gift, item: b.dataset.item } });
       toast(t('gift.sent', { item: t('gift.' + b.dataset.item) }));
       this.runner.start({ id: 'tea', title: t('action.tea'), pose: 'tea', duration: 6 });
+      const to = this.peers.get(b.dataset.gift!)?.state.name ?? '';
+      this.shareCard(t('share.giftTitle'), [t('share.giftLine', { from: prefs.name, item: t('gift.' + b.dataset.item), to })], b.dataset.item === 'tea' ? '🍵' : '☕');
     }));
     body.querySelectorAll<HTMLButtonElement>('[data-block]').forEach((b) => (b.onclick = () => {
       const key = 'peer:' + b.dataset.block;
@@ -814,7 +878,9 @@ class App {
   openRooms() {
     if (this.net.status !== 'online') { toast(t('visitors.offline')); return; }
     this.modal(`<h2>${t('rooms.title')}</h2><p class="muted small">${t('rooms.note')}</p><div class="list">${this.rooms.map((r) =>
-      `<button class="ghost" data-r="${r.id}" ${r.n >= r.cap && r.id !== this.net.room ? 'disabled' : ''}>${t('hud.room', { room: r.id })} · ${r.n}/${r.cap}${r.id === this.net.room ? ' ✓' : ''}</button>`).join('')}</div>`);
+      `<button class="ghost" data-r="${r.id}" ${r.n >= r.cap && r.id !== this.net.room ? 'disabled' : ''}>${t('hud.room', { room: r.id })} · ${r.n}/${r.cap}${r.id === this.net.room ? ' ✓' : ''}</button>`).join('')}</div>
+      <p><button class="ghost" id="invite-btn">🔗 ${t('invite.button')}</button></p>`);
+    $('invite-btn').onclick = () => this.invite();
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => { this.closeModal(); this.net.switchRoom(b.dataset.r!); }));
   }
 
@@ -881,11 +947,16 @@ class App {
       <div class="list">${items.length ? items.map((i) => `<div class="card" data-id="${i.id}">
         <div>${esc(i.text) || '—'}</div>
         <div class="meta"><span>${esc(i.name)} · ${new Date(i.createdAt).toLocaleDateString(lang())}</span><span>
+        <button data-loc="${kind}" title="${t('board.show')}">📍 ${t('board.show')}</button>
         ${i.mine ? `<button data-edit="${i.id}">${t('mod.edit')}</button><button data-del="${i.id}">${t('mod.delete')}</button>` : `<button data-rep="${i.id}">${t('mod.report')}</button><button data-blk="${esc(i.author)}">${t('mod.block')}</button>`}
         </span></div></div>`).join('') : `<p class="muted">${t('board.empty')}</p>`}</div>
       <p class="tiny muted">${t('board.privacy')}</p>`);
     const body = $('modal-body');
     body.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => (b.onclick = () => this.openBoard(b.dataset.k as Kind)));
+    body.querySelectorAll<HTMLButtonElement>('[data-loc]').forEach((b) => (b.onclick = () => {
+      const z = CFG.zones.find((zz) => zz.actions.includes(b.dataset.loc as ActionId));
+      if (z) { this.closeModal(); this.travelTo(z); }
+    }));
     body.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((b) => (b.onclick = async () => { if (confirm(t('mod.confirmDelete'))) { await this.community.remove(b.dataset.del!); this.openBoard(kind); } }));
     body.querySelectorAll<HTMLButtonElement>('[data-edit]').forEach((b) => (b.onclick = async () => {
       const it = items.find((i) => i.id === b.dataset.edit)!;
@@ -983,6 +1054,7 @@ class App {
         <label>${t('settings.weather')}</label><select id="s-weather">${(['auto', 'clear', 'cloudy', 'rain', 'snow', 'mist'] as const).map((q) => opt(q, prefs.weather, t('weather.' + q))).join('')}</select>
         <label>${t('settings.names')}</label><input type="checkbox" id="s-names" ${prefs.showNames ? 'checked' : ''}>
         <label>${t('settings.npcs')}</label><input type="checkbox" id="s-npcs" ${prefs.showNpcs ? 'checked' : ''}>
+        <label title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
       </div>
       <h3>${t('settings.sound')}</h3>
       <div class="form-row">
@@ -1003,6 +1075,8 @@ class App {
       prefs.season = $<HTMLSelectElement>('s-season').value as Season;
       prefs.showNames = $<HTMLInputElement>('s-names').checked;
       prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked;
+      prefs.background = $<HTMLInputElement>('s-bg').checked;
+      this.sound.setBackground(prefs.background, L(CFG.name));
       const nm = $<HTMLInputElement>('s-name').value.trim().slice(0, 20);
       if (nm && nm !== prefs.name) { prefs.name = nm; this.me.setName(nm, { self: true }); this.net.send({ t: 'act', k: 'rename', d: nm }); }
       for (const n of this.npcs) n.av.root.visible = prefs.showNpcs;
@@ -1017,7 +1091,7 @@ class App {
       <h3>${t('help.controls')}</h3><p class="small">${t('help.controlsText')}</p>
       <h3>${t('help.etiquette')}</h3><p class="small">${t('help.etiquetteText')}</p>
       <h3>${t('help.respect')}</h3><p class="small">${t('help.respectText')}</p>
-      <h3>${t('help.privacy')}</h3><p class="small">${t('help.privacyText')}</p>
+      <h3>${t('help.privacy')}</h3><p class="small">${t('help.privacyText')} <a href="/privacy.html" target="_blank" rel="noopener">${t('privacy.link')}</a></p>
       <h3>${t('help.credits')}</h3><p class="small">${t('help.creditsText')}</p>
       <p class="tiny muted">FPS ${Math.round(this.fps)} · ${this.renderer.info.render.calls} draw calls · ${prefs.quality}</p>`);
   }
