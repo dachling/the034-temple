@@ -404,7 +404,8 @@ try {
   const roomA = await T(A.page, () => window.__t034.net.room);
   // the friend arrives exactly like any other visitor, through the invite link (slow CI machines: wait generously)
   const Fv = await visitor('Friend', {}, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
-  await until(async () => (await T(Fv.page, () => window.__t034?.net?.room ?? null)) != null, 60000, 500);
+  // the room starts as '' until the server confirms it, so wait for a real room name
+  await until(async () => !!(await T(Fv.page, () => window.__t034?.net?.status === 'online' && window.__t034.net.room)), 60000, 500);
   const fState = await T(Fv.page, () => ({ room: window.__t034?.net?.room ?? null, status: window.__t034?.net?.status ?? 'not started' }));
   check('Invite: ?room= link joins the same room', fState.room === roomA, `inviter=${roomA} friend=${JSON.stringify(fState)} ${Fv.errors.join(' | ')}`);
   await Fv.ctx.close();
