@@ -11,7 +11,9 @@ export type StructureType =
   | 'gate' | 'hall' | 'pagoda' | 'bellTower' | 'pavilion' | 'incenseBurner'
   | 'pond' | 'waterfall' | 'bamboo' | 'lanternString' | 'wishTree' | 'buddha'
   | 'guanyin' | 'altar' | 'zenGarden' | 'wall' | 'path' | 'bench' | 'stoneLantern'
-  | 'trees' | 'mountainPath';
+  | 'trees' | 'mountainPath'
+  | 'thousandArmGuanyin' | 'attendant' | 'whiteDragon' | 'animalPair' | 'legendShrine'
+  | 'lotusPots' | 'lotusLamps' | 'lotusPool';
 
 export interface StructureDef {
   type: StructureType;
@@ -25,7 +27,7 @@ export type ActionId =
   | 'greet' | 'palms' | 'bow' | 'prostrate108' | 'beads108' | 'woodfish' | 'meditate'
   | 'sit' | 'chant' | 'bell' | 'incense' | 'candle' | 'lantern' | 'lotus' | 'scripture'
   | 'circumambulate' | 'tea' | 'plaque' | 'memorial' | 'gratitude' | 'journal' | 'kneel'
-  | 'fortune' | 'koi' | 'ask' | 'passport';
+  | 'fortune' | 'koi' | 'ask' | 'passport' | 'legend';
 
 export interface ZoneDef {
   id: string;

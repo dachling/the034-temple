@@ -3,7 +3,8 @@ import { SCRIPTURES } from './scriptures';
 
 // Layout: the visitor arrives from the south (+z) and walks north (-z) along the
 // central axis: gate -> lantern garden -> incense courtyard (bell tower & pagoda)
-// -> Grand Buddha Hall -> reflection courtyard -> monastery quarters.
+// -> Great Compassion Hall (Thousand-Armed Guanyin) -> reflection courtyard -> monastery quarters.
+// Six legend corners around the grounds tell stories of Guanyin.
 const PI = Math.PI;
 
 const structures: StructureDef[] = [
@@ -36,9 +37,11 @@ const structures: StructureDef[] = [
   { type: 'pagoda', pos: [22, 30], params: { tiers: 7 } },
   { type: 'stoneLantern', pos: [-6, 44] }, { type: 'stoneLantern', pos: [6, 44] },
   { type: 'stoneLantern', pos: [-6, 18] }, { type: 'stoneLantern', pos: [6, 18] },
-  // Grand Buddha Hall
-  { type: 'hall', pos: [0, 0], params: { w: 22, d: 16, h: 5.8, double: true, plaque: '大雄寶殿' } },
-  { type: 'buddha', pos: [0, -4.8], params: { y: 0.6, scale: 1.15 } },
+  // Great Compassion Hall: Thousand-Armed, Thousand-Eyed Guanyin with the Golden Boy (Sudhana) and Jade Girl (Longnü)
+  { type: 'hall', pos: [0, 0], params: { w: 22, d: 16, h: 5.8, double: true, plaque: '大悲殿' } },
+  { type: 'thousandArmGuanyin', pos: [0, -4.8], params: { y: 0.6, scale: 0.85, id: 'thousandArm' } },
+  { type: 'attendant', pos: [-4.4, -1.8], scale: 1.3, params: { y: 0.6, kind: 'sudhana', id: 'goldenBoy' } },
+  { type: 'attendant', pos: [4.4, -1.8], scale: 1.3, params: { y: 0.6, kind: 'longnu', id: 'jadeGirl' } },
   { type: 'altar', pos: [0, -1.0], params: { y: 0.6, w: 5.5, id: 'mainAltar' } },
   // Guanyin Hall (west), Meditation Hall (east)
   { type: 'hall', pos: [-32, 0], rot: PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '觀音殿' } },
@@ -62,7 +65,39 @@ const structures: StructureDef[] = [
   { type: 'waterfall', pos: [-64, -70], rot: PI / 4, params: { h: 16, w: 5 } },
   { type: 'bench', pos: [-54, -60], rot: PI / 4 },
   { type: 'mountainPath', pos: [0, 0], params: { points: [[45, -45], [58, -56], [72, -62], [86, -74], [100, -84]] } },
-  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10]] } },
+  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10], [-60, 50, 8], [-16, 74, 9], [58, 42, 8], [-52, -50, 7]] } },
+
+  // Legend corners: stories of Guanyin, each with a painted screen and a small scene
+  { type: 'path', pos: [0, 0], params: { points: [[15, -16], [31, -16]], width: 2 } },
+  { type: 'legendShrine', pos: [34, -16], rot: -PI / 2, params: { kind: 'miaoshan', title: '妙善公主', sub: 'Princess Miaoshan · 千手千眼的由来' } },
+  { type: 'path', pos: [0, 0], params: { points: [[-15, -16], [-31, -16]], width: 2 } },
+  { type: 'legendShrine', pos: [-34, -16], rot: PI / 2, params: { kind: 'longnu', title: '龙女献珠', sub: 'The Dragon Girl offers her pearl' } },
+  { type: 'path', pos: [0, 0], params: { points: [[2, 48], [27, 48]], width: 2 } },
+  { type: 'legendShrine', pos: [30, 48], rot: -PI / 2, params: { kind: 'sudhana', title: '善财五十三参', sub: "Sudhana's pilgrimage to fifty-three teachers" } },
+  { type: 'legendShrine', pos: [-60, 50], rot: PI, params: { kind: 'fishbasket', title: '鱼篮观音', sub: 'Guanyin with the fish basket' } },
+  { type: 'path', pos: [0, 0], params: { points: [[15, -48], [22, -56], [27, -56]], width: 2 } },
+  { type: 'legendShrine', pos: [30, -56], rot: -PI / 2, params: { kind: 'putuo', title: '不肯去观音', sub: 'The Guanyin who would not leave Putuo' } },
+  { type: 'path', pos: [0, 0], params: { points: [[28, 16], [35, 18]], width: 2 } },
+  { type: 'legendShrine', pos: [38, 18], rot: -PI / 2, params: { kind: 'willow', title: '杨枝甘露', sub: 'Willow branch and the sweet dew of compassion' } },
+
+  // The white dragon (the Dragon Girl in dragon form) circling the temple with her pearl
+  { type: 'whiteDragon', pos: [0, 0], params: { id: 'dragon', speed: 7, label: 'Dragon Girl · 龙女', points: [[0, 72, 20], [0, 46, 15], [-16, 22, 16], [-30, 40, 18], [-62, 32, 12], [-62, -8, 20], [-42, -58, 24], [0, -40, 22], [30, -62, 24], [56, -22, 22], [62, 20, 22], [36, 54, 18], [14, 74, 20]] } },
+
+  // Pairs of animals dear to Buddhist stories (male and female)
+  { type: 'animalPair', pos: [0, 67], params: { kind: 'lion', gap: 15 } },
+  { type: 'animalPair', pos: [16, 54], params: { kind: 'peafowl', r: 3 } },
+  { type: 'animalPair', pos: [-16, 74], params: { kind: 'elephant', r: 3, speed: 0.07 } },
+  { type: 'animalPair', pos: [58, 42], params: { kind: 'deer', r: 4 } },
+  { type: 'animalPair', pos: [-22, -20], params: { kind: 'mouse', r: 1.5 } },
+  { type: 'animalPair', pos: [-38, 52], params: { kind: 'rabbit', r: 3 } },
+  { type: 'animalPair', pos: [-52, -50], params: { kind: 'crane', r: 2.5, speed: 0.1 } },
+  { type: 'animalPair', pos: [-62, 30], params: { kind: 'duck', r: 6, y: 0, waterY: -0.22, speed: 0.08 } },
+
+  // Lotus everywhere: glazed lotus pots, lotus pools and glowing lotus lamps
+  { type: 'lotusPots', pos: [0, 0], params: { points: [[-2.9, 90], [2.9, 90], [-2.9, 76], [2.9, 76], [-2.9, 70], [2.9, 70], [-10, 24], [10, 24], [-10, 36], [10, 36], [-9, 12], [9, 12], [-11, -21], [11, -21]] } },
+  { type: 'lotusPool', pos: [-9, -41], params: { w: 8, d: 4 } },
+  { type: 'lotusPool', pos: [9, -41], params: { w: 8, d: 4 } },
+  { type: 'lotusLamps', pos: [0, 0], params: { points: [[-3.4, 100], [3.4, 100], [-3.4, 94], [3.4, 94], [-3.4, 80], [3.4, 80], [-6.5, 56], [6.5, 56], [-6.5, 40], [6.5, 40], [-17, 20], [17, 20], [-17, -10], [17, -10], [-17, -40], [17, -40], [-51, 22], [-52, 40], [32, 22], [24, -16], [-24, -16], [20, 48], [-60, 56]] } },
 ];
 
 const z = (id: string, en: string, zhs: string, zht: string, ms: string, ko: string, ja: string, center: [number, number], radius: number, actions: ZoneDef['actions'], stand?: [number, number], face?: [number, number]): ZoneDef =>
@@ -74,7 +109,7 @@ const zones: ZoneDef[] = [
   z('incense', 'Incense Courtyard', '香炉庭院', '香爐庭院', 'Halaman Colok', '향로 마당', '香炉の庭', [0, 28], 6, ['incense'], [0, 32.5], [0, 28]),
   z('bell', 'Bell Tower', '钟楼', '鐘樓', 'Menara Loceng', '범종각', '鐘楼', [-22, 30], 7, ['bell'], [-27.5, 30], [-22, 30]),
   z('pagoda', 'Seven-Storey Pagoda', '七层宝塔', '七層寶塔', 'Pagoda Tujuh Tingkat', '칠층석탑', '七重塔', [22, 30], 10, ['circumambulate'], [22, 37.5], [22, 30]),
-  z('mainHall', 'Grand Buddha Hall', '大雄宝殿', '大雄寶殿', 'Dewan Agung Buddha', '대웅전', '大雄宝殿', [0, 2], 9, ['prostrate108', 'candle', 'woodfish', 'chant', 'kneel'], [0, 3.4], [0, -4.8]),
+  z('mainHall', 'Great Compassion Hall', '大悲殿', '大悲殿', 'Dewan Belas Kasihan Agung', '대비전', '大悲殿', [0, 2], 9, ['legend', 'prostrate108', 'candle', 'woodfish', 'chant', 'kneel'], [0, 3.4], [0, -4.8]),
   z('guanyin', 'Guanyin Hall', '观音殿', '觀音殿', 'Dewan Guanyin', '관음전', '観音堂', [-30, 0], 7, ['fortune', 'kneel', 'candle', 'prostrate108'], [-30.2, 0], [-35.6, 0]),
   z('meditation', 'Meditation Hall', '禅堂', '禪堂', 'Dewan Meditasi', '선원', '禅堂', [30, 0], 7, ['meditate'], [30, 0], [37, 0]),
   z('library', 'Scripture Library', '藏经阁', '藏經閣', 'Perpustakaan Kitab', '장경각', '経蔵', [-30, -32], 7, ['scripture'], [-30, -32], [-36, -32]),
@@ -86,6 +121,13 @@ const zones: ZoneDef[] = [
   z('bamboo', 'Bamboo Forest', '竹林', '竹林', 'Hutan Buluh', '대나무 숲', '竹林', [64, 16], 18, ['meditate']),
   z('waterfall', 'Waterfall', '瀑布', '瀑布', 'Air Terjun', '폭포', '滝', [-60, -64], 12, ['meditate']),
   z('summit', 'Mountain Lookout', '山顶观景亭', '山頂觀景亭', 'Tinjauan Puncak', '산 전망대', '山頂の東屋', [100, -84], 7, ['meditate']),
+  // legend corners (stand = in front of the story screen)
+  z('miaoshan', 'Princess Miaoshan', '妙善公主', '妙善公主', 'Puteri Miaoshan', '묘선 공주', '妙善公主', [32.5, -16], 4.5, ['legend'], [30.8, -16], [34, -16]),
+  z('longnu', 'The Dragon Girl\u2019s Pearl', '龙女献珠', '龍女獻珠', 'Mutiara Puteri Naga', '용녀의 구슬', '龍女献珠', [-32.5, -16], 4.5, ['legend'], [-30.8, -16], [-34, -16]),
+  z('sudhana', 'Sudhana\u2019s Pilgrimage', '善财五十三参', '善財五十三參', 'Ziarah Sudhana', '선재동자의 구도', '善財童子の旅', [28.5, 48], 4.5, ['legend'], [26.8, 48], [30, 48]),
+  z('fishbasket', 'Fish-Basket Guanyin', '鱼篮观音', '魚籃觀音', 'Guanyin Bakul Ikan', '어람관음', '魚籃観音', [-60, 48.5], 4.5, ['legend'], [-60, 46.8], [-60, 50]),
+  z('putuo', 'The Guanyin Who Would Not Leave', '不肯去观音', '不肯去觀音', 'Guanyin Yang Enggan Pergi', '불긍거관음', '不肯去観音', [28.5, -56], 4.5, ['legend'], [26.8, -56], [30, -56]),
+  z('willow', 'Willow and Sweet Dew', '杨枝甘露', '楊枝甘露', 'Ranting Willow & Embun Manis', '버들가지와 감로', '楊枝と甘露', [36.5, 18], 4.5, ['legend'], [34.8, 18], [38, 18]),
 ];
 
 export const THE034: TempleConfig = {

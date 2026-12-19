@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildStructure, swayUniform, type Built } from './architecture';
+import { BUILDERS, M, WORLD_SPACE, buildStructure, swayUniform, type Built } from './architecture';
+import { LEGEND_BUILDERS, LEGEND_WORLD_SPACE } from './legends';
+
+Object.assign(BUILDERS, LEGEND_BUILDERS);
+for (const k of LEGEND_WORLD_SPACE) WORLD_SPACE.add(k);
 import { buildDistantMountains, buildTerrain, depressions, heightAt } from './terrain';
 import { Tex } from './textures';
 import type { Collider, Quality, Season, TempleConfig, TimeMode, Weather } from './types';
@@ -40,6 +44,7 @@ export class World {
   floors: NonNullable<Built['floors']> = [];
   apis: Record<string, Built['api']> = {};
   private updaters: NonNullable<Built['update']>[] = [];
+  private lodGroups: { g: THREE.Object3D; r: number }[] = [];
   private stars!: THREE.Points;
   private moon!: THREE.Mesh;
   private clouds: THREE.Sprite[] = [];
@@ -105,7 +110,10 @@ export class World {
       const key = (def.params?.id as string) ?? `${def.type}${i++}`;
       if (b.api) this.apis[key] = b.api;
       // static parts are merged; anything with update/api stays live
-      if (b.update || b.api) this.scene.add(b.group); else statics.add(b.group);
+      if (b.update || b.api) {
+        this.scene.add(b.group);
+        if (b.group.userData.lod) this.lodGroups.push({ g: b.group, r: b.group.userData.lod as number });
+      } else statics.add(b.group);
     }
     this.scene.add(this.mergeStatic(statics));
   }
@@ -224,15 +232,19 @@ export class World {
     const warm = 1 - THREE.MathUtils.smoothstep(elev, 0.0, 0.35);
     // by night the directional light becomes cool moonlight so the grounds stay readable
     this.sun.color.setHSL(0.09, 0.6 * warm, 0.55 + 0.45 * (1 - warm)).lerp(new THREE.Color(0x8fa8d8), this.night);
-    this.sun.intensity = Math.max(0, day * 2.6 * (1 - overcast * 0.7)) + this.night * 0.55;
+    // bright, soft moonlight: the temple stays easy to see and walk around at night
+    this.sun.intensity = Math.max(0, day * 2.6 * (1 - overcast * 0.7)) + this.night * 1.25;
     this.sunDir.copy(elev > -0.05 ? sunDir : new THREE.Vector3(-sunDir.x, Math.max(0.35, -sunDir.y), 0.4).normalize());
-    this.hemi.intensity = 0.55 + day * 0.6 * (1 - overcast * 0.3);
-    this.hemi.color.setHSL(0.62, 0.45, 0.32 + day * 0.48);
+    this.hemi.intensity = THREE.MathUtils.lerp(1.25, 0.55 + 0.6 * (1 - overcast * 0.3), day);
+    this.hemi.color.setHSL(0.62, 0.45, 0.58 + day * 0.22);
+    this.hemi.groundColor.setHSL(0.1, 0.2, 0.22 + this.night * 0.1);
+    // lanterns glow more strongly after dark
+    M.paper.emissiveIntensity = 0.2 + this.night * 1.1;
     // moon opposite the sun, stars fade in
     this.moon.position.copy(sunDir.clone().multiplyScalar(-1400)).setY(Math.max(150, -sunDir.y * 1400));
     (this.stars.material as THREE.PointsMaterial).opacity = this.night * (1 - overcast);
     const fogDay = new THREE.Color(0xcfd9e0).lerp(new THREE.Color(0xb8bcc0), overcast);
-    const fogNight = new THREE.Color(0x1a2438);
+    const fogNight = new THREE.Color(0x30466e);
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(fogDay).lerp(fogNight, this.night).lerp(new THREE.Color(0xe0a070), warm * day * 0.35);
     const mist = this.weather === 'mist' ? 1 : 0;
@@ -292,6 +304,8 @@ export class World {
     }
     swayUniform.value = t * (0.6 + this.windLevel);
     for (const u of this.updaters) u(t, dt, this.night);
+    // small detailed figures far from the viewer are skipped (they would be specks anyway)
+    for (const { g, r } of this.lodGroups) g.visible = Math.hypot(g.position.x - camPos.x, g.position.z - camPos.z) < r;
     // shadow camera follows the viewer so shadows stay crisp
     this.sun.target.position.set(camPos.x, 0, camPos.z);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 150);

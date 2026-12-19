@@ -12,10 +12,12 @@ import { THE034 } from '../temples/the034/config';
 import { DICTS, LANG_NAMES } from '../temples/the034/i18n';
 import { FEATURE_DICTS, MONK_QUESTIONS, RITUAL_STAMPS } from '../temples/the034/features';
 import { LOTS, type Lot } from '../temples/the034/fortunes';
+import { LEGENDS, LEGEND_DICTS } from '../temples/the034/legends';
 
 const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
 for (const [l, d] of Object.entries(FEATURE_DICTS)) registerLanguage(l as Lang, d);
+for (const [l, d] of Object.entries(LEGEND_DICTS)) registerLanguage(l as Lang, d);
 
 // ---------------------------------------------------------------------------
 // Temple passport: seals for places visited and practices tried (this device only)
@@ -360,6 +362,8 @@ class App {
     const pc = CFG.pondCenter ?? [0, 0];
     const nearWater = Math.max(0, 1 - Math.hypot(c.pos.x - pc[0], c.pos.z - pc[1]) / 35);
     this.sound.updateWorld({ pos: this.camera.position, fwd, nearWater, raining: this.world.rain, wind: this.world.windLevel, night: this.world.night }, dt);
+    // a little more exposure after dark keeps the night scene bright and readable
+    this.renderer.toneMappingExposure = 0.95 + this.world.night * 0.3;
     this.renderer.render(this.world.scene, this.camera);
     if (now - this.lastTime > 0.25) { this.lastTime = now; this.tickHud(); }
   }
@@ -456,7 +460,7 @@ class App {
     const bar = $('actions');
     const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['more', '⋯']];
     const zoneActs = this.zone?.actions ?? [];
-    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕' };
+    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
     html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
@@ -555,7 +559,21 @@ class App {
       case 'koi': return this.feedKoi();
       case 'ask': return this.openAsk();
       case 'passport': return this.openPassport();
+      case 'legend': return this.openLegend();
     }
+  }
+
+  /** Tell the story of the legend corner (or hall) the visitor is standing in. */
+  openLegend(id = this.zone?.id ?? 'mainHall') {
+    const lg = LEGENDS[id] ?? LEGENDS.mainHall;
+    const paras = L(lg.body).split('\n\n');
+    this.modal(`<div class="legend" data-legend="${esc(id)}"><h2>${esc(L(lg.title))}</h2>
+      ${paras.map((p) => `<p>${esc(p)}</p>`).join('')}
+      <p class="tiny muted">${esc(L(lg.source))}</p>
+      <div class="row gap"><button class="primary" id="lg-close">${esc(t('legend.close'))}</button><button class="ghost" id="lg-share">${esc(t('legend.share'))}</button></div></div>`);
+    $('lg-close').onclick = () => this.closeModal();
+    $('lg-share').onclick = () => this.shareCard(L(lg.title), [paras[paras.length - 1]]);
+    stamp('do:legend');
   }
 
   // ------------------------------------------------------------------ fortune sticks / koi / ask a monk / passport

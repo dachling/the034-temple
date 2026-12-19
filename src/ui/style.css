@@ -145,3 +145,8 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .share-card { display: block; width: 100%; max-width: 360px; margin: 8px auto 12px; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,.15); }
 .btn-link { display: inline-block; text-decoration: none; text-align: center; }
 #invite-btn { margin: 4px 0 10px; }
+
+/* legend corners */
+.legend h2 { margin-bottom: .4em; }
+.legend p { line-height: 1.65; margin: .55em 0; }
+.legend p.tiny { margin-top: 1em; }

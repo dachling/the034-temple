@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-19T17:02:17.409Z",
+  "at": "2026-12-19T17:52:58.853Z",
   "base": "http://localhost:8787",
-  "passed": 98,
-  "total": 98,
+  "passed": 109,
+  "total": 109,
   "results": [
     {
       "name": "Boot: enters temple and spawns at gate",
@@ -17,22 +17,22 @@
     {
       "name": "Render: scene is not black at spawn (day)",
       "ok": true,
-      "detail": "avg=191"
+      "detail": "avg=190"
     },
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":787,\"tris\":284456}"
+      "detail": "{\"calls\":983,\"tris\":562826}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=118"
+      "detail": "zone=lanterns brightness=110"
     },
     {
       "name": "Environment: incense reachable & visible",
       "ok": true,
-      "detail": "zone=incense brightness=180"
+      "detail": "zone=incense brightness=164"
     },
     {
       "name": "Environment: bell reachable & visible",
@@ -42,17 +42,17 @@
     {
       "name": "Environment: pagoda reachable & visible",
       "ok": true,
-      "detail": "zone=pagoda brightness=202"
+      "detail": "zone=pagoda brightness=203"
     },
     {
       "name": "Environment: mainHall reachable & visible",
       "ok": true,
-      "detail": "zone=mainHall brightness=92 (indoor)"
+      "detail": "zone=mainHall brightness=91 (indoor)"
     },
     {
       "name": "Environment: guanyin reachable & visible",
       "ok": true,
-      "detail": "zone=guanyin brightness=103 (indoor)"
+      "detail": "zone=guanyin brightness=104 (indoor)"
     },
     {
       "name": "Environment: meditation reachable & visible",
@@ -77,37 +77,37 @@
     {
       "name": "Environment: quarters reachable & visible",
       "ok": true,
-      "detail": "zone=quarters brightness=130"
+      "detail": "zone=quarters brightness=135"
     },
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=157"
+      "detail": "zone=pond brightness=159"
     },
     {
       "name": "Environment: tea reachable & visible",
       "ok": true,
-      "detail": "zone=tea brightness=199"
+      "detail": "zone=tea brightness=211"
     },
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=145"
+      "detail": "zone=bamboo brightness=132"
     },
     {
       "name": "Environment: waterfall reachable & visible",
       "ok": true,
-      "detail": "zone=waterfall brightness=174"
+      "detail": "zone=waterfall brightness=197"
     },
     {
       "name": "Environment: summit reachable & visible",
       "ok": true,
-      "detail": "zone=summit brightness=175"
+      "detail": "zone=summit brightness=176"
     },
     {
       "name": "Controls: S key walks the avatar backwards",
       "ok": true,
-      "detail": "moved 1.82 m"
+      "detail": "moved 1.75 m"
     },
     {
       "name": "Collision: cannot stand inside incense burner",
@@ -247,7 +247,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,30.5 seen by A 0,0,30.6"
+      "detail": "B self 0,0,30.5 seen by A 0,0,30.5"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -282,7 +282,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "21e43 -> 21e43"
+      "detail": "2862f -> 2862f"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -340,6 +340,11 @@
       "detail": ""
     },
     {
+      "name": "Night: the grounds stay bright enough to see at night",
+      "ok": true,
+      "detail": "{\"b\":161,\"night\":1}"
+    },
+    {
       "name": "Fortune: Guanyin Hall offers fortune sticks",
       "ok": true,
       "detail": ""
@@ -352,7 +357,7 @@
     {
       "name": "Fortune: a numbered stick falls with a verse and its meaning",
       "ok": true,
-      "detail": "{\"n\":8,\"poem\":\"松下清风一盏茶，闲心静看日西斜。身安便是人间福，何必奔波到天涯。\",\"meaning\":\"A cup of tea in the breeze under the pines. A body at ease and a quiet mind are already a blessing. Allow yourself to rest.\",\"note\":true}"
+      "detail": "{\"n\":6,\"poem\":\"莲出淤泥自清香，不随风浪任飘扬。守得本心如静水，福田自在善中长。\",\"meaning\":\"The lotus rises clean from the mud. Keep your heart as still as clear water. Good things grow from good deeds.\",\"note\":true}"
     },
     {
       "name": "Fortune: verse is framed as reflection, not prediction",
@@ -372,7 +377,7 @@
     {
       "name": "Passport: book shows earned seals and saved verse",
       "ok": true,
-      "detail": "{\"on\":21,\"all\":30,\"verses\":1}"
+      "detail": "{\"on\":21,\"all\":37,\"verses\":1}"
     },
     {
       "name": "Koi: Lotus Pond offers feeding the koi",
@@ -392,12 +397,12 @@
     {
       "name": "Koi: other visitor is told who is feeding",
       "ok": true,
-      "detail": "🔴 New seal: Lotus Pond  (3/30) | Tester A is feeding the koi."
+      "detail": "🔴 New seal: Lotus Pond  (3/37) | Tester A is feeding the koi."
     },
     {
       "name": "Koi: feeding together is celebrated",
       "ok": true,
-      "detail": "You scatter a little food on the water. The koi come to greet you. | Tester B is feeding the koi. | 🐟 2 visitors are feeding the koi together! | 🔴 New seal: Feed the koi  (22/30)"
+      "detail": "You scatter a little food on the water. The koi come to greet you. | Tester B is feeding the koi. | 🐟 2 visitors are feeding the koi together! | 🔴 New seal: Feed the koi  (22/37)"
     },
     {
       "name": "Security: server relays nearby koi food but rejects far or malformed",
@@ -417,7 +422,7 @@
     {
       "name": "Ask a monk: suggests an unvisited place",
       "ok": true,
-      "detail": "You have walked every corner of this temple. Now the best place to go is inward:"
+      "detail": "You have not yet visited the Fish-Basket Guanyin. Shall I show you the way?"
     },
     {
       "name": "Ask a monk: earns a passport seal",
@@ -426,6 +431,56 @@
     },
     {
       "name": "Ask a monk: available in Chinese",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Legends: dragon flies through the temple",
+      "ok": true,
+      "detail": "wishTree,burner,bell,mainAltar,guanyinAltar,memorialAltar,pond,dragon"
+    },
+    {
+      "name": "Legends: the white dragon is moving",
+      "ok": true,
+      "detail": "{\"d1\":[-60.23897412111619,20.92798410265512,-15.508366115249133],\"d2\":[-58.59986672519494,21.917716711425303,-25.393339551359066]}"
+    },
+    {
+      "name": "Legends: corner miaoshan tells its story",
+      "ok": true,
+      "detail": "chars=786"
+    },
+    {
+      "name": "Legends: corner longnu tells its story",
+      "ok": true,
+      "detail": "chars=762"
+    },
+    {
+      "name": "Legends: corner sudhana tells its story",
+      "ok": true,
+      "detail": "chars=706"
+    },
+    {
+      "name": "Legends: corner fishbasket tells its story",
+      "ok": true,
+      "detail": "chars=814"
+    },
+    {
+      "name": "Legends: corner putuo tells its story",
+      "ok": true,
+      "detail": "chars=816"
+    },
+    {
+      "name": "Legends: corner willow tells its story",
+      "ok": true,
+      "detail": "chars=705"
+    },
+    {
+      "name": "Legends: stories available in Chinese",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Legends: hearing a legend earns a passport seal",
       "ok": true,
       "detail": ""
     },
@@ -487,7 +542,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.64"
+      "detail": "moved 3.68"
     },
     {
       "name": "No JavaScript errors on mobile",

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { AvatarLook, PoseId } from './types';
 import { Tex } from './textures';
+import { anim, animeEye, compact, toon } from './legends';
+
+const BLUSH = new THREE.MeshBasicMaterial({ color: 0xff9aa8, transparent: true, opacity: 0.55, depthWrite: false });
 
 // Procedural, original "chibi" avatar with a lightweight joint hierarchy.
 // Poses are target joint angles; the avatar blends towards them each frame and
@@ -58,9 +61,10 @@ export class Avatar {
 
   constructor(public look: AvatarLook, name: string, opts: { self?: boolean; npc?: boolean } = {}) {
     this.isNpc = !!opts.npc;
-    const robe = new THREE.MeshStandardMaterial({ color: look.robe, roughness: 0.85 });
-    const sash = new THREE.MeshStandardMaterial({ color: look.sash, roughness: 0.7 });
-    const skin = new THREE.MeshStandardMaterial({ color: look.skin || SKIN, roughness: 0.6 });
+    // cel-shaded "storybook anime" look: soft toon shading, big head, big glossy eyes
+    const robe = toon(look.robe, 0.1);
+    const sash = toon(look.sash, 0.12);
+    const skin = toon(look.skin || SKIN, 0.12);
     const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
     };
@@ -72,7 +76,7 @@ export class Avatar {
       add(leg, new THREE.CapsuleGeometry(0.11, 0.2, 4, 8), robe, 0, -0.18, 0);
       knee.position.set(0, -0.36, 0); leg.add(knee);
       add(knee, new THREE.CapsuleGeometry(0.1, 0.18, 4, 8), robe, 0, -0.16, 0);
-      add(knee, new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf4efe6 }), 0, -0.32, 0.05).scale.set(0.9, 0.6, 1.4);
+      add(knee, new THREE.SphereGeometry(0.11, 10, 8), toon(0xf4efe6, 0.12), 0, -0.32, 0.05).scale.set(0.9, 0.6, 1.4);
     }
     // torso: robe body + diagonal sash
     this.hips.add(this.torso);
@@ -80,16 +84,31 @@ export class Avatar {
     body.scale.z = 0.8;
     const sashM = add(this.torso, new THREE.CylinderGeometry(0.27, 0.37, 0.5, 14, 1, true, Math.PI * 0.05, Math.PI * 0.75), sash, 0, 0.3, 0);
     sashM.scale.z = 0.82;
-    // head
-    this.head.position.y = 0.66; this.torso.add(this.head);
-    add(this.head, new THREE.SphereGeometry(0.3, 20, 16), skin, 0, 0.2, 0);
-    if (look.hair) {
-      const hair = add(this.head, new THREE.SphereGeometry(0.315, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: look.hair, roughness: 0.9 }), 0, 0.22, -0.02);
-      hair.rotation.x = -0.25;
+    // head: big and round (chibi proportions)
+    this.head.position.y = 0.6; this.torso.add(this.head);
+    add(this.head, new THREE.SphereGeometry(0.42, 24, 18), skin, 0, 0.3, 0).scale.set(1.05, 0.97, 1);
+    const iris = look.hair ? 0x5a3a22 : 0x4a3a2a;
+    for (const sx of [-1, 1]) {
+      const e = animeEye(0.095, iris); e.position.set(sx * 0.15, 0.27, 0.37); e.rotation.y = sx * 0.2; this.head.add(e);
+      const blush = new THREE.Mesh(new THREE.CircleGeometry(0.065, 14), BLUSH); blush.position.set(sx * 0.25, 0.15, 0.345); blush.rotation.y = sx * 0.45; this.head.add(blush);
     }
-    const eye = new THREE.MeshBasicMaterial({ color: 0x2a211c });
-    for (const sx of [-1, 1]) add(this.head, new THREE.SphereGeometry(0.03, 8, 6), eye, sx * 0.1, 0.22, 0.28).scale.set(1, 0.55, 0.5);
-    add(this.head, new THREE.SphereGeometry(0.02, 6, 4), new THREE.MeshBasicMaterial({ color: 0xc77a6a }), 0, 0.12, 0.29).scale.set(2, 0.6, 0.6);
+    add(this.head, new THREE.SphereGeometry(0.025, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd0606e }), 0, 0.11, 0.405).scale.set(1.8, 0.8, 0.6);
+    if (look.hair) {
+      // anime hair: never pure black, so the shading and shape still read
+      const hc = new THREE.Color(look.hair); const hsl = { h: 0, s: 0, l: 0 }; hc.getHSL(hsl);
+      const hm = toon(hc.setHSL(hsl.h, Math.max(0.3, hsl.s), Math.max(0.2, hsl.l)).getHex(), 0.14);
+      const hair = add(this.head, new THREE.SphereGeometry(0.445, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), hm, 0, 0.32, -0.02);
+      hair.rotation.x = -0.3;
+      // fluffy bangs and side locks
+      for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; add(this.head, new THREE.SphereGeometry(0.11, 10, 8), hm, Math.sin(a) * 0.34, 0.55 - Math.abs(a) * 0.08, Math.cos(a) * 0.33).scale.set(1, 0.85, 0.6); }
+      for (const sx of [-1, 1]) add(this.head, new THREE.CapsuleGeometry(0.07, 0.26, 4, 8), hm, sx * 0.38, 0.16, 0.06);
+      add(this.head, new THREE.SphereGeometry(0.33, 16, 12), hm, 0, 0.22, -0.2).scale.set(1.12, 1.05, 0.7);
+      // a hair clip highlight
+      add(this.head, new THREE.SphereGeometry(0.05, 8, 6), toon(look.sash, 0.3), 0.3, 0.52, 0.2);
+    } else {
+      // monks: shaven head with a soft sheen
+      add(this.head, new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }), -0.12, 0.62, 0.2);
+    }
     // arms
     for (const [sh, el, sx] of [[this.lSh, this.lEl, -1], [this.rSh, this.rEl, 1]] as const) {
       sh.position.set(sx * 0.33, 0.52, 0); this.torso.add(sh);
@@ -102,6 +121,9 @@ export class Avatar {
     this.beads = add(this.lEl, new THREE.TorusGeometry(0.11, 0.025, 6, 18), new THREE.MeshStandardMaterial({ color: 0x5b3420, roughness: 0.4 }), 0.02, -0.3, 0.04);
     this.beads.visible = false;
     this.root.add(this.props);
+    // merge the pieces that move together (fewer draw calls with many visitors)
+    [this.hips, this.torso, this.head, this.lSh, this.rSh, this.lEl, this.rEl, this.lLeg, this.rLeg, this.lKnee, this.rKnee, this.props, this.beads].forEach(anim);
+    compact(this.root);
     this.setName(name, opts);
   }
 
@@ -110,14 +132,14 @@ export class Avatar {
     const text = opts.npc ? `AI · ${name}` : opts.self ? `● ${name}` : name;
     const bg = opts.npc ? 'rgba(215,232,255,0.92)' : opts.self ? 'rgba(255,236,200,0.95)' : 'rgba(255,255,255,0.9)';
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.label(text, bg), depthTest: false, transparent: true }));
-    s.scale.set(2.2, 0.41, 1); s.position.y = 2.0; s.renderOrder = 10;
+    s.scale.set(2.2, 0.41, 1); s.position.y = 2.45; s.renderOrder = 10;
     this.label = s; this.root.add(s);
   }
 
   say(text: string, now: number, secs = 4) {
     if (this.bubble) { this.root.remove(this.bubble); this.bubble.material.map?.dispose(); }
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.label(text, 'rgba(255,250,235,0.97)', '#5a3b12'), depthTest: false, transparent: true }));
-    s.scale.set(2.6, 0.49, 1); s.position.y = 2.5; s.renderOrder = 11;
+    s.scale.set(2.6, 0.49, 1); s.position.y = 2.95; s.renderOrder = 11;
     this.bubble = s; this.root.add(s); this.bubbleUntil = now + secs;
   }
 

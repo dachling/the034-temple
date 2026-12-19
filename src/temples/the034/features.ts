@@ -9,6 +9,7 @@ export const RITUAL_STAMPS: [string, string][] = [
   ['incense', 'action.incense'], ['bell', 'action.bell'], ['candle', 'action.candle'], ['beads', 'action.beads108'],
   ['woodfish', 'action.woodfish'], ['prostrate', 'action.prostrate108'], ['meditate', 'action.meditate'], ['circum', 'action.circumambulate'],
   ['tea', 'action.tea'], ['read', 'action.scripture'], ['fortune', 'action.fortune'], ['koi', 'action.koi'], ['ask', 'action.ask'],
+  ['legend', 'action.legend'],
 ];
 
 /** Questions a visitor can ask a resident monk. Each has ask.q{n} and ask.a{n}. */

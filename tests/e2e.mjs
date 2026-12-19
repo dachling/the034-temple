@@ -268,6 +268,17 @@ try {
   await A.page.waitForTimeout(800);
   await A.page.screenshot({ path: `${SHOTS}/night-rain.png` });
   check('Weather & time: night rain renders', (await brightness(A.page)) > 8);
+  // a clear night stays bright and readable (moonlight, glowing lotus lamps)
+  await teleport(A.page, 'incense');
+  const nightB = await T(A.page, () => {
+    const a = window.__t034; a.world.setWeather('clear'); a.world.setTimeOfDay(0.95);
+    a.renderer.toneMappingExposure = 0.95 + a.world.night * 0.3; a.controls.update(0.016); a.renderer.render(a.world.scene, a.camera);
+    const gl = a.renderer.getContext(); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; const px = new Uint8Array(4 * 16); let s = 0, n = 0;
+    for (const [fx, fy] of [[0.5, 0.3], [0.5, 0.7], [0.2, 0.5], [0.8, 0.5]]) { gl.readPixels(Math.floor(w * fx), Math.floor(h * fy), 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0; i < 16; i += 4) { s += px[i] + px[i + 1] + px[i + 2]; n += 3; } }
+    return { b: s / n, night: a.world.night };
+  });
+  check('Night: the grounds stay bright enough to see at night', nightB.night > 0.9 && nightB.b > 45, JSON.stringify({ ...nightB, b: +nightB.b.toFixed(0) }));
+  await A.page.screenshot({ path: `${SHOTS}/night-clear.png` });
 
   // ------------------------------------------------------------------ v1.1 interactive features
   await T(A.page, () => { window.__t034.world.setWeather('clear'); window.__t034.world.setTimeOfDay(0.45); });
@@ -337,6 +348,32 @@ try {
   await A.page.click('#actions button[data-a="more"]'); await A.page.click('#modal-body [data-a="ask"]');
   check('Ask a monk: available in Chinese', (await A.page.textContent('#modal-body')).includes('怎样上香'));
   await A.page.keyboard.press('Escape'); await A.page.selectOption('#hud-lang', 'en');
+
+  // ------------------------------------------------------------------ v1.3 Guanyin legends
+  const legendInfo = await T(A.page, () => {
+    const w = window.__t034.world; const ids = []; w.scene.traverse((o) => { if (o.userData?.structureId) ids.push(o.userData.structureId); });
+    return { apis: Object.keys(w.apis ?? {}), ids };
+  });
+  check('Legends: dragon flies through the temple', legendInfo.apis.includes('dragon'), legendInfo.apis.join(','));
+  const d1 = await T(A.page, () => window.__t034.world.apis.dragon.headPos()); await A.page.waitForTimeout(1500);
+  const d2 = await T(A.page, () => window.__t034.world.apis.dragon.headPos());
+  check('Legends: the white dragon is moving', Math.hypot(d1[0] - d2[0], d1[2] - d2[2]) > 0.5 && d2[1] > 6, JSON.stringify({ d1, d2 }));
+  for (const z of ['miaoshan', 'longnu', 'sudhana', 'fishbasket', 'putuo', 'willow']) {
+    await teleport(A.page, z); await A.page.waitForTimeout(500);
+    const ok = await A.page.isVisible('#actions button[data-a="legend"]');
+    if (!ok) { check(`Legends: corner ${z} offers its story`, false); continue; }
+    await clickAction(A.page, 'legend');
+    await A.page.waitForSelector(`#modal-body .legend[data-legend="${z}"]`, { timeout: 5000 }).catch(() => {});
+    const len = await T(A.page, () => document.querySelector('#modal-body .legend')?.textContent.length ?? 0);
+    check(`Legends: corner ${z} tells its story`, len > 300, `chars=${len}`);
+    await A.page.keyboard.press('Escape');
+  }
+  await A.page.selectOption('#hud-lang', 'zh-Hans'); await teleport(A.page, 'longnu'); await A.page.waitForTimeout(500);
+  await clickAction(A.page, 'legend'); await A.page.waitForTimeout(500);
+  check('Legends: stories available in Chinese', (await A.page.textContent('#modal-body')).includes('龙女'));
+  await A.page.keyboard.press('Escape'); await A.page.selectOption('#hud-lang', 'en');
+  const pp2 = await T(A.page, () => JSON.parse(localStorage.getItem('t034.passport') || '{}').seals ?? {});
+  check('Legends: hearing a legend earns a passport seal', !!pp2['do:legend'] && !!pp2['zone:willow']);
 
   // ------------------------------------------------------------------ v1.2 improvements
   // show location of an offering
