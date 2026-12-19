@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-19T15:45:56.534Z",
+  "at": "2026-12-19T16:02:27.046Z",
   "base": "http://localhost:8787",
   "passed": 97,
   "total": 97,
@@ -22,7 +22,7 @@
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":781,\"tris\":282940}"
+      "detail": "{\"calls\":780,\"tris\":283014}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
@@ -32,7 +32,7 @@
     {
       "name": "Environment: incense reachable & visible",
       "ok": true,
-      "detail": "zone=incense brightness=168"
+      "detail": "zone=incense brightness=164"
     },
     {
       "name": "Environment: bell reachable & visible",
@@ -82,7 +82,7 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=160"
+      "detail": "zone=pond brightness=158"
     },
     {
       "name": "Environment: tea reachable & visible",
@@ -92,17 +92,17 @@
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=169"
+      "detail": "zone=bamboo brightness=126"
     },
     {
       "name": "Environment: waterfall reachable & visible",
       "ok": true,
-      "detail": "zone=waterfall brightness=221"
+      "detail": "zone=waterfall brightness=152"
     },
     {
       "name": "Environment: summit reachable & visible",
       "ok": true,
-      "detail": "zone=summit brightness=175"
+      "detail": "zone=summit brightness=157"
     },
     {
       "name": "Controls: S key walks the avatar backwards",
@@ -117,12 +117,12 @@
     {
       "name": "Controls: click-to-move walks toward clicked point",
       "ok": true,
-      "detail": "[-1.2,0,34.6]"
+      "detail": "[-1.1,0,34.8]"
     },
     {
       "name": "Controls: walking routes around the main hall",
       "ok": true,
-      "detail": "[0.3,-11.9]"
+      "detail": "[0.2,-11.9]"
     },
     {
       "name": "Camera: V toggles first person",
@@ -242,7 +242,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,30.5 seen by A 0,0,30.9"
+      "detail": "B self 0,0,30.8 seen by A 0,0,31.2"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -277,7 +277,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "226c3 -> 226c3"
+      "detail": "262e0 -> 262e0"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -347,7 +347,7 @@
     {
       "name": "Fortune: a numbered stick falls with a verse and its meaning",
       "ok": true,
-      "detail": "{\"n\":7,\"poem\":\"急水行舟莫逞强，且将帆落待天光。三思而后方移步，稳中自有好时光。\",\"meaning\":\"The current is fast; this is not a time to force your way. Lower the sail and wait for light. Think it through, then move.\",\"note\":true}"
+      "detail": "{\"n\":6,\"poem\":\"莲出淤泥自清香，不随风浪任飘扬。守得本心如静水，福田自在善中长。\",\"meaning\":\"The lotus rises clean from the mud. Keep your heart as still as clear water. Good things grow from good deeds.\",\"note\":true}"
     },
     {
       "name": "Fortune: verse is framed as reflection, not prediction",
@@ -387,12 +387,12 @@
     {
       "name": "Koi: other visitor is told who is feeding",
       "ok": true,
-      "detail": ""
+      "detail": "🔴 New seal: Lotus Pond  (3/30) | Tester A is feeding the koi."
     },
     {
       "name": "Koi: feeding together is celebrated",
       "ok": true,
-      "detail": ""
+      "detail": "You scatter a little food on the water. The koi come to greet you. | Tester B is feeding the koi. | 🐟 2 visitors are feeding the koi together! | 🔴 New seal: Feed the koi  (22/30)"
     },
     {
       "name": "Security: server relays nearby koi food but rejects far or malformed",
@@ -452,7 +452,7 @@
     {
       "name": "Invite: ?room= link joins the same room",
       "ok": true,
-      "detail": "room=1"
+      "detail": "inviter=1 friend=1"
     },
     {
       "name": "Privacy: notice page is served",
@@ -482,7 +482,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.43"
+      "detail": "moved 3.63"
     },
     {
       "name": "No JavaScript errors on mobile",

@@ -286,6 +286,10 @@ try {
   await A.page.keyboard.press('Escape');
 
   // feeding the koi together
+  // toasts fade after 4 s: record every one as it appears (slow CI machines check later)
+  const logToasts = (page) => T(page, () => { window.__toastLog = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__toastLog.push(n.textContent)))).observe(document.getElementById('toasts'), { childList: true }); });
+  const toastsSeen = (page) => T(page, () => window.__toastLog.join(' | '));
+  await logToasts(A.page); await logToasts(B.page);
   await teleport(A.page, 'pond'); await teleport(B.page, 'pond'); await A.page.waitForTimeout(1500);
   check('Koi: Lotus Pond offers feeding the koi', await A.page.isVisible('#actions button[data-a="koi"]'));
   const koi0 = await T(B.page, () => window.__t034.world.apis.pond.gathered());
@@ -296,9 +300,9 @@ try {
   await until(async () => (await T(B.page, () => window.__t034.world.apis.pond.gathered())) >= 3, 8000);
   const koiB = await T(B.page, () => window.__t034.world.apis.pond.gathered());
   check('Koi: another visitor sees the koi gather (shared over network)', koi0 === 0 && koiB >= 3, `before=${koi0} after=${koiB}`);
-  check('Koi: other visitor is told who is feeding', (await B.page.textContent('#toasts')).includes('Tester A is feeding the koi'));
+  check('Koi: other visitor is told who is feeding', (await toastsSeen(B.page)).includes('Tester A is feeding the koi'), (await toastsSeen(B.page)).slice(0, 200));
   await clickAction(B.page, 'koi'); await A.page.waitForTimeout(1500);
-  check('Koi: feeding together is celebrated', (await A.page.textContent('#toasts')).includes('feeding the koi together'));
+  check('Koi: feeding together is celebrated', (await toastsSeen(A.page)).includes('feeding the koi together'), (await toastsSeen(A.page)).slice(0, 200));
   await A.page.screenshot({ path: `${SHOTS}/koi.png` });
   await T(B.page, () => { const a = window.__t034; window.__koiN = 0; const orig = a.onPeerAct.bind(a); a.onPeerAct = (id, k, d) => { if (k === 'koi') window.__koiN++; orig(id, k, d); }; });
   await A.page.waitForTimeout(1100);
@@ -354,9 +358,11 @@ try {
   const roomA = await T(A.page, () => window.__t034.net.room);
   const F = await browser.newContext({ viewport: { width: 900, height: 600 } }); const fp = await F.newPage();
   await fp.goto(`${BASE}/?room=${roomA}`); await fp.evaluate(() => localStorage.setItem('t034.prefs', JSON.stringify({ name: 'Friend', time: 'day' })));
-  await fp.reload(); await fp.evaluate(() => document.querySelector('#entry-go').click());
-  await fp.waitForFunction(() => window.__t034?.net?.status === 'online', null, { timeout: 20000 }).catch(() => {});
-  check('Invite: ?room= link joins the same room', (await fp.evaluate(() => window.__t034?.net?.room)) === roomA, `room=${roomA}`);
+  // wait for the app script before pressing Enter (slow CI machines load it late)
+  await fp.reload({ waitUntil: 'load' }); await fp.click('#entry-go');
+  await fp.waitForFunction(() => window.__t034?.net?.status === 'online' && window.__t034.net.room, null, { timeout: 60000 }).catch(() => {});
+  const roomF = await fp.evaluate(() => window.__t034?.net?.room);
+  check('Invite: ?room= link joins the same room', roomF === roomA, `inviter=${roomA} friend=${roomF}`);
   await F.close();
   // privacy notice
   const priv = await T(A.page, async () => { const r = await fetch('/privacy.html'); return { s: r.status, ok: (await r.text()).includes('Privacy notice') }; });
