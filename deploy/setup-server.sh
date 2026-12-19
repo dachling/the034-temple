@@ -40,7 +40,7 @@ docker image prune -f >/dev/null
 
 echo "== Daily backup at 03:17"
 chmod +x "$APP/deploy/backup.sh"
-( crontab -l 2>/dev/null | grep -v the034 ; echo "17 3 * * * $APP/deploy/backup.sh # the034" ) | crontab -
+( crontab -l 2>/dev/null | grep -v the034 || true ; echo "17 3 * * * $APP/deploy/backup.sh # the034" ) | crontab -
 
 sleep 5
 docker compose ps
