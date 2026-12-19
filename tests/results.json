@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-18T11:10:01.777Z",
+  "at": "2026-12-19T15:22:39.816Z",
   "base": "http://localhost:8787",
-  "passed": 72,
-  "total": 72,
+  "passed": 90,
+  "total": 90,
   "results": [
     {
       "name": "Boot: enters temple and spawns at gate",
@@ -22,12 +22,12 @@
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":784,\"tris\":282738}"
+      "detail": "{\"calls\":783,\"tris\":282882}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=118"
+      "detail": "zone=lanterns brightness=99"
     },
     {
       "name": "Environment: incense reachable & visible",
@@ -82,22 +82,22 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=152"
+      "detail": "zone=pond brightness=160"
     },
     {
       "name": "Environment: tea reachable & visible",
       "ok": true,
-      "detail": "zone=tea brightness=200"
+      "detail": "zone=tea brightness=199"
     },
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=178"
+      "detail": "zone=bamboo brightness=147"
     },
     {
       "name": "Environment: waterfall reachable & visible",
       "ok": true,
-      "detail": "zone=waterfall brightness=201"
+      "detail": "zone=waterfall brightness=221"
     },
     {
       "name": "Environment: summit reachable & visible",
@@ -107,7 +107,7 @@
     {
       "name": "Controls: S key walks the avatar backwards",
       "ok": true,
-      "detail": "moved 2.94 m"
+      "detail": "moved 4.36 m"
     },
     {
       "name": "Collision: cannot stand inside incense burner",
@@ -117,12 +117,12 @@
     {
       "name": "Controls: click-to-move walks toward clicked point",
       "ok": true,
-      "detail": "[-0.5,0.1,36.7]"
+      "detail": "[-1.1,0,34.7]"
     },
     {
       "name": "Controls: walking routes around the main hall",
       "ok": true,
-      "detail": "[0.3,-11.9]"
+      "detail": "[0.2,-11.9]"
     },
     {
       "name": "Camera: V toggles first person",
@@ -147,12 +147,12 @@
     {
       "name": "Ritual: 108 prayer beads advance by tap and show bead ring",
       "ok": true,
-      "detail": "count=10 ui=10"
+      "detail": "count=5 ui=5"
     },
     {
       "name": "Ritual: pause holds the count",
       "ok": true,
-      "detail": "11->11"
+      "detail": "5->5"
     },
     {
       "name": "Ritual: resume continues",
@@ -167,12 +167,12 @@
     {
       "name": "Ritual: 108 prostrations cycle stand→kneel→prostrate",
       "ok": true,
-      "detail": "kneel,prostrate,palms"
+      "detail": "palms,kneel,prostrate"
     },
     {
       "name": "Ritual: wooden fish keeps rhythm",
       "ok": true,
-      "detail": "{\"zone\":\"mainHall\",\"pose\":\"woodfish\",\"act\":\"woodfish\",\"st\":\"running\",\"count\":3,\"pos\":[0,0.3,3.4]}"
+      "detail": "{\"zone\":\"mainHall\",\"pose\":\"woodfish\",\"act\":\"woodfish\",\"st\":\"running\",\"count\":2,\"pos\":[0,0.3,3.4]}"
     },
     {
       "name": "Ritual: candle lighting lights the altar",
@@ -242,7 +242,7 @@
     {
       "name": "Multiplayer: movement is synchronised",
       "ok": true,
-      "detail": "B self 0,0,33.6 seen by A 0,0,34.2"
+      "detail": "B self 0,0,30.8 seen by A 0,0,30.9"
     },
     {
       "name": "Multiplayer: others see you meditating",
@@ -277,7 +277,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "2e145 -> 2e145"
+      "detail": "2a863 -> 2a863"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -335,6 +335,96 @@
       "detail": ""
     },
     {
+      "name": "Fortune: Guanyin Hall offers fortune sticks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Fortune: shaking the cup while kneeling",
+      "ok": true,
+      "detail": "{\"zone\":\"guanyin\",\"pose\":\"kneel\",\"act\":\"fortune\",\"st\":\"running\",\"count\":0,\"pos\":[-30.2,0.5658258788009103,0]}"
+    },
+    {
+      "name": "Fortune: a numbered stick falls with a verse and its meaning",
+      "ok": true,
+      "detail": "{\"n\":2,\"poem\":\"细雨无声润远山，春耕时节莫偷闲。一分汗水一分果，秋来自见稻金黄。\",\"meaning\":\"Quiet rain feeds the distant hills. This is a season for steady work. Effort given now ripens in its own time.\",\"note\":true}"
+    },
+    {
+      "name": "Fortune: verse is framed as reflection, not prediction",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Fortune: kept verse saved in passport",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Passport: seals for visited places and completed practices",
+      "ok": true,
+      "detail": "zone:entrance,zone:lanterns,zone:incense,zone:bell,zone:pagoda,zone:mainHall,zone:guanyin,zone:meditation,zone:library,zone:memorial,zone:reflection,zone:quarters,zone:pond,zone:tea,zone:bamboo,zone:waterfall,zone:summit,do:incense,do:prostrate,do:candle,do:fortune"
+    },
+    {
+      "name": "Passport: book shows earned seals and saved verse",
+      "ok": true,
+      "detail": "{\"on\":21,\"all\":30,\"verses\":1}"
+    },
+    {
+      "name": "Koi: Lotus Pond offers feeding the koi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Koi: fish gather at the food",
+      "ok": true,
+      "detail": "gathered=6"
+    },
+    {
+      "name": "Koi: another visitor sees the koi gather (shared over network)",
+      "ok": true,
+      "detail": "before=0 after=6"
+    },
+    {
+      "name": "Koi: other visitor is told who is feeding",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Koi: feeding together is celebrated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Security: server relays nearby koi food but rejects far or malformed",
+      "ok": true,
+      "detail": "relayed=1 (expected 1 of 3)"
+    },
+    {
+      "name": "Ask a monk: question menu offered",
+      "ok": true,
+      "detail": "questions=9"
+    },
+    {
+      "name": "Ask a monk: monk answers how to offer incense",
+      "ok": true,
+      "detail": "Hold the sticks with both hands, light them, and gently wave out the flame. Bow "
+    },
+    {
+      "name": "Ask a monk: suggests an unvisited place",
+      "ok": true,
+      "detail": "You have walked every corner of this temple. Now the best place to go is inward:"
+    },
+    {
+      "name": "Ask a monk: earns a passport seal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ask a monk: available in Chinese",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "No JavaScript errors in visitor A",
       "ok": true,
       "detail": ""
@@ -357,7 +447,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.66"
+      "detail": "moved 3.81"
     },
     {
       "name": "No JavaScript errors on mobile",

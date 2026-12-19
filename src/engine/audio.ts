@@ -204,6 +204,32 @@ export class SoundEngine {
     n.connect(f).connect(g).connect(this.bus.beads); n.start(t, Math.random()); n.stop(t + 1);
   }
 
+  /** Bamboo fortune sticks rattling in their cup: a burst of short dry clicks. */
+  sticks() {
+    if (!this.ctx) return;
+    const ctx = this.ctx; const t = ctx.currentTime;
+    for (let i = 0; i < 7; i++) {
+      const st = t + i * 0.045 + Math.random() * 0.02;
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 1500 + Math.random() * 900;
+      const g = ctx.createGain(); this.env(g, st, 0.001, 0.07, 0.03);
+      o.connect(g).connect(this.bus.beads); o.start(st); o.stop(st + 0.06);
+    }
+  }
+
+  /** Food pellets landing on water: a small pitched "plop" plus splash noise. */
+  plop(pos?: { x: number; y: number; z: number }) {
+    if (!this.ctx) return;
+    const ctx = this.ctx; const t = ctx.currentTime; const out = this.out('water', pos);
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.06);
+    const g = ctx.createGain(); this.env(g, t, 0.003, 0.25, 0.08);
+    const n = ctx.createBufferSource(); n.buffer = this.noise!;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+    const ng = ctx.createGain(); this.env(ng, t, 0.002, 0.06, 0.12);
+    o.connect(g).connect(out); n.connect(hp).connect(ng).connect(out);
+    o.start(t); o.stop(t + 0.15); n.start(t, Math.random()); n.stop(t + 0.2);
+  }
+
   /**
    * Synthesised chanting: a low male-voice drone shaped by vowel formants,
    * following a simple recitation contour, accompanied by wooden fish beats.

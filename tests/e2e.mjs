@@ -257,6 +257,71 @@ try {
   await A.page.screenshot({ path: `${SHOTS}/night-rain.png` });
   check('Weather & time: night rain renders', (await brightness(A.page)) > 8);
 
+  // ------------------------------------------------------------------ v1.1 interactive features
+  await T(A.page, () => { window.__t034.world.setWeather('clear'); window.__t034.world.setTimeOfDay(0.45); });
+  // fortune sticks
+  await teleport(A.page, 'guanyin'); await A.page.waitForTimeout(700);
+  check('Fortune: Guanyin Hall offers fortune sticks', await A.page.isVisible('#actions button[data-a="fortune"]'));
+  await clickAction(A.page, 'fortune'); await A.page.waitForTimeout(1200);
+  const fs1 = await state(A.page);
+  check('Fortune: shaking the cup while kneeling', fs1.act === 'fortune' && fs1.pose === 'kneel', JSON.stringify(fs1));
+  await A.page.waitForSelector('#modal-body .fortune', { timeout: 15000 }).catch(() => {});
+  const lot = await T(A.page, () => { const f = document.querySelector('#modal-body .fortune'); return f ? { n: Number(f.dataset.lot), poem: f.querySelector('.fortune-poem').textContent.trim(), meaning: f.querySelector('.fortune-meaning').textContent.trim(), note: f.textContent.includes('not a prediction') } : null; });
+  check('Fortune: a numbered stick falls with a verse and its meaning', lot && lot.n >= 1 && lot.n <= 12 && lot.poem.length >= 28 && lot.meaning.length > 30, JSON.stringify(lot));
+  check('Fortune: verse is framed as reflection, not prediction', lot?.note);
+  await A.page.screenshot({ path: `${SHOTS}/fortune.png` });
+  await A.page.click('#f-keep');
+  check('Fortune: kept verse saved in passport', await T(A.page, (n) => JSON.parse(localStorage.getItem('t034.passport')).verses.includes(n), lot?.n));
+
+  // passport
+  const pp = await T(A.page, () => JSON.parse(localStorage.getItem('t034.passport')).seals);
+  check('Passport: seals for visited places and completed practices', pp['zone:guanyin'] && pp['zone:pond'] && pp['do:incense'] && pp['do:fortune'], Object.keys(pp).join(','));
+  await A.page.click('#btn-passport');
+  const seals = await T(A.page, () => ({ on: document.querySelectorAll('#modal-body .seal.on').length, all: document.querySelectorAll('#modal-body .seal').length, verses: document.querySelectorAll('#modal-body [data-verse]').length }));
+  check('Passport: book shows earned seals and saved verse', seals.on >= 5 && seals.all >= 25 && seals.verses === 1, JSON.stringify(seals));
+  await A.page.screenshot({ path: `${SHOTS}/passport.png` });
+  await A.page.keyboard.press('Escape');
+
+  // feeding the koi together
+  await teleport(A.page, 'pond'); await teleport(B.page, 'pond'); await A.page.waitForTimeout(1500);
+  check('Koi: Lotus Pond offers feeding the koi', await A.page.isVisible('#actions button[data-a="koi"]'));
+  const koi0 = await T(B.page, () => window.__t034.world.apis.pond.gathered());
+  await clickAction(A.page, 'koi');
+  await until(async () => (await T(A.page, () => window.__t034.world.apis.pond.gathered())) >= 3, 8000);
+  const koiA = await T(A.page, () => window.__t034.world.apis.pond.gathered());
+  check('Koi: fish gather at the food', koiA >= 3, `gathered=${koiA}`);
+  await until(async () => (await T(B.page, () => window.__t034.world.apis.pond.gathered())) >= 3, 8000);
+  const koiB = await T(B.page, () => window.__t034.world.apis.pond.gathered());
+  check('Koi: another visitor sees the koi gather (shared over network)', koi0 === 0 && koiB >= 3, `before=${koi0} after=${koiB}`);
+  check('Koi: other visitor is told who is feeding', (await B.page.textContent('#toasts')).includes('Tester A is feeding the koi'));
+  await clickAction(B.page, 'koi'); await A.page.waitForTimeout(1500);
+  check('Koi: feeding together is celebrated', (await A.page.textContent('#toasts')).includes('feeding the koi together'));
+  await A.page.screenshot({ path: `${SHOTS}/koi.png` });
+  await T(B.page, () => { const a = window.__t034; window.__koiN = 0; const orig = a.onPeerAct.bind(a); a.onPeerAct = (id, k, d) => { if (k === 'koi') window.__koiN++; orig(id, k, d); }; });
+  await A.page.waitForTimeout(1100);
+  await T(A.page, () => { const a = window.__t034; a.net.send({ t: 'act', k: 'koi', d: [150, 150] }); a.net.send({ t: 'act', k: 'koi', d: 'x' }); a.net.send({ t: 'act', k: 'koi', d: [a.controls.pos.x - 3, a.controls.pos.z - 3] }); });
+  await until(async () => (await T(B.page, () => window.__koiN)) > 0, 4000);
+  await B.page.waitForTimeout(500);
+  const koiN = await T(B.page, () => window.__koiN);
+  check('Security: server relays nearby koi food but rejects far or malformed', koiN === 1, `relayed=${koiN} (expected 1 of 3)`);
+
+  // ask a monk
+  await A.page.click('#actions button[data-a="more"]'); await A.page.click('#modal-body [data-a="ask"]');
+  const askMenu = await T(A.page, () => document.querySelectorAll('#modal-body [data-q]').length);
+  check('Ask a monk: question menu offered', askMenu === 9, `questions=${askMenu}`);
+  await A.page.click('#modal-body [data-q="1"]');
+  const ans = await A.page.textContent('#modal-body .ask-a');
+  check('Ask a monk: monk answers how to offer incense', /incense|burner/i.test(ans), ans.slice(0, 80));
+  await A.page.click('#modal-body [data-q="menu"]'); await A.page.click('#modal-body [data-q="next"]');
+  const nxt = await A.page.textContent('#modal-body .ask-a');
+  check('Ask a monk: suggests an unvisited place', /not yet visited|every corner/.test(nxt), nxt.slice(0, 80));
+  check('Ask a monk: earns a passport seal', await T(A.page, () => !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:ask']));
+  await A.page.keyboard.press('Escape');
+  await A.page.selectOption('#hud-lang', 'zh-Hans'); await A.page.waitForTimeout(250);
+  await A.page.click('#actions button[data-a="more"]'); await A.page.click('#modal-body [data-a="ask"]');
+  check('Ask a monk: available in Chinese', (await A.page.textContent('#modal-body')).includes('怎样上香'));
+  await A.page.keyboard.press('Escape'); await A.page.selectOption('#hud-lang', 'en');
+
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));
 

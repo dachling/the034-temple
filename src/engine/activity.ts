@@ -35,6 +35,8 @@ export class ActivityRunner {
   elapsed = 0;
   private acc = 0;
   onChange?: () => void;
+  /** Called whenever any activity ends (completed or stopped), e.g. to award passport stamps. */
+  onFinish?: (id: string, completed: boolean, count: number, elapsed: number) => void;
 
   constructor(private hooks: {
     walkTo: (x: number, z: number) => void;
@@ -75,9 +77,11 @@ export class ActivityRunner {
     const s = this.spec;
     if (!s) return;
     const completed = !byUser || (s.target !== undefined && this.count >= s.target);
+    const wasRunning = this.state !== 'approach';
     this.spec = null; this.state = 'idle';
     this.hooks.setPose('idle');
     s.onEnd?.(completed, this.count);
+    if (wasRunning) this.onFinish?.(s.id, completed, this.count, this.elapsed);
     this.onChange?.();
   }
 
@@ -97,6 +101,7 @@ export class ActivityRunner {
     this.spec = null; this.state = 'idle';
     this.hooks.setPose('idle');
     s.onEnd?.(true, this.count);
+    this.onFinish?.(s.id, true, this.count, this.elapsed);
     this.onChange?.();
   }
 

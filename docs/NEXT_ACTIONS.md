@@ -1,15 +1,14 @@
 # Next Actions
 
-## Waiting on the owner (blocking launch)
+## Status (2026-12-19)
 
-1. **Hosting**: approved, Hostinger KVM 2 (RM 959.76 for 24 months). Owner to purchase (Ubuntu 24.04, Malaysia or Singapore), then run the one-command setup in DEPLOYMENT_GUIDE.md.
-2. **DNS** for the034.com is at **GoDaddy**. Once the server exists, enter 2–3 records using DEPLOYMENT_GUIDE.md › GoDaddy steps (about 2 minutes). Email records stay as they are.
-3. **GitHub**: connect GitHub to Claude, or name a repository (a new private repo is recommended), so the code can be pushed and CI enabled.
-4. ~~Name~~: done, 灵山寺 Lingshan Temple.
+- Live at https://www.the034.com (staging: https://staging.the034.com). Hosting, DNS and GitHub are done.
+- v1.1 added fortune sticks, temple passport, feeding the koi together and Ask a monk.
+- **Updating the site**: push to `main`. CI tests it; the server deploys it within ~5 minutes of CI passing (`deploy/auto-update.sh`, log `/var/log/the034-update.log`).
 
 ## Engineering, in priority order
 
-1. Deploy staging, then production, once items 1–3 are done; re-run e2e and load tests from outside.
+1. Re-run load tests from a machine outside the server (KI-13).
 2. ~~Path-finding~~: done.
 3. Licensed real chanting recordings (KI-3) and expert review of texts (KI-4).
 4. Shareable tea/coffee gratitude card, "show location" for offerings, background audio (KI-10, KI-11).

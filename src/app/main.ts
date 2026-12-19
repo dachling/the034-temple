@@ -10,9 +10,37 @@ import { LANGS, type ActionId, type AvatarLook, type Lang, type PoseId, type Qua
 import { Community, Journal, block, blocked, unblock, type Item, type Kind } from './community';
 import { THE034 } from '../temples/the034/config';
 import { DICTS, LANG_NAMES } from '../temples/the034/i18n';
+import { FEATURE_DICTS, MONK_QUESTIONS, RITUAL_STAMPS } from '../temples/the034/features';
+import { LOTS, type Lot } from '../temples/the034/fortunes';
 
 const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
+for (const [l, d] of Object.entries(FEATURE_DICTS)) registerLanguage(l as Lang, d);
+
+// ---------------------------------------------------------------------------
+// Temple passport: seals for places visited and practices tried (this device only)
+// ---------------------------------------------------------------------------
+interface Passport { seals: Record<string, number>; verses: number[] }
+const PASSPORT_KEY = 't034.passport';
+const passport: Passport = (() => { try { const p = JSON.parse(localStorage.getItem(PASSPORT_KEY) ?? '{}'); return { seals: p.seals ?? {}, verses: Array.isArray(p.verses) ? p.verses : [] }; } catch { return { seals: {}, verses: [] }; } })();
+const savePassport = () => { try { localStorage.setItem(PASSPORT_KEY, JSON.stringify(passport)); } catch { /* storage full or disabled */ } };
+const SEAL_KEYS = [...CFG.zones.map((z) => 'zone:' + z.id), ...RITUAL_STAMPS.map(([id]) => 'do:' + id)];
+const sealLabel = (key: string) => {
+  if (key.startsWith('zone:')) { const z = CFG.zones.find((x) => x.id === key.slice(5)); return z ? L(z.name) : key; }
+  const r = RITUAL_STAMPS.find(([id]) => id === key.slice(3)); return r ? t(r[1]) : key;
+};
+/** Award a seal; returns true when it is new. */
+function stamp(key: string) {
+  if (!SEAL_KEYS.includes(key) || passport.seals[key]) return false;
+  passport.seals[key] = Date.now(); savePassport();
+  const n = SEAL_KEYS.filter((k) => passport.seals[k]).length;
+  toast('🔴 ' + t('passport.new', { name: sealLabel(key), n, total: SEAL_KEYS.length }));
+  if (n === SEAL_KEYS.length) setTimeout(() => toast(t('passport.complete'), 7000), 1500);
+  return true;
+}
+/** Runner ids that are open-ended (no target): they earn a seal after this many seconds. */
+const OPEN_ENDED_SECONDS = 8;
+const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', palms: '', kneel: '', greet: '', bow: '', chant: '', offer: '' };
 
 // ---------------------------------------------------------------------------
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
@@ -112,6 +140,9 @@ class App {
   private lanternGroup = new THREE.Group();
   private lanternCount = 0;
   private stats = { incense: 0 };
+  /** visitor id → last time they fed the koi (s), to celebrate feeding together */
+  private koiFeeders = new Map<string, number>();
+  private koiCheer = -99;
 
   constructor() {
     const q = prefs.quality;
@@ -138,6 +169,10 @@ class App {
       setPose: (p) => this.me.setPose(p),
     });
     this.runner.onChange = () => this.renderActivity();
+    this.runner.onFinish = (id, completed, _count, elapsed) => {
+      const seal = id in RUNNER_TO_SEAL ? RUNNER_TO_SEAL[id] : id;
+      if (seal && (completed || elapsed >= OPEN_ENDED_SECONDS)) stamp('do:' + seal);
+    };
     this.spawnNpcs();
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
@@ -264,6 +299,19 @@ class App {
     if (k === 'incense') this.world.apis.burner?.addStick();
     if (k === 'candle' && typeof d === 'string') this.world.apis[d]?.light();
     if (k === 'offering' && d) this.showOffering(d as Item, false);
+    if (k === 'koi' && Array.isArray(d) && d.length === 2) {
+      const [x, z] = d.map(Number);
+      if (Number.isFinite(x) && Number.isFinite(z)) {
+        this.world.apis.pond?.feed(x, z);
+        const near = Math.hypot(this.controls.pos.x - x, this.controls.pos.z - z) < 30;
+        if (near) {
+          this.sound.plop({ x, y: 0, z });
+          if (p && p.av.root.visible && !this.koiFeeders.has(id)) toast(t('koi.peer', { name: p.state.name }));
+        }
+        this.koiFeeders.set(id, now);
+        if (near) this.cheerKoi();
+      }
+    }
     if (k === 'gift' && d?.to === this.net.id && p) {
       toast(t('gift.received', { name: p.state.name, item: t(`gift.${d.item}`) }));
       this.me.say(t(`gift.${d.item}`), now);
@@ -322,6 +370,7 @@ class App {
     }
     if (best?.id !== this.zone?.id || (best === null && this.zone === null && !$('actions').childElementCount)) {
       this.zone = best;
+      if (best) stamp('zone:' + best.id);
       if (best) {
         const b = $('zone-banner'); b.textContent = L(best.name); b.classList.add('show');
         clearTimeout((b as any)._t); (b as any)._t = setTimeout(() => b.classList.remove('show'), 3000);
@@ -340,6 +389,7 @@ class App {
     $('btn-room').onclick = () => this.openRooms();
     $('btn-visitors').onclick = () => this.openVisitors();
     $('btn-chant').onclick = () => this.toggleChant();
+    $('btn-passport').onclick = () => this.openPassport();
     $('act-pause').onclick = () => (this.runner.state === 'paused' ? this.runner.resume() : this.runner.pause());
     $('act-stop').onclick = () => this.runner.stop(true);
     $('act-tap').onclick = () => this.runner.advance();
@@ -403,7 +453,7 @@ class App {
     const bar = $('actions');
     const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['more', '⋯']];
     const zoneActs = this.zone?.actions ?? [];
-    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑' };
+    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
     html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
@@ -489,7 +539,129 @@ class App {
       case 'scripture': return this.openScripture();
       case 'lantern': case 'plaque': case 'lotus': case 'gratitude': case 'memorial': return this.openWriter(a);
       case 'journal': return this.openJournal();
+      case 'fortune': {
+        let next = 0.9;
+        return R.start({
+          id: 'fortune', title: t('fortune.title'), pose: 'kneel', duration: 4.5, stand: zoneStand, face: zoneFace,
+          onStart: () => S.sticks(),
+          onFrame: (_dt, el) => { if (el > next && el < 3.6) { next += 0.9; S.sticks(); pulse(); } },
+          status: () => t('fortune.shake'),
+          onEnd: (done) => { if (done) this.showFortune(LOTS[Math.floor(Math.random() * LOTS.length)]); },
+        });
+      }
+      case 'koi': return this.feedKoi();
+      case 'ask': return this.openAsk();
+      case 'passport': return this.openPassport();
     }
+  }
+
+  // ------------------------------------------------------------------ fortune sticks / koi / ask a monk / passport
+  showFortune(lot: Lot) {
+    const zh = lang() === 'zh-Hant' ? lot.poem['zh-Hant'] : lot.poem['zh-Hans'];
+    const lines = zh.split(/(?<=[，。])/).filter(Boolean);
+    this.modal(`<div class="fortune" data-lot="${lot.n}">
+      <div class="fortune-stick"><span>${esc(t('fortune.lot', { n: lot.n }))}</span><b>${esc(t('fortune.grade' + lot.grade))}</b></div>
+      <h2>${esc(t('fortune.title'))} · ${esc(t('fortune.lot', { n: lot.n }))}</h2>
+      <div class="fortune-poem" lang="${lang() === 'zh-Hant' ? 'zh-Hant' : 'zh-Hans'}">${lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>
+      <p class="fortune-meaning">${esc(L(lot.meaning))}</p>
+      <p class="tiny muted">${esc(t('fortune.note'))}</p>
+      <div class="row gap"><button class="primary" id="f-keep">${esc(t('fortune.keep'))}</button><button class="ghost" id="f-return">${esc(t('fortune.again'))}</button></div></div>`);
+    $('f-keep').onclick = () => {
+      if (!passport.verses.includes(lot.n)) { passport.verses.push(lot.n); savePassport(); }
+      toast(t('fortune.kept')); this.closeModal();
+    };
+    $('f-return').onclick = () => this.closeModal();
+  }
+
+  /** Scatter food on the pond between the visitor and the pond centre; nearby visitors see the koi gather too. */
+  feedKoi() {
+    const pc = CFG.pondCenter; const p = this.controls.pos;
+    if (!pc || Math.hypot(p.x - pc[0], p.z - pc[1]) > 22) { toast(t('koi.far')); return; }
+    const dx = p.x - pc[0], dz = p.z - pc[1], d = Math.hypot(dx, dz) || 1;
+    const reach = Math.min(7.5, Math.max(2, d - 3.5));
+    const x = pc[0] + (dx / d) * reach + (Math.random() - 0.5) * 2.2;
+    const z = pc[1] + (dz / d) * reach + (Math.random() - 0.5) * 2.2;
+    this.runner.start({
+      id: 'koi', title: t('action.koi'), pose: 'palms', duration: 2.4,
+      onStart: () => {
+        this.controls.yaw = Math.atan2(x - p.x, z - p.z);
+        setTimeout(() => {
+          this.world.apis.pond?.feed(x, z); this.sound.plop({ x, y: 0, z });
+          this.net.send({ t: 'act', k: 'koi', d: [x, z] });
+          this.koiFeeders.set(this.net.id || 'me', this.clock.elapsedTime);
+          if (!this.cheerKoi()) toast(t('koi.fed'));
+        }, 450);
+      },
+    });
+  }
+
+  /** Celebrate when several visitors fed the koi within the last 12 s. Returns true if it showed a message. */
+  cheerKoi() {
+    const now = this.clock.elapsedTime;
+    for (const [id, tm] of this.koiFeeders) if (now - tm > 12) this.koiFeeders.delete(id);
+    const n = this.koiFeeders.size;
+    if (n >= 2 && now - this.koiCheer > 15) { this.koiCheer = now; toast('🐟 ' + t('koi.together', { n })); return true; }
+    return false;
+  }
+
+  /** The nearest resident monk answers a few prepared questions (no AI service, no network). */
+  openAsk(view?: number | 'next') {
+    const me = this.controls.pos;
+    const monk = this.npcs.length ? this.npcs.reduce((a, b) => (a.av.root.position.distanceTo(me) <= b.av.root.position.distanceTo(me) ? a : b)) : null;
+    const name = monk ? L(monk.def.name) : L(CFG.name);
+    const qs = Array.from({ length: MONK_QUESTIONS }, (_, i) => i + 1);
+    let body: string;
+    if (view === undefined) {
+      body = `<p>${esc(t('ask.intro', { name }))}</p><div class="zone-list ask-list">${qs.map((i) => `<button data-q="${i}">${esc(t('ask.q' + i))}</button>`).join('')}
+        <button data-q="next">🧭 ${esc(t('ask.next'))}</button></div>`;
+    } else {
+      let answer: string, extra = '';
+      if (view === 'next') {
+        const unseen = CFG.zones.filter((z) => !passport.seals['zone:' + z.id]);
+        const target = unseen.sort((a, b) => Math.hypot(a.center[0] - me.x, a.center[1] - me.z) - Math.hypot(b.center[0] - me.x, b.center[1] - me.z))[0];
+        answer = target ? t('ask.nextA', { zone: L(target.name) }) : t('ask.allSeen');
+        if (target) extra = `<button class="primary" data-go="${target.id}">${esc(t('ask.go'))}</button>`;
+      } else answer = t('ask.a' + view);
+      if (monk && monk.av.root.visible && monk.av.root.position.distanceTo(me) < 30) monk.av.say(answer.length > 46 ? answer.slice(0, 44) + '…' : answer, this.clock.elapsedTime);
+      body = `<p class="ask-q">${esc(view === 'next' ? t('ask.next') : t('ask.q' + view))}</p><blockquote class="ask-a">${esc(answer)}</blockquote>
+        <div class="row gap">${extra}<button class="ghost" data-q="menu">${esc(t('ask.back'))}</button></div>`;
+    }
+    this.modal(`<h2>🙋 ${esc(t('ask.title', { name }))}</h2>${body}<p class="tiny muted">${esc(t('ask.note'))}</p>`);
+    const mb = $('modal-body');
+    mb.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => (b.onclick = () => {
+      const q = b.dataset.q!;
+      if (q === 'menu') return this.openAsk();
+      if (view === undefined) stamp('do:ask');
+      this.openAsk(q === 'next' ? 'next' : Number(q));
+    }));
+    mb.querySelector<HTMLButtonElement>('[data-go]')?.addEventListener('click', (e) => {
+      const z = CFG.zones.find((zz) => zz.id === (e.currentTarget as HTMLElement).dataset.go)!;
+      this.closeModal(); this.runner.interrupt();
+      const [x, zz] = z.stand ?? [z.center[0], z.center[1] + Math.min(5, z.radius - 1)];
+      const face = z.face ?? z.center;
+      this.controls.teleport(x, zz, Math.atan2(face[0] - x, face[1] - zz));
+    });
+  }
+
+  openPassport() {
+    const have = (k: string) => !!passport.seals[k];
+    const n = SEAL_KEYS.filter(have).length;
+    const seal = (k: string) => `<div class="seal${have(k) ? ' on' : ''}" data-seal="${esc(k)}" title="${esc(sealLabel(k))}"><i>${have(k) ? '印' : ''}</i><span>${esc(sealLabel(k))}</span></div>`;
+    const verses = passport.verses.map((v) => LOTS.find((l) => l.n === v)).filter((l): l is Lot => !!l);
+    this.modal(`<h2>📕 ${esc(t('passport.title'))}</h2>
+      <p class="muted small">${esc(t('passport.intro'))}</p>
+      <div class="passport-count"><b id="passport-n">${esc(t('passport.count', { n, total: SEAL_KEYS.length }))}</b><div class="bar"><i style="width:${Math.round((n / SEAL_KEYS.length) * 100)}%"></i></div></div>
+      <h3>${esc(t('passport.places'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('zone:')).map(seal).join('')}</div>
+      <h3>${esc(t('passport.practices'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('do:')).map(seal).join('')}</div>
+      ${verses.length ? `<h3>${esc(t('passport.verses'))}</h3><div class="list">${verses.map((l) => `<button class="ghost" data-verse="${l.n}">${esc(t('fortune.lot', { n: l.n }))} · ${esc(t('fortune.grade' + l.grade))}</button>`).join('')}</div>` : ''}
+      <p><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></p>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-verse]').forEach((b) => (b.onclick = () => this.showFortune(LOTS.find((l) => l.n === Number(b.dataset.verse))!)));
+    $('passport-reset').onclick = () => {
+      if (!confirm(t('passport.resetConfirm'))) return;
+      passport.seals = {}; passport.verses = []; savePassport();
+      if (this.zone) passport.seals['zone:' + this.zone.id] = Date.now();
+      savePassport(); this.openPassport();
+    };
   }
 
   openBowChoice() {
@@ -622,9 +794,10 @@ class App {
             <button data-gift="${id}" data-item="coffee">${t('gift.offerCoffee')}</button>
             <button data-block="${esc(p.state.name)}">${isBlocked ? t('mod.unblock') : t('mod.block')}</button></span></div></div>`;
         }).join('')}
-        ${this.npcs.map((n) => `<div class="card"><strong>${esc(L(n.def.name))}</strong><span class="badge">AI</span><div class="meta"><span>${t('visitors.ai')}</span></div></div>`).join('')}
+        ${this.npcs.map((n) => `<div class="card"><strong>${esc(L(n.def.name))}</strong><span class="badge">AI</span><div class="meta"><span>${t('visitors.ai')}</span><span><button data-ask="1">${t('action.ask')}</button></span></div></div>`).join('')}
       </div>`);
     const body = $('modal-body');
+    body.querySelectorAll<HTMLButtonElement>('[data-ask]').forEach((b) => (b.onclick = () => this.openAsk()));
     body.querySelectorAll<HTMLButtonElement>('[data-gift]').forEach((b) => (b.onclick = () => {
       this.net.send({ t: 'act', k: 'gift', d: { to: b.dataset.gift, item: b.dataset.item } });
       toast(t('gift.sent', { item: t('gift.' + b.dataset.item) }));
@@ -755,7 +928,7 @@ class App {
 
   // ------------------------------------------------------------------ more / map / settings / help
   openMore() {
-    const items: ActionId[] = ['palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
+    const items: ActionId[] = ['ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
     this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
       <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button></div>`);
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));

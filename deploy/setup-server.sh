@@ -38,9 +38,12 @@ echo "== Build and start"
 docker compose up -d --build
 docker image prune -f >/dev/null
 
-echo "== Daily backup at 03:17"
-chmod +x "$APP/deploy/backup.sh"
-( crontab -l 2>/dev/null | grep -v the034 || true ; echo "17 3 * * * $APP/deploy/backup.sh # the034" ) | crontab -
+echo "== Daily backup at 03:17, auto-update check every 5 minutes"
+chmod +x "$APP/deploy/backup.sh" "$APP/deploy/auto-update.sh"
+( crontab -l 2>/dev/null | grep -v the034 || true
+  echo "17 3 * * * bash $APP/deploy/backup.sh # the034"
+  echo "*/5 * * * * bash $APP/deploy/auto-update.sh $BRANCH >> /var/log/the034-update.log 2>&1 # the034-auto"
+) | crontab -
 
 sleep 5
 docker compose ps

@@ -24,7 +24,8 @@ export interface StructureDef {
 export type ActionId =
   | 'greet' | 'palms' | 'bow' | 'prostrate108' | 'beads108' | 'woodfish' | 'meditate'
   | 'sit' | 'chant' | 'bell' | 'incense' | 'candle' | 'lantern' | 'lotus' | 'scripture'
-  | 'circumambulate' | 'tea' | 'plaque' | 'memorial' | 'gratitude' | 'journal' | 'kneel';
+  | 'circumambulate' | 'tea' | 'plaque' | 'memorial' | 'gratitude' | 'journal' | 'kneel'
+  | 'fortune' | 'koi' | 'ask' | 'passport';
 
 export interface ZoneDef {
   id: string;

@@ -59,5 +59,5 @@ export class Store {
     this.save();
   }
   bump(temple: string, key: string) { const s = (this.d.stats[temple] ??= {}); s[key] = (s[key] ?? 0) + 1; this.save(); }
-  stats(temple: string) { const s = this.d.stats[temple] ?? {}; return { incense: s.incense ?? 0, bells: s.bells ?? 0, bows: s.bows ?? 0, visitorsToday: s.visitorsToday ?? 0 }; }
+  stats(temple: string) { const s = this.d.stats[temple] ?? {}; return { incense: s.incense ?? 0, bells: s.bells ?? 0, bows: s.bows ?? 0, koi: s.koi ?? 0, visitorsToday: s.visitorsToday ?? 0 }; }
 }

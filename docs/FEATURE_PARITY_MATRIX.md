@@ -41,6 +41,16 @@ Reference: https://sansatemple.com/ ("산사 · 넓어진 마을"), investigated
 | 29 | Privacy notices (Cloudflare, Supabase), privacy policy | In-app privacy note; no analytics, no third-party scripts | 🟡 | CSP header check | **Gap:** formal privacy policy page |
 | 30 | Korean UI | 6 languages: EN, 简体, 繁體, BM, 한국어, 日本語 | ✅ | e2e language ×6 | 6 vs 1 |
 
+### v1.1 interactive features (2026-12-19)
+
+| # | Feature | Implementation | Status | Verified by |
+|---|---|---|---|---|
+| 31 | Fortune sticks 求签 at Guanyin Hall | Kneel, shake the bamboo cup (synth rattle), a numbered stick falls; 12 original verses (`fortunes.ts`) with meanings in 6 languages; framed as reflection, never prediction; no "bad" lots | ✅ | e2e Fortune ×5 |
+| 32 | Temple passport | 17 place seals + 13 practice seals, saved verses; awarded on entering a zone or finishing a practice; stored in `localStorage` only | ✅ | e2e Passport ×2 |
+| 33 | Feed the koi together | Food floats on the pond and the koi swirl to it; shared via server act `koi` (position must be within 15 m of the sender); more feeders → bigger swirl and a "feeding together" message | ✅ | e2e Koi ×5 + security |
+| 34 | Ask a monk | Nearest resident monk answers 8 prepared questions plus "where next?" (suggests an unvisited place and can take you there); no AI service, labelled as a guide not a teacher | ✅ | e2e Ask ×5 |
+| 35 | Automatic deploy | Server cron checks GitHub every 5 min; deploys a new `main` commit only after its CI `test` job passed (`deploy/auto-update.sh`); no deploy keys or secrets | ✅ | Live run, see DEPLOYMENT_GUIDE |
+
 ## 2. Brief requirements beyond the reference
 
 | Requirement | Status | Notes |

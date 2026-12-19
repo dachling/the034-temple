@@ -121,6 +121,15 @@ function onMessage(c: Client, raw: string) {
         case 'bell': store.bump(c.temple, 'bells'); broadcast(r, { t: 'act', id: c.id, k }, c.id); break;
         case 'incense': store.bump(c.temple, 'incense'); for (const room of roomsOf(c.temple).values()) broadcast(room, { t: 'act', id: c.id, k }, c.id); break;
         case 'candle': if (ALTARS.has(d)) broadcast(r, { t: 'act', id: c.id, k, d }, c.id); break;
+        case 'koi': {
+          // fish food tossed into the pond: [x, z] in world metres, near the visitor and the pond
+          if (!Array.isArray(d) || d.length !== 2) break;
+          const x = num(d[0], 400), z = num(d[1], 400);
+          if (Math.hypot(x - c.p[0], z - c.p[2]) > 15) break;
+          store.bump(c.temple, 'koi');
+          broadcast(r, { t: 'act', id: c.id, k, d: [Math.round(x * 100) / 100, Math.round(z * 100) / 100] }, c.id);
+          break;
+        }
         case 'offering': {
           const it = store.get(clean(d?.id, 40));
           if (it && !it.hidden) for (const room of roomsOf(c.temple).values()) broadcast(room, { t: 'act', id: c.id, k, d: publicItem(it) }, c.id);

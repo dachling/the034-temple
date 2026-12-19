@@ -122,3 +122,21 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
   .activity { bottom: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---- v1.1 interactive features: fortune sticks, Ask a monk, temple passport ---- */
+.fortune { position: relative; }
+.fortune-stick { float: right; margin: 0 0 8px 12px; width: 44px; min-height: 150px; border-radius: 8px 8px 4px 4px; background: linear-gradient(90deg, #d9b77a, #f1d9a6 45%, #caa466); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 8px 2px; writing-mode: vertical-rl; font-size: 13px; color: var(--ink); animation: stick-drop .6s cubic-bezier(.3,1.5,.6,1); }
+.fortune-stick b { color: var(--red); font-size: 15px; }
+@keyframes stick-drop { from { transform: translateY(-60px) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.fortune-poem { font-size: 20px; line-height: 1.8; letter-spacing: .08em; color: var(--red); margin: 6px 0 10px; font-family: "Noto Serif SC", "Songti SC", "SimSun", serif; }
+.fortune-meaning { font-size: 15px; line-height: 1.55; }
+.ask-list button { white-space: normal; }
+.ask-q { font-weight: 600; }
+.ask-a { margin: 8px 0 14px; padding: 10px 14px; border-left: 3px solid var(--gold); background: #fff; border-radius: 0 10px 10px 0; line-height: 1.55; }
+.passport-count { font-size: 14px; margin: 6px 0 4px; }
+.passport-count b { font-size: 22px; color: var(--red); }
+.seals { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.seal { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 11px; color: var(--muted); }
+.seal i { width: 46px; height: 46px; border-radius: 50%; border: 2px dashed #d6ccb6; display: grid; place-items: center; font-style: normal; font-size: 20px; font-family: serif; }
+.seal.on { color: var(--ink); }
+.seal.on i { border: 2px solid var(--red); background: rgba(155,45,32,.1); color: var(--red); transform: rotate(-8deg); }

@@ -148,8 +148,9 @@ Optional, later: Cloudflare (free) as CDN and DDoS shield. It requires moving th
 
 1. CI runs build plus e2e on each push (`.github/workflows/ci.yml`).
 2. Tag the release: `git tag vX.Y.Z && git push --tags`.
-3. Deploy: re-run `deploy/setup-server.sh` with the release branch or tag. Staging and production run the same image with separate data, so smoke-test on staging.the034.com straight after.
-4. **Rollback:** `git checkout <previous tag> && docker compose up -d --build`. Data is in the `/data` volume and is unaffected. Restore `store.json` from backup if needed.
+3. **Automatic deploy (default):** `setup-server.sh` installs a cron job (`# the034-auto`) that runs `deploy/auto-update.sh` every 5 minutes. When `origin/main` has a new commit, it asks the public GitHub API for that commit's CI `test` check run: *success* → pull and re-run setup (rebuild + restart, data kept); *failure* → skip that commit; *pending* → check again next time. The server holds no GitHub credentials and GitHub holds none for the server. Log: `/var/log/the034-update.log`; last build output: `/var/lib/the034/last-deploy.log`. To pause it, delete the `# the034-auto` line with `crontab -e`.
+   Manual deploy: re-run `deploy/setup-server.sh` with the release branch or tag. Staging and production run the same image with separate data, so smoke-test on staging.the034.com straight after.
+4. **Rollback:** preferred: `git revert` the bad commit and push; auto-deploy ships the revert once CI passes. Emergency: first pause auto-deploy (`crontab -e`, delete the `# the034-auto` line, or it will redeploy `main`), then `git checkout <previous tag> && docker compose up -d --build`. Data is in the `/data` volume and is unaffected. Restore `store.json` from backup if needed.
 
 ## Moderation (admin)
 

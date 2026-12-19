@@ -579,16 +579,39 @@ function pond(p: P): Built {
   // koi
   const koiGeo = new THREE.SphereGeometry(0.22, 10, 8); koiGeo.scale(1, 0.45, 2.2);
   const tailGeo = new THREE.ConeGeometry(0.15, 0.35, 4); tailGeo.rotateX(Math.PI / 2); tailGeo.translate(0, 0, -0.6);
-  const fish: { o: THREE.Group; r: number; sp: number; ph: number }[] = [];
-  for (let i = 0; i < 9; i++) {
+  const fish: { o: THREE.Group; r: number; sp: number; ph: number; w: number }[] = [];
+  for (let i = 0; i < 12; i++) {
     const col = [0xff7a2f, 0xffffff, 0xf2c14e, 0xe34a3a][i % 4];
     const o = new THREE.Group();
     o.add(new THREE.Mesh(koiGeo, std({ color: col, roughness: 0.4 })));
     o.add(new THREE.Mesh(tailGeo, std({ color: col })));
     o.userData.dynamic = true;
     g.add(o);
-    fish.push({ o, r: r * (0.3 + Math.random() * 0.55), sp: 0.15 + Math.random() * 0.2 * (i % 2 ? 1 : -1), ph: Math.random() * 6 });
+    fish.push({ o, r: r * (0.3 + Math.random() * 0.55), sp: 0.15 + Math.random() * 0.2 * (i % 2 ? 1 : -1), ph: Math.random() * 6, w: 0 });
   }
+  // fish food: pellets float where they land; koi gather while any food is in the water.
+  // More pellets in the water at once (several visitors feeding) draws more fish into a wider swirl.
+  const pellets = new THREE.Group(); pellets.userData.dynamic = true; g.add(pellets);
+  const pelletGeo = new THREE.SphereGeometry(0.05, 5, 4);
+  const pelletMat = std({ color: 0xc8955a, roughness: 0.8 });
+  const feeds: { x: number; z: number; t0: number; m: THREE.Group }[] = [];
+  let clock = 0;
+  const FEED_TTL = 9;
+  const feed = (wx: number, wz: number) => {
+    g.updateMatrixWorld();
+    const lp = g.worldToLocal(new THREE.Vector3(wx, 0, wz));
+    // keep the food on the water surface, inside the pond edge
+    const d = Math.hypot(lp.x, lp.z), max = r * 0.82;
+    if (d > max) { lp.x *= max / d; lp.z *= max / d; }
+    const m = new THREE.Group();
+    for (let k = 0; k < 6; k++) { const p = new THREE.Mesh(pelletGeo, pelletMat); p.position.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5); m.add(p); }
+    m.position.set(lp.x, -0.18, lp.z);
+    pellets.add(m);
+    feeds.push({ x: lp.x, z: lp.z, t0: clock, m });
+    if (feeds.length > 12) feeds.shift()!.m.removeFromParent();
+  };
+  /** Number of koi currently gathered at food (for UI and tests). */
+  const gathered = () => fish.filter((f) => f.w > 0.6).length;
   // floating lotus lamps (community offerings)
   const lamps = new THREE.Group(); lamps.userData.dynamic = true; g.add(lamps);
   const addLamp = (color = 0xffb3c6) => {
@@ -604,13 +627,37 @@ function pond(p: P): Built {
   };
   return {
     group: g, colliders: [{ x: 0, z: 0, r: r - 0.3 }],
-    update: (t, _dt, night) => {
-      for (const f of fish) {
-        const a = t * f.sp + f.ph;
-        f.o.position.set(Math.cos(a) * f.r, -0.45 + Math.sin(t + f.ph) * 0.05, Math.sin(a) * f.r);
-        f.o.rotation.y = -a + (f.sp > 0 ? 0 : Math.PI);
-        (f.o.children[1] as THREE.Mesh).rotation.y = Math.sin(t * 6 + f.ph) * 0.4;
+    update: (t, dt, night) => {
+      clock = t;
+      // expire eaten food
+      while (feeds.length && t - feeds[0].t0 > FEED_TTL) feeds.shift()!.m.removeFromParent();
+      for (const fd of feeds) {
+        const age = (t - fd.t0) / FEED_TTL;
+        fd.m.children.forEach((p, k) => { p.visible = k < Math.ceil(6 * (1 - age)); });
+        fd.m.position.y = -0.18 + Math.sin(t * 2 + fd.x) * 0.01;
       }
+      const attract = feeds.length ? Math.min(fish.length, 4 + feeds.length * 2) : 0;
+      fish.forEach((f, i) => {
+        const a = t * f.sp + f.ph;
+        const fx = Math.cos(a) * f.r, fz = Math.sin(a) * f.r;
+        const want = i < attract ? 1 : 0;
+        f.w += (want - f.w) * Math.min(1, dt * (want ? 0.9 : 0.5));
+        let x = fx, z = fz, yaw = -a + (f.sp > 0 ? 0 : Math.PI);
+        if (f.w > 0.001 && feeds.length) {
+          const fd = feeds[i % feeds.length];
+          // tight nibbling swirl around the food; the swirl widens as more food is in the water
+          const sw = 0.5 + (i % 3) * 0.25 + Math.min(1.2, feeds.length * 0.12);
+          const b = t * (1.6 + (i % 4) * 0.2) * (i % 2 ? 1 : -1) + f.ph;
+          const tx = fd.x + Math.cos(b) * sw, tz = fd.z + Math.sin(b) * sw;
+          x = fx + (tx - fx) * f.w; z = fz + (tz - fz) * f.w;
+          const px = f.o.position.x, pz = f.o.position.z;
+          if (Math.hypot(x - px, z - pz) > 1e-4) yaw = Math.atan2(x - px, z - pz);
+        }
+        f.o.position.set(x, -0.45 + Math.sin(t + f.ph) * 0.05 + f.w * 0.22, z);
+        let dy = yaw - f.o.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        f.o.rotation.y += dy * Math.min(1, dt * 6);
+        (f.o.children[1] as THREE.Mesh).rotation.y = Math.sin(t * (6 + f.w * 6) + f.ph) * 0.4;
+      });
       lamps.children.forEach((l) => {
         const d = l.userData.drift;
         l.position.x += Math.sin(t * 0.1 + d) * 0.002; l.position.z += Math.cos(t * 0.12 + d) * 0.002;
@@ -618,7 +665,7 @@ function pond(p: P): Built {
       });
       (M.water as THREE.MeshStandardMaterial).color.setHSL(0.52, 0.35, 0.18 + (1 - night) * 0.14);
     },
-    api: { addLamp },
+    api: { addLamp, feed, gathered },
   };
 }
 
