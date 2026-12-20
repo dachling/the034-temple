@@ -355,8 +355,9 @@ try {
     return { apis: Object.keys(w.apis ?? {}), ids };
   });
   check('Legends: dragon flies through the temple', legendInfo.apis.includes('dragon'), legendInfo.apis.join(','));
-  const d1 = await T(A.page, () => window.__t034.world.apis.dragon.headPos()); await A.page.waitForTimeout(1500);
-  const d2 = await T(A.page, () => window.__t034.world.apis.dragon.headPos());
+  // slow CI renders a frame every few seconds, so wait for the dragon to move instead of a fixed pause
+  const d1 = await T(A.page, () => window.__t034.world.apis.dragon.headPos()); let d2 = d1;
+  await until(async () => { d2 = await T(A.page, () => window.__t034.world.apis.dragon.headPos()); return Math.hypot(d1[0] - d2[0], d1[2] - d2[2]) > 0.5; }, 30000, 500);
   check('Legends: the white dragon is moving', Math.hypot(d1[0] - d2[0], d1[2] - d2[2]) > 0.5 && d2[1] > 3, JSON.stringify({ d1, d2 }));
 
   // ------------------------------------------------------------------ v1.4 living garden
@@ -415,6 +416,8 @@ try {
   check('Invite: visitors panel offers an invite link', await A.page.isVisible('#invite-btn'));
   await A.page.keyboard.press('Escape');
   const roomA = await T(A.page, () => window.__t034.net.room);
+  // visitor B is finished; closing it frees the CI machine's CPU so the friend's page can load and connect
+  await B.ctx.close().catch(() => {});
   // the friend arrives exactly like any other visitor, through the invite link (slow CI machines: wait generously)
   const Fv = await visitor('Friend', {}, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
   // the room starts as '' until the server confirms it, so wait for a real room name
