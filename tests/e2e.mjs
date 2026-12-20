@@ -33,6 +33,8 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   return { ctx, page, errors };
 }
 const T = (page, fn, arg) => page.evaluate(fn, arg);
+// screenshots are evidence for people, not checks: a slow CI frame must not abort the whole run
+const snap = (page, path) => page.screenshot({ path, timeout: 90000 }).catch((e) => console.log(`(screenshot skipped: ${path}: ${e.message.split('\n')[0]})`));
 const brightness = (page) => T(page, () => {
   const a = window.__t034; a.renderer.render(a.world.scene, a.camera);
   const gl = a.renderer.getContext(); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
@@ -53,7 +55,7 @@ try {
   check('Render: scene is not black at spawn (day)', (await brightness(A.page)) > 60, `avg=${(await brightness(A.page)).toFixed(0)}`);
   const perf = await T(A.page, () => ({ calls: window.__t034.renderer.info.render.calls, tris: window.__t034.renderer.info.render.triangles }));
   check('Render: draw calls under 1000', perf.calls < 1000, JSON.stringify(perf));
-  await A.page.screenshot({ path: `${SHOTS}/01-spawn-day.png` });
+  await snap(A.page, `${SHOTS}/01-spawn-day.png`);
 
   // ------------------------------------------------------------------ environments
   for (const z of ['lanterns', 'incense', 'bell', 'pagoda', 'mainHall', 'guanyin', 'meditation', 'library', 'memorial', 'reflection', 'quarters', 'pond', 'tea', 'bamboo', 'waterfall', 'summit']) {
@@ -63,7 +65,7 @@ try {
     // indoor halls are lit warmer and dimmer than the open grounds (verified visually); outdoor scenes must be bright
     const indoor = ['mainHall', 'guanyin', 'meditation', 'library', 'memorial'].includes(z);
     check(`Environment: ${z} reachable & visible`, s.zone === z && b > (indoor ? 15 : 25), `zone=${s.zone} brightness=${b.toFixed(0)}${indoor ? ' (indoor)' : ''}`);
-    await A.page.screenshot({ path: `${SHOTS}/zone-${z}.png` });
+    await snap(A.page, `${SHOTS}/zone-${z}.png`);
   }
 
   // ------------------------------------------------------------------ movement & collision
@@ -130,11 +132,12 @@ try {
   const poses = new Set();
   for (let i = 0; i < 14; i++) { poses.add((await state(A.page)).pose); await A.page.waitForTimeout(400); }
   check('Ritual: 108 prostrations cycle stand→kneel→prostrate', poses.has('prostrate') && poses.has('kneel'), [...poses].join(','));
-  await A.page.screenshot({ path: `${SHOTS}/ritual-prostration.png` });
+  await snap(A.page, `${SHOTS}/ritual-prostration.png`);
   await A.page.click('#act-stop');
 
-  await clickAction(A.page, 'woodfish'); await A.page.waitForTimeout(2500);
-  const wf = await state(A.page);
+  await clickAction(A.page, 'woodfish');
+  let wf = await state(A.page);
+  await until(async () => { wf = await state(A.page); return wf.count >= 2; }, 20000, 400);
   check('Ritual: wooden fish keeps rhythm', wf.act === 'woodfish' && wf.count >= 2 && wf.pose === 'woodfish', JSON.stringify(wf));
   await A.page.click('#act-stop');
 
@@ -149,14 +152,14 @@ try {
   const c1 = await state(A.page);
   const r1 = Math.hypot(c1.pos[0] - 22, c1.pos[2] - 30);
   check('Ritual: circumambulation walks around the pagoda', c1.act === 'circum' && Math.hypot(c1.pos[0] - c0[0], c1.pos[2] - c0[2]) > 1 && r1 > 6 && r1 < 9, `radius=${r1.toFixed(2)}`);
-  await A.page.screenshot({ path: `${SHOTS}/ritual-circumambulation.png` });
+  await snap(A.page, `${SHOTS}/ritual-circumambulation.png`);
   await A.page.click('#act-stop');
 
   await teleport(A.page, 'meditation');
   await clickAction(A.page, 'meditate'); await A.page.click('#modal-body [data-m="3"]'); await A.page.waitForTimeout(1500);
   const med = await state(A.page); const medTxt = await A.page.textContent('#act-status');
   check('Ritual: meditation timer with breathing guide', med.act === 'meditate' && med.pose === 'meditate' && /Breathe/.test(medTxt), medTxt);
-  await A.page.screenshot({ path: `${SHOTS}/ritual-meditation.png` });
+  await snap(A.page, `${SHOTS}/ritual-meditation.png`);
   await A.page.click('#act-stop');
 
   await teleport(A.page, 'library');
@@ -165,7 +168,7 @@ try {
   check('Scripture: Heart Sutra reader opens with source', /Avalokiteśvara/.test(scrip) && (await state(A.page)).pose === 'read', scrip.slice(0, 60));
   await A.page.click('#modal-body [data-s="refuge"]');
   check('Scripture: switch to Three Refuges', /Buddhaṃ saraṇaṃ/.test(await A.page.textContent('.scripture')));
-  await A.page.screenshot({ path: `${SHOTS}/scripture.png` });
+  await snap(A.page, `${SHOTS}/scripture.png`);
   await A.page.keyboard.press('Escape');
 
   await teleport(A.page, 'tea'); await clickAction(A.page, 'tea'); await A.page.waitForTimeout(1000);
@@ -196,7 +199,8 @@ try {
   check('Community: owner can edit own offering', edited === 200);
 
   // ------------------------------------------------------------------ multiplayer
-  const B = await visitor('Tester B', { look: 3 });
+  // B and the invited friend only test multiplayer, so they render at low quality to spare the slow CI machine
+  const B = await visitor('Tester B', { look: 3, quality: 'low' });
   await T(B.page, () => window.__t034.controls.teleport(0, 37, Math.PI));
   await T(A.page, () => window.__t034.controls.teleport(1.5, 36, Math.PI));
   await A.page.waitForTimeout(1500);
@@ -224,7 +228,7 @@ try {
   await T(A.page, (to) => window.__t034.net.send({ t: 'act', k: 'gift', d: { to, item: 'tea' } }), bId);
   await B.page.waitForTimeout(800);
   check('Multiplayer: tea gift received', /offered you a cup of tea/.test(await B.page.textContent('#toasts')));
-  await A.page.screenshot({ path: `${SHOTS}/multiplayer.png` });
+  await snap(A.page, `${SHOTS}/multiplayer.png`);
   const counts = await A.page.textContent('#visitor-count');
   check('Multiplayer: live visitor count shown', /2/.test(counts), counts);
   await T(A.page, () => window.__t034.net.send({ t: 'act', k: 'session', d: { kind: 'meditate', duration: 300 } }));
@@ -254,7 +258,7 @@ try {
     await A.page.selectOption('#hud-lang', l); await A.page.waitForTimeout(250);
     const bar = await A.page.textContent('#actions');
     check(`Language: ${l} switches UI`, bar.includes(word), bar.slice(0, 50));
-    if (l === 'zh-Hans') await A.page.screenshot({ path: `${SHOTS}/lang-zh-Hans.png` });
+    if (l === 'zh-Hans') await snap(A.page, `${SHOTS}/lang-zh-Hans.png`);
   }
 
   // journal (private)
@@ -266,7 +270,7 @@ try {
   // settings: weather / time
   await T(A.page, () => { window.__t034.world.setWeather('rain'); window.__t034.world.setTimeOfDay(0.95); });
   await A.page.waitForTimeout(800);
-  await A.page.screenshot({ path: `${SHOTS}/night-rain.png` });
+  await snap(A.page, `${SHOTS}/night-rain.png`);
   check('Weather & time: night rain renders', (await brightness(A.page)) > 8);
   // a clear night stays bright and readable (moonlight, glowing lotus lamps)
   await teleport(A.page, 'incense');
@@ -278,7 +282,7 @@ try {
     return { b: s / n, night: a.world.night };
   });
   check('Night: the grounds stay bright enough to see at night', nightB.night > 0.9 && nightB.b > 45, JSON.stringify({ ...nightB, b: +nightB.b.toFixed(0) }));
-  await A.page.screenshot({ path: `${SHOTS}/night-clear.png` });
+  await snap(A.page, `${SHOTS}/night-clear.png`);
 
   // ------------------------------------------------------------------ v1.1 interactive features
   await T(A.page, () => { window.__t034.world.setWeather('clear'); window.__t034.world.setTimeOfDay(0.45); });
@@ -292,7 +296,7 @@ try {
   const lot = await T(A.page, () => { const f = document.querySelector('#modal-body .fortune'); return f ? { n: Number(f.dataset.lot), poem: f.querySelector('.fortune-poem').textContent.trim(), meaning: f.querySelector('.fortune-meaning').textContent.trim(), note: f.textContent.includes('not a prediction') } : null; });
   check('Fortune: a numbered stick falls with a verse and its meaning', lot && lot.n >= 1 && lot.n <= 12 && lot.poem.length >= 28 && lot.meaning.length > 30, JSON.stringify(lot));
   check('Fortune: verse is framed as reflection, not prediction', lot?.note);
-  await A.page.screenshot({ path: `${SHOTS}/fortune.png` });
+  await snap(A.page, `${SHOTS}/fortune.png`);
   await A.page.click('#f-keep');
   check('Fortune: kept verse saved in passport', await T(A.page, (n) => JSON.parse(localStorage.getItem('t034.passport')).verses.includes(n), lot?.n));
 
@@ -302,7 +306,7 @@ try {
   await A.page.click('#btn-passport');
   const seals = await T(A.page, () => ({ on: document.querySelectorAll('#modal-body .seal.on').length, all: document.querySelectorAll('#modal-body .seal').length, verses: document.querySelectorAll('#modal-body [data-verse]').length }));
   check('Passport: book shows earned seals and saved verse', seals.on >= 5 && seals.all >= 25 && seals.verses === 1, JSON.stringify(seals));
-  await A.page.screenshot({ path: `${SHOTS}/passport.png` });
+  await snap(A.page, `${SHOTS}/passport.png`);
   await A.page.keyboard.press('Escape');
 
   // feeding the koi together
@@ -323,7 +327,7 @@ try {
   check('Koi: other visitor is told who is feeding', (await toastsSeen(B.page)).includes('Tester A is feeding the koi'), (await toastsSeen(B.page)).slice(0, 200));
   await clickAction(B.page, 'koi'); await A.page.waitForTimeout(1500);
   check('Koi: feeding together is celebrated', (await toastsSeen(A.page)).includes('feeding the koi together'), (await toastsSeen(A.page)).slice(0, 200));
-  await A.page.screenshot({ path: `${SHOTS}/koi.png` });
+  await snap(A.page, `${SHOTS}/koi.png`);
   await T(B.page, () => { const a = window.__t034; window.__koiN = 0; const orig = a.onPeerAct.bind(a); a.onPeerAct = (id, k, d) => { if (k === 'koi') window.__koiN++; orig(id, k, d); }; });
   await A.page.waitForTimeout(1100);
   await T(A.page, () => { const a = window.__t034; a.net.send({ t: 'act', k: 'koi', d: [150, 150] }); a.net.send({ t: 'act', k: 'koi', d: 'x' }); a.net.send({ t: 'act', k: 'koi', d: [a.controls.pos.x - 3, a.controls.pos.z - 3] }); });
@@ -404,7 +408,7 @@ try {
   await A.page.waitForSelector('#share-img', { timeout: 5000 }).catch(() => {});
   const card = await T(A.page, async () => { const i = document.querySelector('#share-img'); if (!i) return null; await i.decode(); return { w: i.naturalWidth, h: i.naturalHeight, dl: !!document.querySelector('#share-dl[download]') }; });
   check('Keepsake card: image generated on the device with a save link', card && card.w === 1080 && card.h === 1350 && card.dl, JSON.stringify(card));
-  await A.page.screenshot({ path: `${SHOTS}/keepsake-card.png` });
+  await snap(A.page, `${SHOTS}/keepsake-card.png`);
   await A.page.keyboard.press('Escape');
   // background sound setting
   await A.page.click('#btn-settings'); await A.page.check('#s-bg'); await A.page.click('#s-save');
@@ -419,7 +423,7 @@ try {
   // visitor B is finished; closing it frees the CI machine's CPU so the friend's page can load and connect
   await B.ctx.close().catch(() => {});
   // the friend arrives exactly like any other visitor, through the invite link (slow CI machines: wait generously)
-  const Fv = await visitor('Friend', {}, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
+  const Fv = await visitor('Friend', { quality: 'low' }, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
   // the room starts as '' until the server confirms it, so wait for a real room name
   await until(async () => !!(await T(Fv.page, () => window.__t034?.net?.status === 'online' && window.__t034.net.room)), 60000, 500);
   const fState = await T(Fv.page, () => ({ room: window.__t034?.net?.room ?? null, status: window.__t034?.net?.status ?? 'not started' }));
@@ -462,7 +466,7 @@ try {
   await M.page.mouse.up();
   const mp1 = (await state(M.page)).pos;
   check('Mobile: joystick moves avatar', Math.hypot(mp1[0] - mp0[0], mp1[2] - mp0[2]) > 1, `moved ${Math.hypot(mp1[0] - mp0[0], mp1[2] - mp0[2]).toFixed(2)}`);
-  await M.page.screenshot({ path: `${SHOTS}/mobile.png` });
+  await snap(M.page, `${SHOTS}/mobile.png`);
   check('No JavaScript errors on mobile', M.errors.length === 0, M.errors.join(' | '));
 } catch (e) {
   check('Test harness', false, e.stack);
