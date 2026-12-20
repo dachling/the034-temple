@@ -8,6 +8,7 @@ the034.com {
 	redir https://www.the034.com{uri} permanent
 }
 staging.the034.com {
+	header X-Robots-Tag "noindex"
 	encode zstd gzip
 	reverse_proxy temple-staging:8787
 }
