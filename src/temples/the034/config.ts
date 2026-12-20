@@ -87,7 +87,8 @@ const structures: StructureDef[] = [
   { type: 'legendShrine', pos: [38, 18], rot: -PI / 2, params: { kind: 'willow', title: '杨枝甘露', sub: 'Willow branch and the sweet dew of compassion' } },
 
   // The white dragon (the Dragon Girl in dragon form) circling the temple with her pearl
-  { type: 'whiteDragon', pos: [0, 0], params: { id: 'dragon', speed: 7, label: 'Dragon Girl · 龙女', points: [[0, 72, 20], [0, 46, 15], [-16, 22, 16], [-30, 40, 18], [-62, 32, 12], [-62, -8, 20], [-42, -58, 24], [0, -40, 22], [30, -62, 24], [56, -22, 22], [62, 20, 22], [36, 54, 18], [14, 74, 20]] } },
+  { type: 'whiteDragon', pos: [0, 0], params: { id: 'dragon', speed: 7, label: 'Dragon Girl · 龙女', // low flight: she skims the courtyards and the lotus pond, rising only to clear roofs, trees and the bamboo
+    points: [[0, 80, 12.5], [0, 52, 13], [-5, 32, 6], [-12, 19, 6], [-26, 19, 13.5], [-46, 30, 9], [-60, 30, 10], [-64, -6, 9.5], [-44, -58, 6], [0, -42, 16], [30, -62, 13], [54, -24, 6], [62, 16, 20.5], [38, 54, 6], [14, 76, 11.5]] } },
 
   // Pairs of animals dear to Buddhist stories (male and female)
   { type: 'animalPair', pos: [0, 67], params: { kind: 'lion', gap: 15 } },

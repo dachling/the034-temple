@@ -357,7 +357,7 @@ try {
   check('Legends: dragon flies through the temple', legendInfo.apis.includes('dragon'), legendInfo.apis.join(','));
   const d1 = await T(A.page, () => window.__t034.world.apis.dragon.headPos()); await A.page.waitForTimeout(1500);
   const d2 = await T(A.page, () => window.__t034.world.apis.dragon.headPos());
-  check('Legends: the white dragon is moving', Math.hypot(d1[0] - d2[0], d1[2] - d2[2]) > 0.5 && d2[1] > 6, JSON.stringify({ d1, d2 }));
+  check('Legends: the white dragon is moving', Math.hypot(d1[0] - d2[0], d1[2] - d2[2]) > 0.5 && d2[1] > 3, JSON.stringify({ d1, d2 }));
 
   // ------------------------------------------------------------------ v1.4 living garden
   const garden = await T(A.page, () => {
