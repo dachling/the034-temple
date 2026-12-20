@@ -17,4 +17,7 @@
 | KI-11 | Low | Background sound is now an opt-in setting (v1.2). iOS Safari may still pause it when the phone locks; untested on a real iPhone | Test on devices |
 | KI-12 | Info | The offline preview build has no multiplayer and saves offerings to the browser only | By design |
 | KI-13 | Info | Load tests ran with the generator on the same 4-core machine, so real capacity is likely higher | Re-test from a separate machine after deployment |
+| KI-17 | — | ~~Visitor stuck on "Preparing the temple grounds…" when WebGL fails~~: **fixed 2026-12-20** (46cbde0). Cause: `new App()` had no error handling. Now a translated message, light-graphics retry, no-3D link and no auto-enter loop | — |
+| KI-18 | Low | The Great Compassion Hall ceiling is 6.35 m, so the Guanyin statue is capped at that height (scale 0.9). A grander statue needs a taller hall interior, and a taller roof means re-checking the dragon's flight clearance | Raise the hall in Phase 2 and re-run the dragon clearance check |
+| KI-19 | Info | No loading progress bar, and graphics quality is not picked from a device probe | Phase 1 backlog |
 | KI-14 | Info | Privacy notice drafted (/privacy.html, v1.2) but contact details are placeholders [ ]; no terms page | Owner to complete and review |

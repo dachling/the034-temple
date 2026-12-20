@@ -1,0 +1,94 @@
+# Feature Inventory: verified baseline
+
+Baseline taken 2026-12-20 (Malaysia time) at commit `46cbde0`, against the
+115-check end-to-end suite (`tests/e2e.mjs`) and screenshots of the live site.
+
+**Status key** (from the Project Lingshan Infinity brief §4):
+**F** fully functional · **I** functional, needs improvement · **P** partially functional ·
+**B** broken · **M** missing · **U** unverified · **Prop** proposed future feature.
+
+"Evidence" names the automated check that proves the status. Anything without a
+check is marked U, even if it appears to work. This file never upgrades a status
+on aspiration alone.
+
+## 1. Entry, loading and compatibility
+
+| ID | Feature | Status | Evidence / note |
+|---|---|---|---|
+| EN-01 | Guest entry, no sign-up; name, robe and language on one card | F | "Boot: enters temple and spawns at gate" |
+| EN-02 | Language auto-detection (browser, ?lang=, saved choice) | F | 6 "Language: … switches UI" checks |
+| EN-03 | WebGL start-up failure never traps the visitor: message, light-graphics retry, no-3D link | F | 2 "3D start-up failure" checks (new 2026-12-20) |
+| EN-04 | Lost graphics context mid-visit shows a reload button | U | Code path only; not reproduced in a test yet |
+| EN-05 | Real loading progress bar | M | Only a text line today |
+| EN-06 | Automatic graphics-quality choice | P | Phones default to "low"; desktops default to "medium"; no capability probe |
+| EN-07 | Full no-3D alternative experience | P | /guide/ and /zh/ explain the temple; no 2D tour or activities yet |
+| EN-08 | First-60-seconds orientation | P | On-screen hint line; no guided tour |
+
+## 2. World and architecture
+
+| ID | Feature | Status | Evidence / note |
+|---|---|---|---|
+| WD-01 | 17 reachable areas (halls, courtyards, pond, tea, bamboo, waterfall, summit) | F | 16 "Environment: … reachable & visible" checks |
+| WD-02 | Great Compassion Hall 大悲殿 with the Thousand-Armed Guanyin (rebuilt v1.5) | F | Draw calls under 1000; screenshots 2026-12-20 |
+| WD-03 | Six Guanyin legend corners with stories | F | 6 "Legends: corner …" checks |
+| WD-04 | Leaf-card trees, 8+ species | F | "Trees: crowns are built from leaf cards" |
+| WD-05 | Halls from the brief not yet built: 大雄宝殿, 地藏殿, 药师殿, 罗汉堂, 鼓楼, 茶室 (as hall), 素食堂, 客堂 | M | Existing: 大悲殿, 觀音殿, 禪堂, 藏經閣, 念恩堂, 雲水寮, bell tower |
+| WD-06 | Architectural detail (dougong, carved doors, tile patterns, guardian lions) | I | Procedural and simplified; see KI-8 |
+| WD-07 | Interior lighting | I | One moving light; dim corners (KI-9) |
+
+## 3. Living world
+
+| ID | Feature | Status | Evidence / note |
+|---|---|---|---|
+| LW-01 | Day / night with moonlight; night stays visible | F | "Night: the grounds stay bright enough" |
+| LW-02 | Weather (5 types) and 4 seasons | I | "Weather & time: night rain renders"; seasons not individually tested |
+| LW-03 | White dragon flying a low route around the grounds | F | 2 "Legends: dragon / moving" checks, mane check |
+| LW-04 | Animal pairs (incl. foxes, red pandas) that blink | F | "Animals: every pair blinks" |
+| LW-05 | Koi that gather at food, shared over the network | F | 5 "Koi: …" checks |
+| LW-06 | Brief's 108-animal population, cats/puppies, behaviours, petting | M | Planned for Phase 3 |
+
+## 4. Spiritual and cultural activities
+
+| ID | Feature | Status | Evidence / note |
+|---|---|---|---|
+| SP-01 | Incense, bell, 108 beads, 108 prostrations, wooden fish, candle, circumambulation, meditation | F | 12 "Ritual: …" checks |
+| SP-02 | Pause / resume / stop for activities | F | 3 "Ritual: pause/resume/stop" checks |
+| SP-03 | Scripture reader with sources (Heart Sutra, Three Refuges, …) | F | 2 "Scripture: …" checks |
+| SP-04 | Fortune sticks framed as reflection, not prediction | F | 5 "Fortune: …" checks |
+| SP-05 | Tea at the pavilion | F | "Ritual: drinking tea" |
+| SP-06 | Real human chanting recordings | M | Synthesised only (KI-3) |
+| SP-07 | Expert / native review of texts and translations | M | KI-4, KI-15 |
+
+## 5. Social and multiplayer
+
+| ID | Feature | Status | Evidence / note |
+|---|---|---|---|
+| MP-01 | Rooms, see each other, synced movement, poses, greetings, tea gifts, group meditation | F | 8 "Multiplayer: …" checks |
+| MP-02 | Reconnect and resume the same session | F | "Network: reconnects and resumes" |
+| MP-03 | Invite links (?room=) | F | 2 "Invite: …" checks |
+| MP-04 | Community offerings with moderation, edit and delete of own items | F | 5 "Community / Moderation / Security" checks |
+| MP-05 | AI monks, clearly labelled; Ask a monk (scripted answers) | F | 6 "AI monks / Ask a monk" checks |
+| MP-06 | Family / private / quiet rooms, block / mute | M | Phase 5 |
+
+## 6. Personal
+
+| ID | Feature | Status | Evidence / note |
+|---|---|---|---|
+| PE-01 | Temple passport with seals and saved verse | F | 2 "Passport: …" checks |
+| PE-02 | Private journal kept on the device | F | "Journal: private entry saved locally only" |
+| PE-03 | Keepsake card image made on the device | F | "Keepsake card" check |
+| PE-04 | Background sound setting | F | 2 "Settings: background sound" checks |
+| PE-05 | Explorer's Journal, personal sanctuary, companions | M | Phases 5–6 |
+
+## 7. Platform
+
+| ID | Feature | Status | Evidence / note |
+|---|---|---|---|
+| PL-01 | Desktop controls: WASD/arrows, click-to-walk with path-finding, first person | F | 5 "Controls / Camera" checks |
+| PL-02 | Mobile: touch joystick, rendering, no JS errors | F | 4 "Mobile: …" checks (emulated iPhone 13) |
+| PL-03 | Real-device mobile testing | U | Only emulated so far |
+| PL-04 | SEO: robots, sitemap, real 404s, EN/ZH landing pages, Search Console verified | F | "SEO: …" check; GSC verified 2026-12-20 |
+| PL-05 | Privacy notice | P | Page served; contact details still placeholders (KI-14) |
+| PL-06 | Auto-deploy from `main` after green CI | F | Verified live 2026-12-20 13:01 MYT |
+| PL-07 | Accessibility (WCAG 2.2 AA audit, font size, reduced motion, captions) | U | Not audited |
+| PL-08 | Performance budgets on reference devices | U | Only draw calls (~500 of 1000) and CI timings measured |

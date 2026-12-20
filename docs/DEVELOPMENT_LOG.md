@@ -43,3 +43,12 @@
 - Path-finding: grid A* with smoothing; click-to-walk, map travel and ritual walks now route around buildings.
 - Interest management: distant visitors are updated at 2 Hz instead of 10 Hz.
 - Tests: 72/72 (new path-finding check); load test at 1,000 visitors: p99 6 ms.
+
+## 2026-12-19 to 2026-12-20: v1.3–v1.5, SEO and Phase 1 start
+
+- v1.3: Thousand-Armed Guanyin hall, legend corners, white dragon, animal pairs. v1.4: leaf-card trees, kawaii animals, new dragon, baby-style avatars, the middle pillar removed from hall fronts. The dragon now flies lower.
+- CI: v1.4's heavier scene made the software-GPU runner time out. Tests now wait with `until()`, helper visitors render at low quality and screenshots never fail a run (ac951c3, 9241a03, 3f62dc0).
+- SEO: real 404s, robots.txt, sitemap, /guide/ and /zh/ landing pages, canonical/OG/JSON-LD tags, share image. Google Search Console verified with a DNS TXT record (owner approved).
+- v1.5 (ebb328e): the Thousand-Armed Guanyin was rebuilt as one original figure blending the owner's three photos, refined over 5 screenshot rounds against them. The owner chose the 灵山寺 brand for all titles and share tags.
+- Phase 1 (46cbde0): the WebGL start-up failure is handled gracefully (KI-17). Tests: 115/115.
+- Owner issued the "Project Lingshan Infinity" brief. FEATURE_INVENTORY.md is its verified baseline; NEXT_ACTIONS.md holds the roadmap and handover.
