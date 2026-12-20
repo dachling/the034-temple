@@ -4,10 +4,10 @@ This file is the handover for the next session (the brief's NEXT_EXECUTION_HANDO
 Read it with FEATURE_INVENTORY.md (what exists and how it is proven) and
 KNOWN_ISSUES.md.
 
-## State at 2026-12-20 (Malaysia time)
+## State at 2026-12-21 (Malaysia time)
 
 - Live at https://www.the034.com (staging: https://staging.the034.com).
-- **To update the site**: push to `main`. CI runs the 115-check e2e suite (~20–27 min on
+- **To update the site**: push to `main`. CI runs the 119-check e2e suite (~20–37 min on
   GitHub's software-GPU runner). The server deploys the new commit within ~5 minutes of a
   green run (`deploy/auto-update.sh`, log `/var/log/the034-update.log`).
 - Brand: always **灵山寺 / Lingshan Temple Online** (owner decision 2026-12-20).
@@ -21,13 +21,15 @@ KNOWN_ISSUES.md.
 |---|---|---|
 | ebb328e | Thousand-Armed Guanyin rebuilt from the owner's 3 photos; 灵山寺 rebrand | 113/113 e2e; screenshots |
 | 46cbde0 | WebGL start-up failure → message, light-graphics retry, no-3D link (6 languages); context-loss reload; translated entry links | 115/115 e2e incl. 2 new checks |
+| 53b0107, a8420b7, 8224a54, b0e1edc | CI fixes: release the WebGL probe; lite halo hands (scene −20% triangles); robust test waits | CI #34 green; **live 2026-12-21 02:36 MYT** |
+| (this commit) | Loading progress bar with named steps; temple built in slices; shaders pre-compiled; automatic graphics choice (software GPU / touch / ≤4 cores or ≤4 GB → light), corrected if a visit runs slow; 3-step first-visit welcome tour, re-openable from Help (6 languages) | 119/119 e2e incl. 4 new checks; screenshots |
 
 ## Backlog, in priority order (brief §39: entry reliability and controls first)
 
 **Phase 1: core visitor experience**
-1. Loading progress bar plus an automatic graphics choice from a quick capability probe (EN-05, EN-06).
-2. A real-device pass on an ordinary Android phone and an iPhone: controls, readability, frame rate (PL-03).
-3. First-60-seconds orientation: an optional 3-step "how to walk / where to go / what to tap" card (EN-08).
+1. ~~Loading progress bar plus automatic graphics choice (EN-05, EN-06)~~ done, see above.
+2. ~~Real-device pass (PL-03)~~ owner tested the live site on their phone 2026-12-21: "very smooth" (owner report; no frame-rate figure; an iPhone/Android pair is still unchecked).
+3. ~~First-60-seconds orientation (EN-08)~~ done, see above.
 4. Accessibility audit of the entry card and HUD: font size, contrast, keyboard, reduced motion (PL-07).
 5. Reproduce EN-04 (context loss) in a test.
 
@@ -43,4 +45,4 @@ KNOWN_ISSUES.md.
 - Privacy notice contact details (KI-14).
 - Native-speaker / expert review of texts (KI-4, KI-15).
 - Licensed chanting recordings (KI-3): needs a budget decision.
-- Real-device testing needs the owner's phone, or a paid device cloud.
+- A second real device (the other phone platform) if the owner has one.

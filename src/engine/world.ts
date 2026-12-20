@@ -62,10 +62,19 @@ export class World {
   season: Exclude<Season, 'auto'>;
   weather: Exclude<Weather, 'auto'>;
 
-  constructor(public cfg: TempleConfig, public settings: WorldSettings) {
+  /** Set up the world. With `staged`, nothing heavy is built yet: drive `build()` to build it in slices. */
+  constructor(public cfg: TempleConfig, public settings: WorldSettings, staged = false) {
     this.season = resolveSeason(settings.season);
     this.weather = settings.weather === 'auto' ? this.autoWeather() : settings.weather;
-    const s = this.scene;
+    if (!staged) for (const _ of this.build()) { /* build everything at once */ }
+  }
+
+  /**
+   * Build the world step by step. Each yield reports progress from 0 to 1, so the caller can let the
+   * browser paint a loading bar between steps instead of freezing for several seconds on a phone.
+   */
+  *build(): Generator<number> {
+    const s = this.scene, settings = this.settings, cfg = this.cfg;
     s.fog = new THREE.Fog(0xcfd9e0, 60, 380);
     this.sky.scale.setScalar(4000);
     const u = this.sky.material.uniforms;
@@ -80,11 +89,16 @@ export class World {
     depressions.length = 0;
     for (const d of cfg.structures) if (d.type === 'pond') depressions.push({ x: d.pos[0], z: d.pos[1], r: (d.params?.r as number) ?? 12, depth: 1.3 });
     s.add(buildTerrain(this.season, settings.quality));
+    yield 0.08;
     s.add(buildDistantMountains());
-    this.buildStructures();
+    yield 0.12;
+    // structures are most of the work: report each one, scaled into 0.12..0.85
+    for (const f of this.buildStructures()) yield 0.12 + f * 0.73;
     this.buildSkyBits();
+    yield 0.9;
     this.buildLife();
     this.setWeather(this.weather);
+    yield 1;
   }
 
   private autoWeather(): Exclude<Weather, 'auto'> {
@@ -96,10 +110,12 @@ export class World {
     return x < 0.15 ? 'rain' : x < 0.3 ? 'mist' : x < 0.55 ? 'cloudy' : 'clear';
   }
 
-  private buildStructures() {
+  private *buildStructures(): Generator<number> {
     const statics = new THREE.Group();
-    let i = 0;
+    let i = 0, done = 0;
+    const total = this.cfg.structures.length;
     for (const def of this.cfg.structures) {
+      yield (done++ / total) * 0.9; // the merge at the end takes about a tenth
       const b = buildStructure(def, def.type === 'trees' ? { season: this.season, n: this.settings.quality === 'low' ? 140 : this.settings.quality === 'medium' ? 260 : 420 }
         : def.type === 'gardenTrees' || def.type === 'wishTree' ? { season: this.season, quality: this.settings.quality } : {});
       this.colliders.push(...b.colliders);
@@ -118,7 +134,9 @@ export class World {
         if (b.group.userData.lod) this.lodGroups.push({ g: b.group, r: b.group.userData.lod as number });
       } else statics.add(b.group);
     }
+    yield 0.9;
     this.scene.add(this.mergeStatic(statics));
+    yield 1;
   }
 
   /** Merge static meshes by material to cut draw calls (~10x fewer on this scene). */

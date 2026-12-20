@@ -19,10 +19,10 @@ on aspiration alone.
 | EN-02 | Language auto-detection (browser, ?lang=, saved choice) | F | 6 "Language: … switches UI" checks |
 | EN-03 | WebGL start-up failure never traps the visitor: message, light-graphics retry, no-3D link | F | 2 "3D start-up failure" checks (new 2026-12-20) |
 | EN-04 | Lost graphics context mid-visit shows a reload button | U | Code path only; not reproduced in a test yet |
-| EN-05 | Real loading progress bar | M | Only a text line today |
-| EN-06 | Automatic graphics-quality choice | P | Phones default to "low"; desktops default to "medium"; no capability probe |
+| EN-05 | Real loading progress bar | I | Bar with named steps; world built in slices; shaders pre-compiled. e2e: "Loading: progress bar rises step by step to 100%" |
+| EN-06 | Automatic graphics-quality choice | I | Software GPU, touch, ≤4 cores or ≤4 GB memory → light; a slow visit switches auto visitors to light next time; a visitor's own choice is kept. e2e: two "Quality:" checks |
 | EN-07 | Full no-3D alternative experience | P | /guide/ and /zh/ explain the temple; no 2D tour or activities yet |
-| EN-08 | First-60-seconds orientation | P | On-screen hint line; no guided tour |
+| EN-08 | First-60-seconds orientation | I | 3-step welcome tour once per device, highlights joystick/actions/map+passport, re-openable from Help; 6 languages. e2e: "Welcome tour" |
 
 ## 2. World and architecture
 
@@ -86,7 +86,7 @@ on aspiration alone.
 |---|---|---|---|
 | PL-01 | Desktop controls: WASD/arrows, click-to-walk with path-finding, first person | F | 5 "Controls / Camera" checks |
 | PL-02 | Mobile: touch joystick, rendering, no JS errors | F | 4 "Mobile: …" checks (emulated iPhone 13) |
-| PL-03 | Real-device mobile testing | U | Only emulated so far |
+| PL-03 | Real-device mobile testing | P | Owner's phone on the live site 2026-12-21: "very smooth" (owner report, no measurements); the other phone platform not yet tried |
 | PL-04 | SEO: robots, sitemap, real 404s, EN/ZH landing pages, Search Console verified | F | "SEO: …" check; GSC verified 2026-12-20 |
 | PL-05 | Privacy notice | P | Page served; contact details still placeholders (KI-14) |
 | PL-06 | Auto-deploy from `main` after green CI | F | Verified live 2026-12-20 13:01 MYT |

@@ -52,3 +52,9 @@
 - v1.5 (ebb328e): the Thousand-Armed Guanyin was rebuilt as one original figure blending the owner's three photos, refined over 5 screenshot rounds against them. The owner chose the 灵山寺 brand for all titles and share tags.
 - Phase 1 (46cbde0): the WebGL start-up failure is handled gracefully (KI-17). Tests: 115/115.
 - Owner issued the "Project Lingshan Infinity" brief. FEATURE_INVENTORY.md is its verified baseline; NEXT_ACTIONS.md holds the roadmap and handover.
+
+## 2026-12-21: Phase 1 continued
+
+- CI needed four more runs before the v1.5 and Phase 1 work went live (KI-17 fix). The fixes: release the WebGL probe context (53b0107); lighter halo hands on the Guanyin, cutting 244k to 49k triangles and the scene by 20% (8224a54); sturdier test waits (a8420b7, b0e1edc). Live and verified 02:36 MYT.
+- The owner tested the live site on their phone and reported it "very smooth".
+- Loading progress bar with named steps (the world is built in slices and shaders are compiled before entry); automatic graphics choice with a slow-visit correction; 3-step first-visit welcome tour. Tests: 119/119 locally.

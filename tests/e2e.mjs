@@ -24,7 +24,9 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   // 4xx responses are deliberately provoked by the negative security tests
   page.on('console', (m) => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) errors.push(m.text()); });
   await page.goto(`${BASE}/?lang=${lang}${query}`);
-  await page.evaluate(([n, p]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', ...p })); localStorage.setItem('t034.lang', 'en'); }, [name, prefs]);
+  // Visitors default to medium graphics so the checks cover shadows etc.; pass quality: undefined to let the device decide.
+  // The welcome tour is marked as seen (it is tested on its own below) so it never covers buttons the tests click.
+  await page.evaluate(([n, p]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', quality: 'medium', ...p })); localStorage.setItem('t034.lang', 'en'); localStorage.setItem('t034.oriented', '1'); }, [name, prefs]);
   await page.reload();
   await page.fill('#entry-name', name);
   await page.evaluate(() => document.querySelector('#entry-go').click());
@@ -55,6 +57,10 @@ try {
   check('Render: scene is not black at spawn (day)', (await brightness(A.page)) > 60, `avg=${(await brightness(A.page)).toFixed(0)}`);
   const perf = await T(A.page, () => ({ calls: window.__t034.renderer.info.render.calls, tris: window.__t034.renderer.info.render.triangles }));
   check('Render: draw calls under 1000', perf.calls < 1000, JSON.stringify(perf));
+  const boot = await T(A.page, () => ({ log: window.__t034.boot.log, entryHidden: document.querySelector('#entry').hidden, loadingHidden: document.querySelector('#entry-loading').hidden, q: window.__t034.boot.quality, reason: window.__t034.boot.reason }));
+  const rising = boot.log.length >= 5 && boot.log.every((v, i) => i === 0 || v >= boot.log[i - 1]) && boot.log.at(-1) === 100;
+  check('Loading: progress bar rises step by step to 100% and then hides', rising && boot.entryHidden && boot.loadingHidden, JSON.stringify({ ...boot, log: boot.log.length + ' steps, last ' + boot.log.at(-1) }));
+  check('Quality: a visitor\'s own choice is kept', boot.q === 'medium' && boot.reason === 'chosen', JSON.stringify(boot));
   await snap(A.page, `${SHOTS}/01-spawn-day.png`);
 
   // ------------------------------------------------------------------ environments
@@ -475,12 +481,28 @@ try {
     await ctx.close();
   }
 
+  // ------------------------------------------------------------------ first-visit welcome tour
+  await T(A.page, () => { localStorage.removeItem('t034.oriented'); window.__t034.maybeOrient(); });
+  const o1 = await T(A.page, () => ({ shown: !document.querySelector('#orient').hidden, step: document.querySelector('#orient').dataset.step, text: document.querySelector('#orient-text').textContent }));
+  await A.page.click('#orient-next');
+  const o2 = await T(A.page, () => ({ step: document.querySelector('#orient').dataset.step, pulse: document.querySelector('#actions').classList.contains('pulse') }));
+  await A.page.click('#orient-next');
+  const o3 = await T(A.page, () => ({ step: document.querySelector('#orient').dataset.step, pulse: document.querySelectorAll('.pulse').length, btn: document.querySelector('#orient-next').textContent }));
+  await A.page.click('#orient-next');
+  const oEnd = await T(A.page, () => ({ hidden: document.querySelector('#orient').hidden, seen: localStorage.getItem('t034.oriented'), pulse: document.querySelectorAll('.pulse').length }));
+  await T(A.page, () => window.__t034.maybeOrient());
+  const oAgain = await T(A.page, () => document.querySelector('#orient').hidden);
+  check('Welcome tour: three steps point at the controls, then it is remembered', o1.shown && o1.step === '1' && o1.text.length > 20 && o2.step === '2' && o2.pulse && o3.step === '3' && o3.pulse === 2 && /explor/i.test(o3.btn) && oEnd.hidden && oEnd.seen === '1' && oEnd.pulse === 0 && oAgain, JSON.stringify({ o1, o2, o3, oEnd, oAgain }));
+
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));
 
   // ------------------------------------------------------------------ mobile
-  const M = await visitor('Phone', {}, { ...devices['iPhone 13'] });
+  // no saved quality: the phone must choose light graphics by itself
+  const M = await visitor('Phone', { quality: undefined }, { ...devices['iPhone 13'] });
   check('Mobile: touch joystick shown', !(await M.page.isHidden('#joystick')));
+  const mq = await T(M.page, () => ({ ...window.__t034.boot, log: undefined, saved: JSON.parse(localStorage.getItem('t034.prefs')) }));
+  check('Quality: a phone picks light graphics automatically and stays on auto', mq.quality === 'low' && ['touch', 'software'].includes(mq.reason) && mq.saved.qualityAuto === true, JSON.stringify({ q: mq.quality, reason: mq.reason, gpu: mq.gpu, auto: mq.saved.qualityAuto }));
   await until(async () => (await T(M.page, () => window.__t034.net.status)) === 'online', 20000);
   await until(async () => (await brightness(M.page)) > 40, 20000, 1000);
   check('Mobile: online and rendering', (await T(M.page, () => window.__t034.net.status)) === 'online' && (await brightness(M.page)) > 40);

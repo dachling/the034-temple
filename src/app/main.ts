@@ -5,6 +5,7 @@ import { Avatar, ROBES } from '../engine/avatar';
 import { SoundEngine, CHANNELS, DEFAULT_AUDIO, type AudioPrefs, type Channel } from '../engine/audio';
 import { Net, type GroupSession, type PeerState, type RoomInfo } from '../engine/net';
 import { ActivityRunner, type ActivitySpec } from '../engine/activity';
+import { gpuName, pickQuality, type QualityReason } from '../engine/quality';
 import { t, L, setLang, lang, detectLang, translateDom, registerLanguage, onLangChange } from '../engine/i18n';
 import { LANGS, type ActionId, type AvatarLook, type Lang, type PoseId, type Quality, type Season, type TimeMode, type Weather, type ZoneDef } from '../engine/types';
 import { Community, Journal, block, blocked, unblock, type Item, type Kind } from './community';
@@ -47,10 +48,20 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 // ---------------------------------------------------------------------------
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
 // ---------------------------------------------------------------------------
-interface Prefs { name: string; look: number; quality: Quality; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; background?: boolean }
+/** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
+interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; background?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
-const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true };
-const prefs: Prefs = (() => { try { const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}'); return { ...defaultPrefs, ...p, audio: { ...DEFAULT_AUDIO, ...(p.audio ?? {}), ch: { ...DEFAULT_AUDIO.ch, ...(p.audio?.ch ?? {}) } } }; } catch { return defaultPrefs; } })();
+const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true };
+const prefs: Prefs = (() => {
+  try {
+    const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}');
+    // a quality saved before auto-detection existed (or set by the visitor) is a deliberate choice
+    const qualityAuto = typeof p.qualityAuto === 'boolean' ? p.qualityAuto : !('quality' in p);
+    return { ...defaultPrefs, ...p, qualityAuto, audio: { ...DEFAULT_AUDIO, ...(p.audio ?? {}), ch: { ...DEFAULT_AUDIO.ch, ...(p.audio?.ch ?? {}) } } };
+  } catch { return defaultPrefs; }
+})();
+/** Why the current quality was chosen automatically (shown in the About panel; read by the tests). */
+let qualityReason: QualityReason | 'chosen' = 'chosen';
 const savePrefs = () => localStorage.setItem('t034.prefs', JSON.stringify(prefs));
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -106,7 +117,7 @@ ROBES.forEach((r, i) => {
 let app: App | undefined;
 $('entry-go').onclick = () => enter();
 nameInput.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
-$('entry-retry').onclick = () => { prefs.quality = 'low'; enter(); };
+$('entry-retry').onclick = () => { prefs.quality = 'low'; prefs.qualityAuto = false; enter(); };
 // Chinese visitors get the Chinese introduction page; others the English guide
 const syncEntryLinks = () => {
   const zh = lang().startsWith('zh'), href = zh ? '/zh/' : '/guide/';
@@ -130,20 +141,43 @@ function showEntryFail() {
   $('entry').hidden = false; $('entry-loading').hidden = true;
   $('entry-fail-msg').textContent = t('entry.fail');
   // light graphics can only help when the browser does offer WebGL
-  $('entry-retry').hidden = prefs.quality === 'low' || !webglAvailable();
+  $('entry-retry').hidden = prefs.quality === 'low' || !webglAvailable(); // prefs.quality = what was just tried
   $('entry-fail').hidden = false;
 }
-function enter() {
+/** Move the loading bar. Steps are named so the wait reads as progress, not a hang. */
+function setProgress(f: number, step?: string) {
+  const pct = Math.round(Math.max(0, Math.min(1, f)) * 100);
+  $('entry-bar').style.width = pct + '%';
+  $('entry-progress').setAttribute('aria-valuenow', String(pct));
+  if (step) $('entry-step').textContent = t(step);
+  bootLog.push(pct);
+}
+/** Progress values reported during this start-up (the tests check they rise to 100). */
+const bootLog: number[] = [];
+let booting = false;
+async function enter() {
+  if (booting) return; // a double click must not build two temples
+  booting = true;
   prefs.name = (nameInput.value.trim() || randomName()).slice(0, 20);
   savePrefs();
   $('entry-fail').hidden = true;
   // No probe on the normal path: the renderer itself throws when WebGL is missing, and the catch below handles it.
-  $('entry-loading').hidden = false;
+  $('entry-loading').hidden = false; $<HTMLButtonElement>('entry-go').disabled = true;
+  bootLog.length = 0; setProgress(0, 'load.start');
   sessionStorage.setItem('t034.entered', '1');
-  setTimeout(() => {
-    try { app = new App(); }
-    catch (e) { console.warn('3D start-up failed', e); app = undefined; showEntryFail(); }
-  }, 30);
+  try {
+    app = new App();
+    // audio must start inside the click itself: iPhones refuse sound started after a delay
+    app.sound.start();
+    await new Promise((r) => setTimeout(r, 30)); // let the bar paint before the heavy work starts
+    await app.start(setProgress);
+  } catch (e) {
+    console.warn('3D start-up failed', e);
+    try { app?.renderer.dispose(); } catch { /* already gone */ }
+    app = undefined; showEntryFail();
+  } finally {
+    booting = false; $<HTMLButtonElement>('entry-go').disabled = false;
+  }
 }
 if (sessionStorage.getItem('t034.entered') && new URLSearchParams(location.search).get('auto') !== '0') enter();
 
@@ -155,14 +189,17 @@ interface Peer { av: Avatar; tgt: THREE.Vector3; yaw: number; state: PeerState }
 class App {
   renderer: THREE.WebGLRenderer;
   camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
-  world: World;
-  controls: Controls;
+  // set in start(): the constructor only makes the renderer, so a WebGL failure surfaces at once
+  world!: World;
+  controls!: Controls;
   sound = new SoundEngine(prefs.audio);
-  me: Avatar;
+  me!: Avatar;
   peers = new Map<string, Peer>();
   npcs: { av: Avatar; def: (typeof CFG.npcs)[number]; len: number; segs: number[] }[] = [];
-  net: Net;
-  runner: ActivityRunner;
+  net!: Net;
+  runner!: ActivityRunner;
+  /** how this start-up went, for the About panel and the tests */
+  boot = { quality: prefs.quality as Quality, reason: 'chosen' as QualityReason | 'chosen', gpu: '', log: bootLog };
   community = new Community(CFG.id);
   zone: ZoneDef | null = null;
   rooms: RoomInfo[] = [];
@@ -179,9 +216,18 @@ class App {
   private koiCheer = -99;
 
   constructor() {
-    const q = prefs.quality;
+    // First guess from cheap signals; the GPU name below can only lower it.
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const signals = { touch: isTouch, cores: nav.hardwareConcurrency, memory: nav.deviceMemory };
+    if (prefs.qualityAuto) { const p = pickQuality(signals); prefs.quality = p.quality; qualityReason = p.reason; } else qualityReason = 'chosen';
     const canvas = $<HTMLCanvasElement>('scene');
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q !== 'low', powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: prefs.quality !== 'low', powerPreference: 'high-performance' });
+    // a software renderer (no graphics chip) draws every pixel on the CPU: always use light graphics there
+    const gpu = gpuName(this.renderer.getContext()) ?? '';
+    if (prefs.qualityAuto) { const p = pickQuality({ ...signals, gpu }); prefs.quality = p.quality; qualityReason = p.reason; }
+    savePrefs();
+    const q = prefs.quality;
+    this.boot.quality = q; this.boot.reason = qualityReason; this.boot.gpu = gpu;
     // if the graphics driver drops the context mid-visit, say so and offer a reload instead of a frozen view
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -194,9 +240,25 @@ class App {
     this.renderer.toneMappingExposure = 0.95;
     this.renderer.shadowMap.enabled = q !== 'low';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.world = new World(CFG, { quality: q, season: prefs.season, weather: prefs.weather, time: prefs.time });
+  }
+
+  /**
+   * Build the temple in slices, yielding to the browser between them so the loading bar moves.
+   * Throws if anything fails; enter() then shows the friendly failure panel.
+   */
+  async start(progress: (f: number, step?: string) => void) {
+    const q = prefs.quality;
+    let last = performance.now();
+    // yield only when ~50 ms of work has piled up: enough to paint the bar, without slowing the build
+    const breathe = async () => { if (performance.now() - last > 50) { await new Promise((r) => setTimeout(r, 0)); last = performance.now(); } };
+    this.world = new World(CFG, { quality: q, season: prefs.season, weather: prefs.weather, time: prefs.time }, true);
+    const steps: [number, string][] = [[0.12, 'load.land'], [0.3, 'load.halls'], [0.86, 'load.life']];
+    for (const f of this.world.build()) {
+      const step = steps.filter(([at]) => f >= at).pop()?.[1] ?? 'load.land';
+      progress(f * 0.75, step); await breathe();
+    }
     this.world.scene.add(this.lanternGroup);
-    this.controls = new Controls(canvas, this.camera, this.world);
+    this.controls = new Controls(this.renderer.domElement, this.camera, this.world);
     this.controls.firstPerson = prefs.firstPerson;
     this.controls.teleport(CFG.spawn[0], CFG.spawn[1], CFG.spawnFacing);
     this.controls.onMoveIntent = () => { if (this.runner.state !== 'idle') this.runner.interrupt(); };
@@ -213,19 +275,28 @@ class App {
       const seal = id in RUNNER_TO_SEAL ? RUNNER_TO_SEAL[id] : id;
       if (seal && (completed || elapsed >= OPEN_ENDED_SECONDS)) stamp('do:' + seal);
     };
+    progress(0.78, 'load.monks'); await breathe();
     this.spawnNpcs();
     this.world.setTimeOfDay(dayFraction(prefs.time));
+    this.controls.update(0);
+    this.camera.updateMatrixWorld();
+    // Compile every shader now, while the bar is up, instead of freezing on the first frame.
+    // Where the browser supports parallel compilation this also keeps the page responsive.
+    progress(0.82, 'load.lanterns'); await new Promise((r) => setTimeout(r, 0));
+    try { await this.renderer.compileAsync(this.world.scene, this.camera); } catch (e) { console.warn('shader pre-compile skipped', e); }
+    progress(0.97, 'load.lanterns'); await breathe();
     this.net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     this.setupNet();
     this.setupHud();
     this.loadCommunity();
     addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
-    // audio needs a user gesture: the Enter click counts
-    this.sound.start();
+    this.sound.start(); // already started by the Enter click; this resumes it after an auto-enter
     if (prefs.background) this.sound.setBackground(true, L(CFG.name));
     if (CFG.waterfallPos) this.sound.setWaterfall(CFG.waterfallPos[0], 4, CFG.waterfallPos[1]);
-    $('entry').hidden = true; $('hud').hidden = false;
+    progress(1, 'load.ready');
+    $('entry').hidden = true; $('entry-loading').hidden = true; $('hud').hidden = false;
     setTimeout(() => $('hint').style.opacity = '0', 9000);
+    this.maybeOrient();
     this.renderer.setAnimationLoop(() => this.frame());
     (window as any).__t034 = this;
   }
@@ -373,7 +444,13 @@ class App {
     if (this.fpsAcc > 1) {
       this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
       this.world.setTimeOfDay(dayFraction(prefs.time));
-      if (this.fps < 24 && prefs.quality !== 'low') { if (++this.lowFpsFor === 6) toast(t('perf.suggestLow')); } else this.lowFpsFor = 0;
+      if (this.fps < 24 && prefs.quality !== 'low') {
+        if (++this.lowFpsFor === 6) {
+          // an automatic choice that proved too heavy is corrected for next time; a visitor's own choice is only advised on
+          if (prefs.qualityAuto) { prefs.quality = 'low'; prefs.qualityAuto = false; savePrefs(); toast(t('perf.autoLow'), 7000); }
+          else toast(t('perf.suggestLow'));
+        }
+      } else this.lowFpsFor = 0;
     }
     this.controls.update(dt);
     this.runner.update(rawDt);
@@ -440,7 +517,7 @@ class App {
     $('act-tap').onclick = () => this.runner.advance();
     $('modal').addEventListener('click', (e) => { if (e.target === $('modal') || (e.target as HTMLElement).classList.contains('modal-x')) this.closeModal(); });
     addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.closeModal();
+      if (e.key === 'Escape') { if (!$('orient').hidden) this.endOrientation(); this.closeModal(); }
       if (e.key === ' ' && this.runner.state === 'running' && !(e.target as HTMLElement).closest('input,textarea')) { this.runner.advance(); e.preventDefault(); }
     });
     if (isTouch) this.setupJoystick();
@@ -1145,11 +1222,40 @@ class App {
   openHelp() {
     this.modal(`<h2>${t('help.title')}</h2>
       <h3>${t('help.controls')}</h3><p class="small">${t('help.controlsText')}</p>
+      <p><button id="help-orient" class="ghost">${t('orient.again')}</button></p>
       <h3>${t('help.etiquette')}</h3><p class="small">${t('help.etiquetteText')}</p>
       <h3>${t('help.respect')}</h3><p class="small">${t('help.respectText')}</p>
       <h3>${t('help.privacy')}</h3><p class="small">${t('help.privacyText')} <a href="/privacy.html" target="_blank" rel="noopener">${t('privacy.link')}</a></p>
       <h3>${t('help.credits')}</h3><p class="small">${t('help.creditsText')}</p>
-      <p class="tiny muted">FPS ${Math.round(this.fps)} · ${this.renderer.info.render.calls} draw calls · ${prefs.quality}</p>`);
+      <p class="tiny muted">FPS ${Math.round(this.fps)} · ${this.renderer.info.render.calls} draw calls · ${prefs.quality}${this.boot.reason !== 'chosen' ? ` (auto: ${this.boot.reason})` : ''}</p>`);
+    $('help-orient').onclick = () => { this.closeModal(); this.showOrientation(); };
+  }
+
+  // ------------------------------------------------------------------ first-visit orientation
+  /** Show the three-step welcome once per device, unless the visitor has seen it already. */
+  maybeOrient() { if (!localStorage.getItem('t034.oriented')) this.showOrientation(); }
+  showOrientation(step = 1) {
+    const box = $('orient');
+    $('hint').style.opacity = '0'; // the tour replaces the one-line hint
+    document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
+    if (step > 3) { this.endOrientation(); return; }
+    $('orient-step').textContent = t('orient.step', { n: step });
+    $('orient-text').textContent = t(step === 1 ? (isTouch ? 'orient.1t' : 'orient.1') : `orient.${step}`);
+    $('orient-next').textContent = t(step === 3 ? 'orient.done' : 'orient.next');
+    $('orient-skip').hidden = step === 3;
+    // point at what the step talks about
+    const targets = step === 1 ? [isTouch ? 'joystick' : 'scene'] : step === 2 ? ['actions'] : ['btn-map', 'btn-passport'];
+    for (const id of targets) if (id !== 'scene') $(id).classList.add('pulse');
+    $('orient-next').onclick = () => this.showOrientation(step + 1);
+    $('orient-skip').onclick = () => this.endOrientation();
+    box.dataset.step = String(step);
+    box.hidden = false;
+    $('orient-next').focus({ preventScroll: true });
+  }
+  endOrientation() {
+    $('orient').hidden = true;
+    document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
+    localStorage.setItem('t034.oriented', '1');
   }
 
   modal(html: string) { $('modal-body').innerHTML = html; $('modal').hidden = false; }

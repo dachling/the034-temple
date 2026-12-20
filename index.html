@@ -37,7 +37,11 @@
       <label class="field"><span data-i18n="settings.language">Language</span><select id="entry-lang" class="lang-select"></select></label>
       <button id="entry-go" class="primary" data-i18n="entry.enter">Enter the temple</button>
       <p class="tiny muted" data-i18n="entry.note">No sign-up needed. Please keep the temple peaceful.</p>
-      <p id="entry-loading" class="tiny muted" hidden data-i18n="entry.loading">Preparing the temple grounds…</p>
+      <div id="entry-loading" class="entry-loading" hidden>
+        <p class="tiny muted" data-i18n="entry.loading">Preparing the temple grounds…</p>
+        <div id="entry-progress" class="bar load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-title="entry.loading"><i id="entry-bar"></i></div>
+        <p id="entry-step" class="tiny muted" aria-live="polite"></p>
+      </div>
       <div id="entry-fail" class="entry-fail" role="alert" hidden>
         <p id="entry-fail-msg"></p>
         <button id="entry-retry" class="primary" data-i18n="entry.retryLow">Try again with light graphics</button>
@@ -68,6 +72,11 @@
     </div>
     <div id="zone-banner" class="zone-banner"></div>
     <div id="hint" class="hint" data-i18n="hud.hint">Click to walk · Drag to look · Scroll to zoom · V for first person</div>
+    <div id="orient" class="orient" role="dialog" aria-labelledby="orient-title" aria-describedby="orient-text" hidden>
+      <div class="orient-head"><strong id="orient-title" data-i18n="orient.title">Welcome to the temple</strong><span id="orient-step" class="tiny muted"></span></div>
+      <p id="orient-text"></p>
+      <div class="row gap orient-btns"><button id="orient-skip" class="ghost" data-i18n="orient.skip">Skip</button><button id="orient-next" class="primary" data-i18n="orient.next">Next</button></div>
+    </div>
     <div id="session-banner" class="session-banner" hidden></div>
     <div id="activity" class="activity" hidden>
       <div class="activity-head"><strong id="act-title"></strong><span id="act-count"></span></div>
