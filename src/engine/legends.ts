@@ -309,15 +309,16 @@ function attendant(p: P): Built {
 // a gilded altar statue. All geometry is procedural.
 // ---------------------------------------------------------------------------
 /** A small open hand: palm facing +z, fingers along +y. One geometry, for instancing. */
-function openHandGeo(size = 1) {
+/** An open hand. `lite` builds a ~6x lighter version for the hundreds of tiny halo hands, where caps and roundness are invisible. */
+function openHandGeo(size = 1, lite = false) {
   const parts: THREE.BufferGeometry[] = [];
-  const palm = new THREE.SphereGeometry(0.1, 8, 6); palm.scale(0.82, 0.95, 0.36); parts.push(palm);
+  const palm = lite ? new THREE.SphereGeometry(0.1, 6, 4) : new THREE.SphereGeometry(0.1, 8, 6); palm.scale(0.82, 0.95, 0.36); parts.push(palm);
   [0.1, 0.125, 0.12, 0.095].forEach((len, i) => {
-    const f = new THREE.CapsuleGeometry(0.019, len, 2, 5);
+    const f = lite ? new THREE.CylinderGeometry(0.019, 0.019, len + 0.03, 3, 1, true) : new THREE.CapsuleGeometry(0.019, len, 2, 5);
     f.translate(0, 0.075 + len / 2, 0); f.rotateZ((1.5 - i) * 0.09); f.translate(-0.054 + i * 0.036, 0, 0);
     parts.push(f);
   });
-  const th = new THREE.CapsuleGeometry(0.021, 0.075, 2, 5); th.translate(0, 0.05, 0); th.rotateZ(0.95); th.translate(-0.07, -0.03, 0.01);
+  const th = lite ? new THREE.CylinderGeometry(0.021, 0.021, 0.1, 3, 1, true) : new THREE.CapsuleGeometry(0.021, 0.075, 2, 5); th.translate(0, 0.05, 0); th.rotateZ(0.95); th.translate(-0.07, -0.03, 0.01);
   parts.push(th);
   const out = mergeGeometries(parts, false)!;
   out.scale(size, size, size);
@@ -526,7 +527,7 @@ function thousandArmGuanyin(p: P): Built {
   inner2.scale.set(AX * 0.44, AY * 0.44, 1); inner2.castShadow = false; g.add(inner2);
   const rim = anim(tubeMesh(ellipsePts(AX + 0.04, AY + 0.04, AC, AZ), 0.065, GLOW_GOLD, true, 96)); g.add(rim);
   g.add(tubeMesh(ellipsePts(AX * 0.45, AY * 0.45, AC, AZ + 0.01), 0.03, GOLD, true, 72));
-  const tiny = openHandGeo(0.74);
+  const tiny = openHandGeo(0.74, true);
   const rings = [0.47, 0.535, 0.6, 0.665, 0.73, 0.795, 0.86, 0.925, 0.985];
   const perim = 2 * Math.PI * Math.sqrt((AX * AX + AY * AY) / 2), GAP = 0.13;
   const NT = rings.reduce((n, r) => n + Math.round((perim * r) / GAP), 0);
