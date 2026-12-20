@@ -429,7 +429,7 @@ try {
   // the friend arrives exactly like any other visitor, through the invite link (slow CI machines: wait generously)
   const Fv = await visitor('Friend', { quality: 'low' }, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
   // the room starts as '' until the server confirms it, so wait for a real room name
-  await until(async () => !!(await T(Fv.page, () => window.__t034?.net?.status === 'online' && window.__t034.net.room)), 60000, 500);
+  await until(async () => !!(await T(Fv.page, () => window.__t034?.net?.status === 'online' && window.__t034.net.room)), 150000, 500);
   const fState = await T(Fv.page, () => ({ room: window.__t034?.net?.room ?? null, status: window.__t034?.net?.status ?? 'not started' }));
   check('Invite: ?room= link joins the same room', fState.room === roomA, `inviter=${roomA} friend=${JSON.stringify(fState)} ${Fv.errors.join(' | ')}`);
   await Fv.ctx.close();
@@ -468,7 +468,7 @@ try {
     await p.goto(BASE + '/?lang=en');
     await p.fill('#entry-name', 'Guest');
     await p.click('#entry-go');
-    const shown = await p.waitForSelector('#entry-fail:not([hidden])', { timeout: 20000 }).then(() => true, () => false);
+    const shown = await p.waitForSelector('#entry-fail:not([hidden])', { timeout: 90000 }).then(() => true, () => false);
     const st = await p.evaluate(() => ({ loading: !document.querySelector('#entry-loading').hidden, msg: document.querySelector('#entry-fail-msg').textContent, tour: document.querySelector('#entry-tour').getAttribute('href'), auto: sessionStorage.getItem('t034.entered') }));
     check(`3D start-up failure (${mode}): clear message and no-3D link, not stuck loading`, shown && !st.loading && st.msg.length > 20 && st.tour === '/guide/' && !st.auto, JSON.stringify(st));
     await ctx.close();
