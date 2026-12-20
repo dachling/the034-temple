@@ -302,91 +302,256 @@ function attendant(p: P): Built {
 
 // ---------------------------------------------------------------------------
 // Thousand-Armed, Thousand-Eyed Guanyin (千手千眼观音)
+// One original figure blending three looks: the eleven-headed crown tower and the
+// wing-like fans of arms of a Himalayan bronze; the sweet smiling face, red-and-blue
+// robe, jewelled crown and golden clouds of a storybook Guanyin; and the tall silver
+// aureole of tiny hands, the crystal held at the heart and the lotus-on-clouds base of
+// a gilded altar statue. All geometry is procedural.
 // ---------------------------------------------------------------------------
+/** A small open hand: palm facing +z, fingers along +y. One geometry, for instancing. */
+function openHandGeo(size = 1) {
+  const parts: THREE.BufferGeometry[] = [];
+  const palm = new THREE.SphereGeometry(0.1, 8, 6); palm.scale(0.82, 0.95, 0.36); parts.push(palm);
+  [0.1, 0.125, 0.12, 0.095].forEach((len, i) => {
+    const f = new THREE.CapsuleGeometry(0.019, len, 2, 5);
+    f.translate(0, 0.075 + len / 2, 0); f.rotateZ((1.5 - i) * 0.09); f.translate(-0.054 + i * 0.036, 0, 0);
+    parts.push(f);
+  });
+  const th = new THREE.CapsuleGeometry(0.021, 0.075, 2, 5); th.translate(0, 0.05, 0); th.rotateZ(0.95); th.translate(-0.07, -0.03, 0.01);
+  parts.push(th);
+  const out = mergeGeometries(parts, false)!;
+  out.scale(size, size, size);
+  return out;
+}
+const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+function tubeMesh(pts: number[][], r: number, mat: THREE.Material, closed = false, seg = 48) {
+  return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v3), closed, 'centripetal'), seg, r, 6, closed), mat);
+}
+/** Points on an upright ellipse (in the xy plane) centred at (0, cy, z). */
+function ellipsePts(a: number, b: number, cy: number, z: number, n = 72) {
+  return Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return [Math.cos(t) * a, cy + Math.sin(t) * b, z]; });
+}
+
 function thousandArmGuanyin(p: P): Built {
   const s = p.scale ?? 1;
   const g = new THREE.Group();
-  const skinGold = new THREE.MeshStandardMaterial({ color: 0xf4cf86, metalness: 0.45, roughness: 0.38, emissive: 0x9a6a20, emissiveIntensity: 0.6 });
-  const robe = new THREE.MeshStandardMaterial({ color: 0xfaf3e4, roughness: 0.5, emissive: 0x3a3428, emissiveIntensity: 0.35 });
-  // octagonal base and a great pink lotus
-  g.add(cyl(2.0, 2.2, 0.5, STONE, 0, 0.25, 0, 8));
-  const lotus = lotusSeat(1.7); lotus.position.y = 0.5; g.add(lotus);
-  // standing robed body
-  const prof = [[0.001, 0], [0.85, 0], [0.7, 0.9], [0.58, 2.0], [0.66, 2.55], [0.45, 2.95], [0.2, 3.05], [0.001, 3.06]].map(([x, y]) => new THREE.Vector2(x, y));
-  const body = mesh(new THREE.LatheGeometry(prof, 28), robe, 0, 1.0, 0); body.scale.z = 0.72; g.add(body);
-  const shawl = mesh(new THREE.TorusGeometry(0.62, 0.09, 8, 28), GOLD, 0, 3.45, 0.02); shawl.rotation.x = Math.PI / 2; shawl.scale.set(1, 0.75, 1); g.add(shawl);
-  for (const sx of [-1, 1]) { const r = cap(0.06, 1.9, GOLD, sx * 0.62, 2.35, 0.25); r.rotation.z = sx * 0.08; g.add(r); } // hanging scarves
-  // main pair of hands joined at the heart
-  for (const sx of [-1, 1]) { const a = cap(0.11, 0.7, robe, sx * 0.32, 3.45, 0.32); a.rotation.set(-1.15, 0, sx * 0.9); g.add(a); }
-  g.add(sph(0.14, skinGold, 0, 3.4, 0.62, 0.8, 1.4, 0.7));
-  // head with a gentle face
-  const hy = 4.38;
-  g.add(sph(0.42, skinGold, 0, hy, 0, 1, 1.08, 0.95, 24));
-  for (const sx of [-1, 1]) {
-    const lid = mesh(new THREE.TorusGeometry(0.075, 0.016, 6, 14, Math.PI), basic(0x6a4410), sx * 0.15, hy + 0.02, 0.38); lid.rotation.z = Math.PI; g.add(lid);
-    const ear = sph(0.09, skinGold, sx * 0.42, hy - 0.08, 0, 0.5, 1.9, 0.7); g.add(ear);
+  const gilt = new THREE.MeshStandardMaterial({ color: 0xe8bb5e, metalness: 0.72, roughness: 0.3, emissive: 0x6a4512, emissiveIntensity: 0.7 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf9e2b8, metalness: 0.2, roughness: 0.45, emissive: 0x8a6634, emissiveIntensity: 0.68 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xe6e9f0, metalness: 0.7, roughness: 0.3, emissive: 0x5c606a, emissiveIntensity: 0.5, side: THREE.DoubleSide });
+  const red = toon(0xc7342b, 0.14), redD = toon(0xc7342b, 0.14, { side: THREE.DoubleSide });
+  const blue = toon(0x3e7eaa, 0.14), teal = toon(0x58b4ad, 0.18), hair = toon(0x1d1a24, 0.06), lacquer = toon(0x2b1813, 0.05);
+  const cloud = toon(0xf1c45c, 0.24), orange = toon(0xf08a3a, 0.2), ink = basic(0x3a2416);
+
+  // --- base: lacquered plinth with a gold-framed 千手觀音 plaque, golden clouds, double lotus
+  g.add(mesh(new THREE.BoxGeometry(3.4, 0.34, 2.5), lacquer, 0, 0.17, 0));
+  for (const y of [0.03, 0.34]) g.add(mesh(new THREE.BoxGeometry(3.48, 0.06, 2.58), GOLD, 0, y, 0));
+  const plaque = mesh(new THREE.PlaneGeometry(1.25, 0.3), new THREE.MeshBasicMaterial({ map: Tex.plaque('千手觀音') }), 0, 0.18, 1.256);
+  plaque.castShadow = false; g.add(plaque);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, r = 1.22 + (i % 2) * 0.14;
+    g.add(sph(0.3 - (i % 2) * 0.07, cloud, Math.cos(a) * r, 0.5 + (i % 3) * 0.05, Math.sin(a) * r * 0.78, 1.25, 0.6, 1, 12));
   }
-  g.add(sph(0.035, basic(0xd8544a), 0, hy + 0.22, 0.4, 1, 1, 0.5, 8)); // urna
-  g.add(sph(0.03, basic(0xb85a4a), 0, hy - 0.2, 0.39, 2, 0.7, 0.6, 8));
-  // eleven faces: tiers of small heads crowned by Amitabha
-  const tiers: [number, number, number][] = [[3, 0.7, 0.19], [3, 1.02, 0.16], [3, 1.3, 0.13], [1, 1.52, 0.12], [1, 1.74, 0.11]];
+  for (const [x, z, rz] of [[-0.75, 1.02, 0.4], [0, 1.16, -0.2], [0.75, 1.02, 2.6], [-1.25, 0.55, 1.4], [1.25, 0.55, -1.1]]) {
+    const curl = mesh(new THREE.TorusGeometry(0.15, 0.034, 6, 18, Math.PI * 1.55), GOLD, x, 0.56, z); curl.rotation.z = rz; g.add(curl);
+  }
+  const under = new THREE.SphereGeometry(0.4, 10, 8); under.scale(1, 0.5, 0.42);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + 0.26; const m = mesh(under, toon(0xf3cf7a, 0.22), Math.cos(a) * 0.98, 0.7, Math.sin(a) * 0.98); m.rotation.y = -a; m.rotation.z = -0.35; m.scale.setScalar(0.85); g.add(m); }
+  const lotus = lotusSeat(1.18); lotus.position.y = 0.64; g.add(lotus);
+
+  // --- body: blue under-robe, open red over-robe with gold borders (feet stand at FY)
+  const FY = 1.05;
+  const prof = (k: number, from = 0) => [[0.6, 0], [0.57, 0.22], [0.5, 1.1], [0.41, 1.7], [0.47, 2.1], [0.53, 2.42], [0.36, 2.62], [0.14, 2.72]]
+    .slice(from).map(([x, y]) => new THREE.Vector2(x * k, y));
+  const inner = mesh(new THREE.LatheGeometry([new THREE.Vector2(0.001, 0), ...prof(1), new THREE.Vector2(0.001, 2.73)], 28), blue, 0, FY, 0);
+  inner.scale.z = 0.72; g.add(inner);
+  const OPEN = 0.42;
+  const coatPts = [new THREE.Vector2(0.64, 0.14), ...prof(1.07, 1).slice(0, 6)];
+  const coat = mesh(new THREE.LatheGeometry(coatPts, 30, OPEN, Math.PI * 2 - OPEN * 2), redD, 0, FY, 0); coat.scale.z = 0.72; g.add(coat);
+  for (const sx of [-1, 1]) {
+    const phi = sx * OPEN;
+    g.add(tubeMesh(coatPts.map((v) => [Math.sin(phi) * v.x * 1.01, FY + v.y, Math.cos(phi) * v.x * 0.72 * 1.01]), 0.03, GOLD, false, 24));
+  }
+  const hem = mesh(new THREE.TorusGeometry(0.665, 0.035, 6, 36), GOLD, 0, FY + 0.15, 0); hem.rotation.x = Math.PI / 2; hem.scale.set(1, 0.72, 1); g.add(hem);
+  const sash = mesh(new THREE.TorusGeometry(0.455, 0.05, 6, 32), GOLD, 0, FY + 1.7, 0); sash.rotation.x = Math.PI / 2; sash.scale.set(1, 0.72, 1); g.add(sash);
+  g.add(sph(0.075, red, 0, FY + 1.7, 0.34, 1, 1, 0.5, 10));
+  for (const sx of [-1, 1]) { const t = cap(0.028, 0.75, GOLD, sx * 0.07, FY + 1.25, 0.4); t.rotation.z = sx * 0.05; t.rotation.x = 0.05; g.add(t); }
+  for (const sx of [-1, 1]) g.add(sph(0.11, gilt, sx * 0.17, FY + 0.06, 0.42, 0.8, 0.45, 1.3, 10)); // toes under the hem
+  // jewelled chains (yingluo): a necklace and a long loop to the knees
+  g.add(tubeMesh([[-0.33, FY + 2.5, 0.2], [-0.2, FY + 2.25, 0.36], [0, FY + 2.15, 0.39], [0.2, FY + 2.25, 0.36], [0.33, FY + 2.5, 0.2]], 0.028, GOLD, false, 24));
+  g.add(tubeMesh([[-0.38, FY + 2.35, 0.24], [-0.42, FY + 1.6, 0.36], [-0.25, FY + 0.95, 0.43], [0, FY + 0.78, 0.47], [0.25, FY + 0.95, 0.43], [0.42, FY + 1.6, 0.36], [0.38, FY + 2.35, 0.24]], 0.02, GOLD, false, 40));
+  g.add(sph(0.06, red, 0, FY + 2.12, 0.42, 1, 1.2, 0.6, 10));
+  g.add(sph(0.055, teal, 0, FY + 0.74, 0.5, 1, 1.3, 0.6, 10));
+  g.add(cyl(0.13, 0.15, 0.3, skin, 0, FY + 2.75, 0, 12)); // neck
+  // embroidery: a crossed gold collar, gold flowers on the red robe, gold cloud rings on the blue panel
+  for (const sx of [-1, 1]) g.add(tubeMesh([[sx * 0.2, FY + 2.66, 0.12], [sx * 0.12, FY + 2.45, 0.33], [-sx * 0.04, FY + 2.2, 0.39]], 0.035, GOLD, false, 12));
+  const rAt = (y: number) => { const pr = prof(1.07); for (let i = 1; i < pr.length; i++) if (y <= pr[i].y) { const a = pr[i - 1], b = pr[i]; return a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x); } return 0.4; };
+  for (const [phi, y] of [[0.75, 0.45], [1.15, 0.85], [0.8, 1.25], [1.3, 0.3], [1.0, 1.95], [1.4, 1.45], [0.7, 2.2]]) {
+    for (const sx of [-1, 1]) {
+      const r = rAt(y) + 0.008, a = sx * phi;
+      const fl = new THREE.Group(); fl.position.set(Math.sin(a) * r, FY + y, Math.cos(a) * r * 0.72); fl.rotation.y = a * 0.85; g.add(fl);
+      fl.add(sph(0.03, GOLD, 0, 0, 0, 1, 1, 0.4, 8));
+      for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2; fl.add(sph(0.032, GOLD, Math.cos(t) * 0.05, Math.sin(t) * 0.05, -0.005, 1, 1, 0.35, 6)); }
+    }
+  }
+  for (const y of [0.35, 0.62]) { const rr = mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 16), GOLD, 0, FY + y, 0.6 * (1 - y * 0.08) * 0.72 + 0.02); g.add(rr); }
+
+  // --- head: a sweet smiling face (closed crescent eyes, rosy cheeks)
+  const hy = FY + 3.15;
+  g.add(sph(0.41, skin, 0, hy, 0, 1, 1.06, 0.96, 26));
+  for (const sx of [-1, 1]) {
+    const eye = mesh(new THREE.TorusGeometry(0.068, 0.015, 6, 16, Math.PI), ink, sx * 0.145, hy - 0.01, 0.37); eye.rotation.y = sx * 0.32; g.add(eye);
+    const brow = mesh(new THREE.TorusGeometry(0.09, 0.008, 4, 14, Math.PI), ink, sx * 0.15, hy + 0.13, 0.36); brow.rotation.y = sx * 0.32; brow.scale.y = 0.45; g.add(brow);
+    const b = mesh(new THREE.CircleGeometry(0.075, 16), BLUSH, sx * 0.22, hy - 0.11, 0.33); b.rotation.y = sx * 0.55; b.castShadow = false; g.add(b);
+    g.add(sph(0.085, skin, sx * 0.41, hy - 0.1, 0, 0.5, 1.9, 0.7, 10)); // long ear lobes
+    // earring: gold ring, red bead, teal tassel
+    const ring = mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 14), GOLD, sx * 0.43, hy - 0.3, 0.02); ring.rotation.y = Math.PI / 2; g.add(ring);
+    g.add(sph(0.035, red, sx * 0.43, hy - 0.37, 0.02, 1, 1, 1, 8));
+    const tas = mesh(new THREE.ConeGeometry(0.035, 0.16, 8), teal, sx * 0.43, hy - 0.47, 0.02); tas.rotation.x = Math.PI; g.add(tas);
+  }
+  g.add(sph(0.032, basic(0xd8443c), 0, hy + 0.2, 0.395, 1, 1, 0.5, 8)); // urna
+  g.add(sph(0.04, skin, 0, hy - 0.07, 0.4, 0.9, 1, 0.7, 8)); // nose
+  const smile = mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), basic(0xb4443c), 0, hy - 0.19, 0.38); smile.rotation.z = Math.PI; smile.scale.y = 0.7; g.add(smile);
+  // black hair: a cap leaving the forehead clear, and long locks over the shoulders
+  const hcap = mesh(new THREE.SphereGeometry(0.435, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.45), hair, 0, hy + 0.02, -0.03); hcap.rotation.x = -0.4; g.add(hcap);
+  g.add(sph(0.36, hair, 0, hy - 0.12, -0.2, 1.1, 1.15, 0.7, 16));
+  for (const sx of [-1, 1]) {
+    g.add(tubeMesh([[sx * 0.36, hy + 0.05, 0.02], [sx * 0.44, hy - 0.4, 0.06], [sx * 0.45, FY + 2.42, 0.16], [sx * 0.39, FY + 2.05, 0.28]], 0.055, hair, false, 20));
+    g.add(tubeMesh([[sx * 0.3, hy - 0.1, -0.25], [sx * 0.32, FY + 2.3, -0.36], [sx * 0.26, FY + 1.5, -0.4]], 0.09, hair, false, 16));
+  }
+  // jewelled crown: a gold band, leaf points, a red flower medallion and tasselled side discs
+  const band = mesh(new THREE.TorusGeometry(0.405, 0.036, 6, 36), GOLD, 0, hy + 0.24, -0.02); band.rotation.x = Math.PI / 2 + 0.2; g.add(band);
+  const leaf = new THREE.ConeGeometry(0.075, 0.24, 4); leaf.scale(1, 1, 0.35);
+  for (let i = 0; i < 7; i++) {
+    const a = (i - 3) * 0.36, big = i === 3;
+    const m = mesh(leaf, GOLD, Math.sin(a) * 0.4, hy + 0.36 + (big ? 0.07 : 0) - Math.abs(a) * 0.08, Math.cos(a) * 0.38 - 0.03);
+    m.rotation.y = a; m.rotation.x = -0.25; if (big) m.scale.setScalar(1.55); g.add(m);
+  }
+  const med = mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.03, 16), red, 0, hy + 0.45, 0.4); med.rotation.x = Math.PI / 2 - 0.25; g.add(med);
+  g.add(sph(0.035, GOLD, 0, hy + 0.455, 0.425, 1, 1, 0.6, 8));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(sph(0.03, orange, Math.cos(a) * 0.105, hy + 0.45 + Math.sin(a) * 0.105, 0.41, 1, 1, 0.6, 6)); }
+  for (const sx of [-1, 1]) {
+    const disc = mesh(new THREE.TorusGeometry(0.075, 0.018, 6, 16), GOLD, sx * 0.36, hy + 0.36, 0.14); disc.rotation.y = sx * 0.9; g.add(disc);
+    g.add(sph(0.032, red, sx * 0.36, hy + 0.36, 0.14, 1, 1, 1, 8));
+    g.add(cap(0.012, 0.22, GOLD, sx * 0.44, hy + 0.14, 0.1));
+    const t2 = mesh(new THREE.ConeGeometry(0.04, 0.18, 8), teal, sx * 0.44, hy - 0.06, 0.1); t2.rotation.x = Math.PI; g.add(t2);
+  }
+  // eleven faces stacked above: three tiers of three, a fierce face, and Amitabha on top
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.3, 1.25, 12), gilt, 0, hy + 1.12, -0.12));
+  const tiers: [number, number, number][] = [[3, 0.66, 0.19], [3, 0.98, 0.165], [3, 1.26, 0.142], [1, 1.5, 0.13], [1, 1.72, 0.115]];
   for (const [n, dy, r] of tiers) {
     for (let i = 0; i < n; i++) {
-      const x = n === 1 ? 0 : (i - 1) * r * 2.1;
-      g.add(sph(r, skinGold, x, hy + dy, -0.02 - Math.abs(x) * 0.4, 1, 1.05, 0.95, 14));
-      g.add(cyl(r * 0.95, r * 1.05, r * 0.45, GOLD, x, hy + dy + r * 0.85, -0.02 - Math.abs(x) * 0.4, 10));
+      const a = n === 1 ? 0 : (i - 1) * 0.95, R = r * 1.2;
+      const x = Math.sin(a) * R, z = Math.cos(a) * R - R - 0.02, y = hy + dy;
+      const head = new THREE.Group(); head.position.set(x, y, z); head.rotation.y = a; g.add(head);
+      head.add(sph(r, skin, 0, 0, 0, 1, 1.06, 0.95, 14));
+      for (const ex of [-1, 1]) head.add(mesh(new THREE.TorusGeometry(r * 0.2, r * 0.05, 4, 10, Math.PI), ink, ex * r * 0.36, -r * 0.02, r * 0.9));
+      head.add(sph(r * 0.08, basic(0xd8443c), 0, r * 0.45, r * 0.92, 1, 1, 0.5, 6));
+      head.add(cyl(r * 0.98, r * 1.04, r * 0.36, GOLD, 0, r * 0.82, -r * 0.05, 12));
+      for (const px of [-0.55, 0, 0.55]) { const pt = mesh(leaf, GOLD, px * r, r * 1.08, r * 0.72); pt.scale.setScalar(r * 2.6); pt.rotation.x = -0.2; head.add(pt); }
     }
   }
-  const topHalo = mesh(new THREE.RingGeometry(0.13, 0.19, 24), GLOW_GOLD, 0, hy + 1.76, -0.14); g.add(topHalo);
-  // forty great arms fanned behind, each hand holding an attribute
-  const halo = new THREE.Group(); halo.position.set(0, 3.95, -0.32); g.add(halo);
-  const armGeo = new THREE.CapsuleGeometry(0.065, 0.95, 3, 8); armGeo.rotateZ(Math.PI / 2); armGeo.translate(0.62, 0, 0);
-  const handGeo = new THREE.SphereGeometry(0.11, 10, 8); handGeo.scale(1, 0.62, 0.42);
-  const attrGeo = new THREE.OctahedronGeometry(0.1, 0);
-  const NA = 40;
-  const arms = new THREE.InstancedMesh(armGeo, robe, NA), hands = new THREE.InstancedMesh(handGeo, skinGold, NA), attrs = new THREE.InstancedMesh(attrGeo, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3, emissive: 0x332200, emissiveIntensity: 0.4 }), NA);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
+  g.add(sph(0.075, hair, 0, hy + 1.9, -0.02, 1, 1.15, 1, 10)); // Amitabha's topknot
+  g.add(sph(0.045, GLOW_GOLD, 0, hy + 2.0, -0.02, 1, 1.2, 1, 8));
+
+  // --- the main pair of hands joined at the heart, holding a clear crystal jewel
+  for (const sx of [-1, 1]) {
+    const up = tubeMesh([[sx * 0.5, FY + 2.42, -0.02], [sx * 0.58, FY + 2.12, 0.08], [sx * 0.46, FY + 1.92, 0.3], [sx * 0.12, FY + 2.02, 0.5]], 0.1, red, false, 20); g.add(up);
+    const sleeve = mesh(new THREE.ConeGeometry(0.2, 0.62, 16, 1, true), redD, sx * 0.47, FY + 1.62, 0.26); g.add(sleeve);
+    const cuff = mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 20), GOLD, sx * 0.47, FY + 1.31, 0.26); cuff.rotation.x = Math.PI / 2; g.add(cuff);
+    g.add(cyl(0.075, 0.075, 0.05, GOLD, sx * 0.1, FY + 2.05, 0.52, 10));
+    const palm = sph(0.1, skin, sx * 0.04, FY + 2.19, 0.56, 0.42, 1.18, 0.85, 12); palm.rotation.z = sx * 0.1; g.add(palm);
+  }
+  const crystal = anim(mesh(new THREE.IcosahedronGeometry(0.105, 1), new THREE.MeshStandardMaterial({ color: 0xeef8ff, emissive: 0x9ad6ff, emissiveIntensity: 1.2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.88 }), 0, FY + 1.95, 0.67));
+  crystal.castShadow = false; g.add(crystal);
+  // the second pair rests at the waist, holding an alms bowl
+  for (const sx of [-1, 1]) {
+    g.add(tubeMesh([[sx * 0.46, FY + 1.58, 0.18], [sx * 0.36, FY + 1.42, 0.42], [sx * 0.14, FY + 1.36, 0.58]], 0.075, red, false, 12));
+    g.add(sph(0.09, skin, sx * 0.1, FY + 1.33, 0.62, 1.1, 0.4, 1.2, 10));
+  }
+  const bowl = mesh(new THREE.SphereGeometry(0.16, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), GOLD, 0, FY + 1.5, 0.64); bowl.scale.y = 0.7; g.add(bowl);
+  // long teal scarves floating down to the lotus, and a loop across the knees
+  for (const sx of [-1, 1]) {
+    g.add(tubeMesh([[sx * 0.3, FY + 2.56, -0.12], [sx * 0.62, FY + 2.3, 0.0], [sx * 0.72, FY + 1.6, 0.22], [sx * 0.8, FY + 0.95, 0.36], [sx * 1.0, FY + 0.45, 0.28], [sx * 1.12, FY + 0.08, 0.12]], 0.038, teal, false, 36));
+  }
+  g.add(tubeMesh([[-0.64, FY + 1.55, 0.26], [-0.45, FY + 0.95, 0.44], [0, FY + 0.62, 0.52], [0.45, FY + 0.95, 0.44], [0.64, FY + 1.55, 0.26]], 0.033, teal, false, 30));
+
+  // --- round golden nimbus behind the heads
+  const nimbus = mesh(new THREE.CircleGeometry(0.82, 40), gilt, 0, hy + 0.55, -0.48); nimbus.castShadow = false; g.add(nimbus);
+  const nimRim = mesh(new THREE.TorusGeometry(0.84, 0.035, 6, 48), GLOW_GOLD, 0, hy + 0.55, -0.46); g.add(nimRim);
+
+  // --- two wing-like fans of arms (four layers each), open golden hands with an eye in every palm
+  const handGeo = openHandGeo(1.1);
+  const armGeo = new THREE.CapsuleGeometry(0.042, 1, 3, 7); armGeo.rotateZ(Math.PI / 2); armGeo.translate(0.5, 0, 0);
+  const braceGeo = new THREE.TorusGeometry(0.052, 0.014, 5, 12); braceGeo.rotateY(Math.PI / 2);
+  const attrGeo = new THREE.OctahedronGeometry(0.07, 0);
+  const layers: [number, number, number][] = [[13, 1.4, -0.47], [12, 1.2, -0.38], [11, 1.0, -0.29], [10, 0.82, -0.2]];
+  const NF = layers.reduce((n, l) => n + l[0], 0) * 2;
+  const fArms = new THREE.InstancedMesh(armGeo, gilt, NF), fBr = new THREE.InstancedMesh(braceGeo, GOLD, NF), fHands = new THREE.InstancedMesh(handGeo, gilt, NF);
+  const fW = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 8, 6).scale(1.4, 0.8, 0.4), basic(0xffffff), NF);
+  const fP = new THREE.InstancedMesh(new THREE.SphereGeometry(0.016, 6, 5), basic(0x241a12), NF);
+  const fAttr = new THREE.InstancedMesh(attrGeo, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.35, emissive: 0x332200, emissiveIntensity: 0.45 }), NF);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), one = new THREE.Vector3(1, 1, 1), sc = new THREE.Vector3(), pos = new THREE.Vector3(), col = new THREE.Color();
   const attrCols = [0xffd34a, 0xf49ac1, 0x6fc29a, 0x6aa8e8, 0xffffff, 0xe8564a];
-  for (let i = 0; i < NA; i++) {
-    const side = i % 2 ? 1 : -1, k = Math.floor(i / 2);
-    const ang = side > 0 ? -1.15 + (k / 19) * 2.75 : Math.PI + 1.15 - (k / 19) * 2.75;
-    q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang);
-    m4.compose(new THREE.Vector3(side * 0.32, 0.15, 0), q, one); arms.setMatrixAt(i, m4);
-    const hx = side * 0.32 + Math.cos(ang) * 1.17, hy2 = 0.15 + Math.sin(ang) * 1.17;
-    m4.compose(new THREE.Vector3(hx, hy2, 0.05), q, one); hands.setMatrixAt(i, m4);
-    m4.compose(new THREE.Vector3(hx + Math.cos(ang) * 0.16, hy2 + Math.sin(ang) * 0.16, 0.08), q, one); attrs.setMatrixAt(i, m4);
-    attrs.setColorAt(i, col.setHex(attrCols[i % attrCols.length]));
+  let k = 0;
+  for (const sx of [-1, 1]) {
+    layers.forEach(([n, len, z], li) => {
+      for (let i = 0; i < n; i++) {
+        const t = (i + (li % 2) * 0.5) / (n - 0.5);
+        const ang0 = -0.8 + t * 2.3; // from down-and-out to up-and-out, like a pair of wings
+        const ang = sx > 0 ? ang0 : Math.PI - ang0;
+        const L = len * (0.9 + 0.1 * Math.sin(t * Math.PI));
+        const ox = sx * 0.4, oy = FY + 2.3 + li * 0.04;
+        q.setFromAxisAngle(Z, ang);
+        m4.compose(pos.set(ox, oy, z), q, sc.set(L, 1, 1)); fArms.setMatrixAt(k, m4);
+        const cx = Math.cos(ang), cy = Math.sin(ang);
+        m4.compose(pos.set(ox + cx * L * 0.88, oy + cy * L * 0.88, z), q, one); fBr.setMatrixAt(k, m4);
+        q.setFromAxisAngle(Z, ang - Math.PI / 2);
+        m4.compose(pos.set(ox + cx * (L + 0.03), oy + cy * (L + 0.03), z + 0.02), q, one); fHands.setMatrixAt(k, m4);
+        m4.compose(pos.set(ox + cx * (L + 0.035), oy + cy * (L + 0.035), z + 0.055), q, one); fW.setMatrixAt(k, m4);
+        m4.compose(pos.set(ox + cx * (L + 0.035), oy + cy * (L + 0.035), z + 0.068), q, one); fP.setMatrixAt(k, m4);
+        m4.compose(pos.set(ox + cx * (L + 0.17), oy + cy * (L + 0.17), z + 0.09), q, (k % 3 === 0) ? one : sc.set(0, 0, 0)); fAttr.setMatrixAt(k, m4);
+        fAttr.setColorAt(k, col.setHex(attrCols[k % attrCols.length]));
+        k++;
+      }
+    });
   }
-  halo.add(arms, hands, attrs);
-  // the thousand hands: rings of small open hands, each with an eye in its palm
-  const aura = mesh(new THREE.CircleGeometry(2.85, 48), new THREE.MeshStandardMaterial({ color: 0xd9a441, emissive: 0x8a5a10, emissiveIntensity: 0.55, metalness: 0.5, roughness: 0.45, side: THREE.DoubleSide }), 0, 0.15, -0.12);
-  aura.castShadow = false; halo.add(aura);
-  const rim = mesh(new THREE.TorusGeometry(2.88, 0.07, 8, 64), GLOW_GOLD, 0, 0.15, -0.1); halo.add(rim);
-  const rings: THREE.Group[] = [];
-  const palmGeo = new THREE.SphereGeometry(0.09, 8, 6); palmGeo.scale(0.75, 1.25, 0.3);
-  const eyeW = new THREE.SphereGeometry(0.034, 8, 6); eyeW.scale(1.3, 0.8, 0.4);
-  const eyeP = new THREE.SphereGeometry(0.018, 6, 5);
-  for (const [R, n] of [[1.75, 44], [2.18, 56], [2.6, 68]] as const) {
-    const ring = anim(new THREE.Group()); ring.position.set(0, 0.15, -0.02);
-    const palms = new THREE.InstancedMesh(palmGeo, skinGold, n), whites = new THREE.InstancedMesh(eyeW, basic(0xffffff), n), pupils = new THREE.InstancedMesh(eyeP, basic(0x241a12), n);
+  fW.castShadow = fP.castShadow = false;
+  g.add(fArms, fBr, fHands, fAttr, fW, fP);
+
+  // --- the tall silver aureole: an oval of a thousand tiny silver hands
+  // sized to stand under the hall ceiling (6.35 m) at scale 0.9
+  const AC = FY + 2.6, AZ = -0.62, AX = 2.0, AY = 2.62;
+  const aura = mesh(new THREE.CircleGeometry(1, 72), silver, 0, AC, AZ - 0.04); aura.scale.set(AX, AY, 1); aura.castShadow = false; g.add(aura);
+  const inner2 = mesh(new THREE.CircleGeometry(1, 60), new THREE.MeshStandardMaterial({ color: 0xf0d58c, metalness: 0.5, roughness: 0.4, emissive: 0x7a5a1a, emissiveIntensity: 0.5 }), 0, AC, AZ - 0.02);
+  inner2.scale.set(AX * 0.44, AY * 0.44, 1); inner2.castShadow = false; g.add(inner2);
+  const rim = anim(tubeMesh(ellipsePts(AX + 0.04, AY + 0.04, AC, AZ), 0.065, GLOW_GOLD, true, 96)); g.add(rim);
+  g.add(tubeMesh(ellipsePts(AX * 0.45, AY * 0.45, AC, AZ + 0.01), 0.03, GOLD, true, 72));
+  const tiny = openHandGeo(0.74);
+  const rings = [0.47, 0.535, 0.6, 0.665, 0.73, 0.795, 0.86, 0.925, 0.985];
+  const perim = 2 * Math.PI * Math.sqrt((AX * AX + AY * AY) / 2), GAP = 0.13;
+  const NT = rings.reduce((n, r) => n + Math.round((perim * r) / GAP), 0);
+  const tHands = new THREE.InstancedMesh(tiny, silver, NT);
+  let j = 0;
+  rings.forEach((r, ri) => {
+    const n = Math.round((perim * r) / GAP);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
-      const x = Math.cos(a) * R, y = Math.sin(a) * R;
-      m4.compose(new THREE.Vector3(x, y, 0), q, one); palms.setMatrixAt(i, m4);
-      m4.compose(new THREE.Vector3(x, y, 0.03), q, one); whites.setMatrixAt(i, m4);
-      m4.compose(new THREE.Vector3(x, y, 0.045), q, one); pupils.setMatrixAt(i, m4);
+      const t = ((i + (ri % 2) * 0.5) / n) * Math.PI * 2;
+      const x = Math.cos(t) * AX * r, y = AC + Math.sin(t) * AY * r;
+      const nrm = Math.atan2(Math.sin(t) / AY, Math.cos(t) / AX);
+      q.setFromAxisAngle(Z, nrm - Math.PI / 2 + Math.sin(i * 2.3) * 0.08);
+      m4.compose(pos.set(x, y, AZ + ri * 0.006), q, one); tHands.setMatrixAt(j, m4);
+      j++;
     }
-    ring.add(palms, whites, pupils); halo.add(ring); rings.push(ring);
-  }
-  anim(rim);
+  });
+  tHands.castShadow = false; g.add(tHands);
+
   g.scale.setScalar(s);
   compact(g);
   return {
     group: g, colliders: [{ x: 0, z: 0, r: 2.1 * s }],
     update: (t) => {
-      rings.forEach((r, i) => { r.rotation.z = t * 0.03 * (i % 2 ? -1 : 1); });
       (rim.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.8 + Math.sin(t * 0.8) * 0.25;
+      (crystal.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.0 + Math.sin(t * 1.6) * 0.35;
     },
   };
 }

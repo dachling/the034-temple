@@ -39,7 +39,7 @@ const structures: StructureDef[] = [
   { type: 'stoneLantern', pos: [-6, 18] }, { type: 'stoneLantern', pos: [6, 18] },
   // Great Compassion Hall: Thousand-Armed, Thousand-Eyed Guanyin with the Golden Boy (Sudhana) and Jade Girl (Longnü)
   { type: 'hall', pos: [0, 0], params: { w: 22, d: 16, h: 5.8, double: true, plaque: '大悲殿' } },
-  { type: 'thousandArmGuanyin', pos: [0, -4.8], params: { y: 0.6, scale: 0.85, id: 'thousandArm' } },
+  { type: 'thousandArmGuanyin', pos: [0, -4.8], params: { y: 0.6, scale: 0.9, id: 'thousandArm' } },
   { type: 'attendant', pos: [-4.4, -1.8], scale: 1.3, params: { y: 0.6, kind: 'sudhana', id: 'goldenBoy' } },
   { type: 'attendant', pos: [4.4, -1.8], scale: 1.3, params: { y: 0.6, kind: 'longnu', id: 'jadeGirl' } },
   { type: 'altar', pos: [0, -1.0], params: { y: 0.6, w: 5.5, id: 'mainAltar' } },

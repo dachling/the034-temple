@@ -68,7 +68,7 @@ export class SoundEngine {
       el.play().catch(() => { /* blocked: fall back to normal output */ this.setBackground(false); });
       this.bgEl = el;
       if ('mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'the034' });
+        navigator.mediaSession.metadata = new MediaMetadata({ title, artist: '灵山寺' });
         navigator.mediaSession.setActionHandler('pause', () => { this.prefs.muted = true; this.applyPrefs(); });
         navigator.mediaSession.setActionHandler('play', () => { this.prefs.muted = false; this.applyPrefs(); });
       }
