@@ -116,7 +116,13 @@ const syncEntryLinks = () => {
 syncEntryLinks(); onLangChange(syncEntryLinks);
 /** Can this browser make a WebGL context at all? (Some locked-down or old browsers cannot.) */
 function webglAvailable() {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+  try {
+    const c = document.createElement('canvas');
+    const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+    // Release the probe at once: browsers cap live WebGL contexts and evict the oldest one.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch { return false; }
 }
 /** Never leave a visitor stuck on "Preparing…": explain, offer light graphics and a no-3D page. */
 function showEntryFail() {
@@ -131,7 +137,7 @@ function enter() {
   prefs.name = (nameInput.value.trim() || randomName()).slice(0, 20);
   savePrefs();
   $('entry-fail').hidden = true;
-  if (!webglAvailable()) { showEntryFail(); return; }
+  // No probe on the normal path: the renderer itself throws when WebGL is missing, and the catch below handles it.
   $('entry-loading').hidden = false;
   sessionStorage.setItem('t034.entered', '1');
   setTimeout(() => {
