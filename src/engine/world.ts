@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDERS, M, WORLD_SPACE, buildStructure, swayUniform, type Built } from './architecture';
-import { LEGEND_BUILDERS, LEGEND_WORLD_SPACE } from './legends';
+import { LEGEND_BUILDERS, LEGEND_WORLD_SPACE, VIEWER, vcPrep } from './legends';
+import { FOLIAGE_BUILDERS } from './foliage';
 
-Object.assign(BUILDERS, LEGEND_BUILDERS);
+Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS);
+WORLD_SPACE.add('gardenTrees');
 for (const k of LEGEND_WORLD_SPACE) WORLD_SPACE.add(k);
 import { buildDistantMountains, buildTerrain, depressions, heightAt } from './terrain';
 import { Tex } from './textures';
@@ -98,7 +100,8 @@ export class World {
     const statics = new THREE.Group();
     let i = 0;
     for (const def of this.cfg.structures) {
-      const b = buildStructure(def, def.type === 'trees' ? { season: this.season, n: this.settings.quality === 'low' ? 140 : this.settings.quality === 'medium' ? 260 : 420 } : {});
+      const b = buildStructure(def, def.type === 'trees' ? { season: this.season, n: this.settings.quality === 'low' ? 140 : this.settings.quality === 'medium' ? 260 : 420 }
+        : def.type === 'gardenTrees' || def.type === 'wishTree' ? { season: this.season, quality: this.settings.quality } : {});
       this.colliders.push(...b.colliders);
       if (b.floors) this.floors.push(...b.floors);
       if (b.update) this.updaters.push(b.update);
@@ -129,10 +132,12 @@ export class World {
       if (!m.isMesh || Array.isArray(m.material)) return;
       const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
       g.applyMatrix4(m.matrixWorld);
+      // cel-shaded parts of every colour share one vertex-coloured material
+      const mat = vcPrep(m.material as THREE.Material, g) ?? (m.material as THREE.Material);
       const attrs = Object.keys(g.attributes).sort().join(',');
-      const key = (m.material as THREE.Material).uuid + '|' + attrs;
+      const key = mat.uuid + '|' + attrs;
       g.morphAttributes = {};
-      if (!buckets.has(key)) buckets.set(key, { mat: m.material as THREE.Material, geos: [] });
+      if (!buckets.has(key)) buckets.set(key, { mat, geos: [] });
       buckets.get(key)!.geos.push(g);
     });
     const out = new THREE.Group(); out.name = 'static';
@@ -303,6 +308,7 @@ export class World {
       this.interiorLight.position.set(player.x, player.y + 3.2, player.z - 1.5);
     }
     swayUniform.value = t * (0.6 + this.windLevel);
+    VIEWER.set(camPos.x, camPos.y, camPos.z);
     for (const u of this.updaters) u(t, dt, this.night);
     // small detailed figures far from the viewer are skipped (they would be specks anyway)
     for (const { g, r } of this.lodGroups) g.visible = Math.hypot(g.position.x - camPos.x, g.position.z - camPos.z) < r;

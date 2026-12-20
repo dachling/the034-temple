@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-19T17:52:58.853Z",
+  "at": "2026-12-20T02:42:54.586Z",
   "base": "http://localhost:8787",
-  "passed": 109,
-  "total": 109,
+  "passed": 112,
+  "total": 112,
   "results": [
     {
       "name": "Boot: enters temple and spawns at gate",
@@ -17,22 +17,22 @@
     {
       "name": "Render: scene is not black at spawn (day)",
       "ok": true,
-      "detail": "avg=190"
+      "detail": "avg=191"
     },
     {
       "name": "Render: draw calls under 1000",
       "ok": true,
-      "detail": "{\"calls\":983,\"tris\":562826}"
+      "detail": "{\"calls\":806,\"tris\":780920}"
     },
     {
       "name": "Environment: lanterns reachable & visible",
       "ok": true,
-      "detail": "zone=lanterns brightness=110"
+      "detail": "zone=lanterns brightness=119"
     },
     {
       "name": "Environment: incense reachable & visible",
       "ok": true,
-      "detail": "zone=incense brightness=164"
+      "detail": "zone=incense brightness=171"
     },
     {
       "name": "Environment: bell reachable & visible",
@@ -62,7 +62,7 @@
     {
       "name": "Environment: library reachable & visible",
       "ok": true,
-      "detail": "zone=library brightness=70 (indoor)"
+      "detail": "zone=library brightness=74 (indoor)"
     },
     {
       "name": "Environment: memorial reachable & visible",
@@ -72,7 +72,7 @@
     {
       "name": "Environment: reflection reachable & visible",
       "ok": true,
-      "detail": "zone=reflection brightness=210"
+      "detail": "zone=reflection brightness=211"
     },
     {
       "name": "Environment: quarters reachable & visible",
@@ -82,17 +82,17 @@
     {
       "name": "Environment: pond reachable & visible",
       "ok": true,
-      "detail": "zone=pond brightness=159"
+      "detail": "zone=pond brightness=141"
     },
     {
       "name": "Environment: tea reachable & visible",
       "ok": true,
-      "detail": "zone=tea brightness=211"
+      "detail": "zone=tea brightness=174"
     },
     {
       "name": "Environment: bamboo reachable & visible",
       "ok": true,
-      "detail": "zone=bamboo brightness=132"
+      "detail": "zone=bamboo brightness=129"
     },
     {
       "name": "Environment: waterfall reachable & visible",
@@ -107,7 +107,7 @@
     {
       "name": "Controls: S key walks the avatar backwards",
       "ok": true,
-      "detail": "moved 1.75 m"
+      "detail": "moved 1.89 m"
     },
     {
       "name": "Collision: cannot stand inside incense burner",
@@ -122,12 +122,12 @@
     {
       "name": "Controls: walking routes around the main hall",
       "ok": true,
-      "detail": "[0.3,-11.9]"
+      "detail": "[0.2,-11.9]"
     },
     {
       "name": "Controls: slides out of a wall corner instead of stopping",
       "ok": true,
-      "detail": "[0.2,-11.9]"
+      "detail": "[0.3,-11.9]"
     },
     {
       "name": "Camera: V toggles first person",
@@ -282,7 +282,7 @@
     {
       "name": "Network: reconnects and resumes the same session",
       "ok": true,
-      "detail": "2862f -> 2862f"
+      "detail": "23c61 -> 23c61"
     },
     {
       "name": "Moderation: report endpoint accepts reports",
@@ -342,7 +342,7 @@
     {
       "name": "Night: the grounds stay bright enough to see at night",
       "ok": true,
-      "detail": "{\"b\":161,\"night\":1}"
+      "detail": "{\"b\":157,\"night\":1}"
     },
     {
       "name": "Fortune: Guanyin Hall offers fortune sticks",
@@ -357,7 +357,7 @@
     {
       "name": "Fortune: a numbered stick falls with a verse and its meaning",
       "ok": true,
-      "detail": "{\"n\":6,\"poem\":\"莲出淤泥自清香，不随风浪任飘扬。守得本心如静水，福田自在善中长。\",\"meaning\":\"The lotus rises clean from the mud. Keep your heart as still as clear water. Good things grow from good deeds.\",\"note\":true}"
+      "detail": "{\"n\":10,\"poem\":\"灯下读书夜未阑，一行一字细心看。今朝播下聪明种，他日枝头果满盘。\",\"meaning\":\"Reading by lamplight, line by line. Patient learning is a seed planted today that will one day bear fruit.\",\"note\":true}"
     },
     {
       "name": "Fortune: verse is framed as reflection, not prediction",
@@ -402,7 +402,7 @@
     {
       "name": "Koi: feeding together is celebrated",
       "ok": true,
-      "detail": "You scatter a little food on the water. The koi come to greet you. | Tester B is feeding the koi. | 🐟 2 visitors are feeding the koi together! | 🔴 New seal: Feed the koi  (22/37)"
+      "detail": "You scatter a little food on the water. The koi come to greet you. | 🔴 New seal: Feed the koi  (22/37) | Tester B is feeding the koi. | 🐟 2 visitors are feeding the koi together!"
     },
     {
       "name": "Security: server relays nearby koi food but rejects far or malformed",
@@ -442,7 +442,22 @@
     {
       "name": "Legends: the white dragon is moving",
       "ok": true,
-      "detail": "{\"d1\":[-60.23897412111619,20.92798410265512,-15.508366115249133],\"d2\":[-58.59986672519494,21.917716711425303,-25.393339551359066]}"
+      "detail": "{\"d1\":[31.88099648464084,23.809857697662874,-61.60694029876661],\"d2\":[39.57475242718709,23.772275073824318,-54.315028515615076]}"
+    },
+    {
+      "name": "Trees: crowns are built from leaf cards for 8+ species",
+      "ok": true,
+      "detail": "{\"n\":13,\"cards\":4362}"
+    },
+    {
+      "name": "Animals: every pair blinks, foxes and red pandas included",
+      "ok": true,
+      "detail": "{\"peafowl\":true,\"elephant\":true,\"deer\":true,\"mouse\":true,\"rabbit\":true,\"crane\":true,\"duck\":true,\"fox\":true,\"redPanda\":true}"
+    },
+    {
+      "name": "Dragon: a flowing mane of hair strands",
+      "ok": true,
+      "detail": "hair=236"
     },
     {
       "name": "Legends: corner miaoshan tells its story",
@@ -542,7 +557,7 @@
     {
       "name": "Mobile: joystick moves avatar",
       "ok": true,
-      "detail": "moved 3.68"
+      "detail": "moved 1.32"
     },
     {
       "name": "No JavaScript errors on mobile",

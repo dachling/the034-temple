@@ -179,6 +179,8 @@ function hall(p: P): Built {
   for (let i = 0; i <= bays; i++) {
     const x = -w / 2 + (w * i) / bays;
     for (const z of [-d / 2, d / 2 + 1.2]) {
+      // no column in front of the doorway: it would hide the name plaque
+      if (z > 0 && Math.abs(x) < 0.5) continue;
       g.add(cyl(0.3, 0.34, h, M.red, x, y0 + h / 2, z, 10));
       g.add(cyl(0.45, 0.45, 0.25, M.stonePlain, x, y0 + 0.12, z, 10));
     }

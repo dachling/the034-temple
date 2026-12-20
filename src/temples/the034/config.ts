@@ -65,7 +65,13 @@ const structures: StructureDef[] = [
   { type: 'waterfall', pos: [-64, -70], rot: PI / 4, params: { h: 16, w: 5 } },
   { type: 'bench', pos: [-54, -60], rot: PI / 4 },
   { type: 'mountainPath', pos: [0, 0], params: { points: [[45, -45], [58, -56], [72, -62], [86, -74], [100, -84]] } },
-  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10], [-60, 50, 8], [-16, 74, 9], [58, 42, 8], [-52, -50, 7]] } },
+  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10], [-60, 50, 8], [-16, 74, 9], [58, 42, 8], [-52, -50, 7], [-28, 70, 7], [16, 76, 7], [-73, 22, 5], [-66, 42, 5], [56, 2, 6], [-40, 70, 6], [40, 68, 6]] } },
+  // Specimen trees: the Bodhi tree, blossoms, maples, ginkgos and willows by the pond
+  { type: 'gardenTrees', pos: [0, 0], params: { trees: [
+    ['bodhi', -36, 18, 1], ['cherry', -11, 51, 0.95], ['cherry', 12, 40, 0.9], ['ginkgo', -19, 8, 1], ['ginkgo', 19, 8, 1],
+    ['maple', -22, -44, 1], ['maple', 22, -44, 0.95], ['jacaranda', 38, 36, 0.95], ['goldenShower', -36, -49, 0.9], ['magnolia', 38, -47, 0.9],
+    ['willow', -73, 22, 1.1], ['willow', -66, 42, 1], ['poinciana', 16, 76, 1], ['birch', -40, 70, 0.9], ['cherry', 40, 68, 1],
+  ] } },
 
   // Legend corners: stories of Guanyin, each with a painted screen and a small scene
   { type: 'path', pos: [0, 0], params: { points: [[15, -16], [31, -16]], width: 2 } },
@@ -92,6 +98,8 @@ const structures: StructureDef[] = [
   { type: 'animalPair', pos: [-38, 52], params: { kind: 'rabbit', r: 3 } },
   { type: 'animalPair', pos: [-52, -50], params: { kind: 'crane', r: 2.5, speed: 0.1 } },
   { type: 'animalPair', pos: [-62, 30], params: { kind: 'duck', r: 6, y: 0, waterY: -0.22, speed: 0.08 } },
+  { type: 'animalPair', pos: [-28, 70], params: { kind: 'fox', r: 2.2, speed: 0.08 } },
+  { type: 'animalPair', pos: [56, 2], params: { kind: 'redPanda', r: 2.5, speed: 0.1 } },
 
   // Lotus everywhere: glazed lotus pots, lotus pools and glowing lotus lamps
   { type: 'lotusPots', pos: [0, 0], params: { points: [[-2.9, 90], [2.9, 90], [-2.9, 76], [2.9, 76], [-2.9, 70], [2.9, 70], [-10, 24], [10, 24], [-10, 36], [10, 36], [-9, 12], [9, 12], [-11, -21], [11, -21]] } },

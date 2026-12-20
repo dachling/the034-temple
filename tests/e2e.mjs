@@ -358,6 +358,19 @@ try {
   const d1 = await T(A.page, () => window.__t034.world.apis.dragon.headPos()); await A.page.waitForTimeout(1500);
   const d2 = await T(A.page, () => window.__t034.world.apis.dragon.headPos());
   check('Legends: the white dragon is moving', Math.hypot(d1[0] - d2[0], d1[2] - d2[2]) > 0.5 && d2[1] > 6, JSON.stringify({ d1, d2 }));
+
+  // ------------------------------------------------------------------ v1.4 living garden
+  const garden = await T(A.page, () => {
+    const species = new Set(); let cards = 0; const animals = {};
+    window.__t034.world.scene.traverse((o) => {
+      if (o.userData.leafSpecies) { o.userData.leafSpecies.forEach((s) => species.add(s)); cards += o.count; }
+      if (o.userData.animal) animals[o.userData.animal] = o.userData.blink;
+    });
+    return { species: [...species], cards, animals, hair: window.__t034.world.apis.dragon.hair() };
+  });
+  check('Trees: crowns are built from leaf cards for 8+ species', garden.species.length >= 8 && garden.cards > 3000, JSON.stringify({ n: garden.species.length, cards: garden.cards }));
+  check('Animals: every pair blinks, foxes and red pandas included', Object.keys(garden.animals).length >= 9 && Object.values(garden.animals).every(Boolean) && 'fox' in garden.animals && 'redPanda' in garden.animals, JSON.stringify(garden.animals));
+  check('Dragon: a flowing mane of hair strands', garden.hair > 120, `hair=${garden.hair}`);
   for (const z of ['miaoshan', 'longnu', 'sudhana', 'fishbasket', 'putuo', 'willow']) {
     await teleport(A.page, z); await A.page.waitForTimeout(500);
     const ok = await A.page.isVisible('#actions button[data-a="legend"]');

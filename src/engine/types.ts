@@ -13,7 +13,7 @@ export type StructureType =
   | 'guanyin' | 'altar' | 'zenGarden' | 'wall' | 'path' | 'bench' | 'stoneLantern'
   | 'trees' | 'mountainPath'
   | 'thousandArmGuanyin' | 'attendant' | 'whiteDragon' | 'animalPair' | 'legendShrine'
-  | 'lotusPots' | 'lotusLamps' | 'lotusPool';
+  | 'lotusPots' | 'lotusLamps' | 'lotusPool' | 'gardenTrees';
 
 export interface StructureDef {
   type: StructureType;
