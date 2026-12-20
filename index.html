@@ -38,7 +38,13 @@
       <button id="entry-go" class="primary" data-i18n="entry.enter">Enter the temple</button>
       <p class="tiny muted" data-i18n="entry.note">No sign-up needed. Please keep the temple peaceful.</p>
       <p id="entry-loading" class="tiny muted" hidden data-i18n="entry.loading">Preparing the temple grounds…</p>
-      <p class="tiny muted entry-links"><a href="/guide/">About the online temple</a> · <a href="/zh/" lang="zh-Hans">中文介绍</a> · <a href="/privacy.html">Privacy</a></p>
+      <div id="entry-fail" class="entry-fail" role="alert" hidden>
+        <p id="entry-fail-msg"></p>
+        <button id="entry-retry" class="primary" data-i18n="entry.retryLow">Try again with light graphics</button>
+        <p class="tiny"><a href="/guide/" id="entry-tour" data-i18n="entry.tour">Read about the temple without 3D</a></p>
+        <p class="tiny muted" data-i18n="entry.failTip">Tip: turn on hardware acceleration (graphics acceleration) in your browser settings, or try another up-to-date browser.</p>
+      </div>
+      <p class="tiny muted entry-links"><a id="entry-about" href="/guide/" data-i18n="entry.about">About the online temple</a><span id="entry-zh"> · <a href="/zh/" lang="zh-Hans">中文介绍</a></span> · <a href="/privacy.html" data-i18n="entry.privacy">Privacy</a></p>
     </div>
   </section>
 

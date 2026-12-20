@@ -7,7 +7,7 @@ export const LANG_NAMES: Record<Lang, string> = { en: 'English', 'zh-Hans': '简
 
 const en: Record<string, string> = {
   'entry.name': 'Your name in the temple', 'entry.reroll': 'Suggest another name', 'entry.robe': 'Choose your robe', 'entry.enter': 'Enter the temple',
-  'entry.note': 'No sign-up needed. Please keep the temple peaceful.', 'entry.loading': 'Preparing the temple grounds…', 'entry.monk': 'Monastic robe', 'entry.visitor': 'Visitor clothing',
+  'entry.note': 'No sign-up needed. Please keep the temple peaceful.', 'entry.loading': 'Preparing the temple grounds…', 'entry.about': 'About the online temple', 'entry.privacy': 'Privacy', 'entry.fail': 'Sorry, this browser could not start the 3D temple. It may have graphics turned off, or it may not support 3D.', 'entry.lost': 'The 3D view stopped. Tap to reload the temple.', 'entry.retryLow': 'Try again with light graphics', 'entry.tour': 'Read about the temple without 3D', 'entry.failTip': 'Tip: turn on hardware acceleration (graphics acceleration) in your browser settings, or try another up-to-date browser.', 'entry.monk': 'Monastic robe', 'entry.visitor': 'Visitor clothing',
   'settings.language': 'Language',
   'hud.map': 'Map', 'hud.chant': 'Listen to chanting', 'hud.stopChant': 'Stop chanting', 'hud.sound': 'Sound on/off', 'hud.board': 'Offerings board', 'hud.settings': 'Settings', 'hud.help': 'Help',
   'hud.hint': 'Click to walk · Drag to look · Scroll to zoom · V for first person', 'hud.room': 'Room {room}', 'hud.solo': 'Quiet solo visit', 'hud.online': '{n} online',
@@ -65,7 +65,7 @@ const en: Record<string, string> = {
 };
 
 const zhHans: Record<string, string> = {
-  'entry.name': '你在寺中的名字', 'entry.reroll': '换一个名字', 'entry.robe': '选择服装', 'entry.enter': '进入寺院', 'entry.note': '无需注册。请保持寺院清净。', 'entry.loading': '正在准备寺院……',
+  'entry.name': '你在寺中的名字', 'entry.reroll': '换一个名字', 'entry.robe': '选择服装', 'entry.enter': '进入寺院', 'entry.note': '无需注册。请保持寺院清净。', 'entry.loading': '正在准备寺院……', 'entry.about': '线上寺院介绍', 'entry.privacy': '隐私声明', 'entry.fail': '抱歉，这个浏览器无法启动3D寺院。可能是图形加速被关闭，或浏览器不支持3D。', 'entry.lost': '3D画面中断了，点一下重新载入寺院。', 'entry.retryLow': '用简易画质再试一次', 'entry.tour': '不用3D，先看看寺院介绍', 'entry.failTip': '提示：在浏览器设置中开启"硬件加速"（图形加速），或换一个较新的浏览器。',
   'entry.monk': '僧袍', 'entry.visitor': '香客便服', 'settings.language': '语言',
   'hud.map': '地图', 'hud.chant': '聆听诵经', 'hud.stopChant': '停止诵经', 'hud.sound': '声音开关', 'hud.board': '供奉留言板', 'hud.settings': '设置', 'hud.help': '帮助',
   'hud.hint': '点击行走 · 拖动环顾 · 滚轮缩放 · 按 V 切换第一人称', 'hud.room': '{room} 号房间', 'hud.solo': '独自静游', 'hud.online': '{n} 人在线',
@@ -112,7 +112,7 @@ const zhHans: Record<string, string> = {
 };
 
 const zhHant: Record<string, string> = {
-  'entry.name': '你在寺中的名字', 'entry.reroll': '換一個名字', 'entry.robe': '選擇服裝', 'entry.enter': '進入寺院', 'entry.note': '無需註冊。請保持寺院清淨。', 'entry.loading': '正在準備寺院……',
+  'entry.name': '你在寺中的名字', 'entry.reroll': '換一個名字', 'entry.robe': '選擇服裝', 'entry.enter': '進入寺院', 'entry.note': '無需註冊。請保持寺院清淨。', 'entry.loading': '正在準備寺院……', 'entry.about': '線上寺院介紹', 'entry.privacy': '隱私聲明', 'entry.fail': '抱歉，這個瀏覽器無法啟動3D寺院。可能是圖形加速被關閉，或瀏覽器不支援3D。', 'entry.lost': '3D畫面中斷了，點一下重新載入寺院。', 'entry.retryLow': '用簡易畫質再試一次', 'entry.tour': '不用3D，先看看寺院介紹', 'entry.failTip': '提示：在瀏覽器設定中開啟「硬體加速」（圖形加速），或換一個較新的瀏覽器。',
   'entry.monk': '僧袍', 'entry.visitor': '香客便服', 'settings.language': '語言',
   'hud.map': '地圖', 'hud.chant': '聆聽誦經', 'hud.stopChant': '停止誦經', 'hud.sound': '聲音開關', 'hud.board': '供奉留言板', 'hud.settings': '設定', 'hud.help': '說明',
   'hud.hint': '點擊行走 · 拖曳環顧 · 滾輪縮放 · 按 V 切換第一人稱', 'hud.room': '{room} 號房間', 'hud.solo': '獨自靜遊', 'hud.online': '{n} 人在線',
@@ -160,7 +160,7 @@ const zhHant: Record<string, string> = {
 
 const ms: Record<string, string> = {
   'entry.name': 'Nama anda di kuil', 'entry.reroll': 'Cadangkan nama lain', 'entry.robe': 'Pilih jubah anda', 'entry.enter': 'Masuk ke kuil',
-  'entry.note': 'Tidak perlu mendaftar. Sila kekalkan suasana kuil yang tenang.', 'entry.loading': 'Menyediakan kawasan kuil…', 'entry.monk': 'Jubah sami', 'entry.visitor': 'Pakaian pengunjung',
+  'entry.note': 'Tidak perlu mendaftar. Sila kekalkan suasana kuil yang tenang.', 'entry.loading': 'Menyediakan kawasan kuil…', 'entry.about': 'Tentang kuil dalam talian', 'entry.privacy': 'Privasi', 'entry.fail': 'Maaf, pelayar ini tidak dapat memulakan kuil 3D. Grafiknya mungkin dimatikan, atau pelayar tidak menyokong 3D.', 'entry.lost': 'Paparan 3D terhenti. Ketik untuk memuat semula kuil.', 'entry.retryLow': 'Cuba lagi dengan grafik ringan', 'entry.tour': 'Baca tentang kuil tanpa 3D', 'entry.failTip': 'Petua: hidupkan pecutan perkakasan (pecutan grafik) dalam tetapan pelayar anda, atau cuba pelayar lain yang terkini.', 'entry.monk': 'Jubah sami', 'entry.visitor': 'Pakaian pengunjung',
   'settings.language': 'Bahasa',
   'hud.map': 'Peta', 'hud.chant': 'Dengar bacaan', 'hud.stopChant': 'Henti bacaan', 'hud.sound': 'Bunyi hidup/mati', 'hud.board': 'Papan persembahan', 'hud.settings': 'Tetapan', 'hud.help': 'Bantuan',
   'hud.hint': 'Klik untuk berjalan · Seret untuk melihat · Skrol untuk zum · V untuk orang pertama', 'hud.room': 'Bilik {room}', 'hud.solo': 'Lawatan bersendirian', 'hud.online': '{n} dalam talian',
@@ -216,7 +216,7 @@ const ms: Record<string, string> = {
 
 const ko: Record<string, string> = {
   'entry.name': '사찰에서 쓸 이름', 'entry.reroll': '다른 이름 추천', 'entry.robe': '옷 고르기', 'entry.enter': '사찰에 들어가기', 'entry.note': '가입이 필요 없습니다. 사찰의 고요함을 지켜 주세요.',
-  'entry.loading': '사찰을 준비하고 있어요…', 'entry.monk': '승복', 'entry.visitor': '방문객 옷', 'settings.language': '언어',
+  'entry.loading': '사찰을 준비하고 있어요…', 'entry.about': '온라인 사찰 소개', 'entry.privacy': '개인정보 보호', 'entry.fail': '죄송해요. 이 브라우저에서는 3D 사찰을 시작할 수 없어요. 그래픽 가속이 꺼져 있거나 3D를 지원하지 않을 수 있어요.', 'entry.lost': '3D 화면이 멈췄어요. 눌러서 사찰을 다시 불러오세요.', 'entry.retryLow': '가벼운 그래픽으로 다시 시도', 'entry.tour': '3D 없이 사찰 소개 읽기', 'entry.failTip': '팁: 브라우저 설정에서 하드웨어 가속(그래픽 가속)을 켜거나 최신 브라우저를 사용해 보세요.', 'entry.monk': '승복', 'entry.visitor': '방문객 옷', 'settings.language': '언어',
   'hud.map': '지도', 'hud.chant': '염불 듣기', 'hud.stopChant': '염불 멈추기', 'hud.sound': '소리 켜기/끄기', 'hud.board': '공양 게시판', 'hud.settings': '설정', 'hud.help': '도움말',
   'hud.hint': '클릭해서 걷기 · 드래그해서 둘러보기 · 스크롤로 확대 · V 키로 1인칭', 'hud.room': '{room}번 방', 'hud.solo': '혼자 둘러보기', 'hud.online': '{n}명 접속 중',
   'act.tap': '탭', 'act.pause': '일시 정지', 'act.resume': '계속', 'act.stop': '멈추기', 'act.walking': '알맞은 자리로 걸어가는 중…', 'act.paused': '일시 정지됨',
@@ -264,7 +264,7 @@ const ko: Record<string, string> = {
 
 const ja: Record<string, string> = {
   'entry.name': 'お寺での名前', 'entry.reroll': '別の名前を提案', 'entry.robe': '衣を選ぶ', 'entry.enter': 'お寺に入る', 'entry.note': '登録は不要です。お寺の静けさを大切にしてください。',
-  'entry.loading': '境内を準備しています…', 'entry.monk': '僧衣', 'entry.visitor': '参拝者の服', 'settings.language': '言語',
+  'entry.loading': '境内を準備しています…', 'entry.about': 'オンライン寺院について', 'entry.privacy': 'プライバシー', 'entry.fail': '申し訳ありません。このブラウザでは3Dの寺院を開始できませんでした。グラフィック機能がオフになっているか、3Dに対応していない可能性があります。', 'entry.lost': '3D表示が止まりました。タップして寺院を再読み込みしてください。', 'entry.retryLow': '軽いグラフィックで再試行', 'entry.tour': '3Dなしで寺院の紹介を読む', 'entry.failTip': 'ヒント：ブラウザの設定でハードウェアアクセラレーション（グラフィック高速化）をオンにするか、最新の別のブラウザをお試しください。', 'entry.monk': '僧衣', 'entry.visitor': '参拝者の服', 'settings.language': '言語',
   'hud.map': '地図', 'hud.chant': '読経を聴く', 'hud.stopChant': '読経を止める', 'hud.sound': '音のオン/オフ', 'hud.board': 'お供え掲示板', 'hud.settings': '設定', 'hud.help': 'ヘルプ',
   'hud.hint': 'クリックで歩く · ドラッグで見回す · スクロールでズーム · V で一人称', 'hud.room': 'ルーム {room}', 'hud.solo': 'ひとりで参拝', 'hud.online': '{n} 人がオンライン',
   'act.tap': 'タップ', 'act.pause': '一時停止', 'act.resume': '再開', 'act.stop': '終了', 'act.walking': 'ちょうどよい場所へ歩いています…', 'act.paused': '一時停止中',

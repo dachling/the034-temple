@@ -453,6 +453,27 @@ try {
   });
   check('SEO: robots.txt, sitemap, real 404s and landing pages', Object.values(seo).every(Boolean), JSON.stringify(seo));
 
+  // ------------------------------------------------------------------ 3D start-up failures never trap the visitor
+  for (const mode of ['none', 'broken']) {
+    const ctx = await browser.newContext({ viewport: { width: 1000, height: 760 } });
+    // 'none': the browser offers no WebGL at all. 'broken': the probe works but the 3D canvas itself fails.
+    await ctx.addInitScript((mode) => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        if (/webgl/.test(type) && (mode === 'none' || this.id === 'scene')) return null;
+        return orig.call(this, type, ...rest);
+      };
+    }, mode);
+    const p = await ctx.newPage();
+    await p.goto(BASE + '/?lang=en');
+    await p.fill('#entry-name', 'Guest');
+    await p.click('#entry-go');
+    const shown = await p.waitForSelector('#entry-fail:not([hidden])', { timeout: 20000 }).then(() => true, () => false);
+    const st = await p.evaluate(() => ({ loading: !document.querySelector('#entry-loading').hidden, msg: document.querySelector('#entry-fail-msg').textContent, tour: document.querySelector('#entry-tour').getAttribute('href'), auto: sessionStorage.getItem('t034.entered') }));
+    check(`3D start-up failure (${mode}): clear message and no-3D link, not stuck loading`, shown && !st.loading && st.msg.length > 20 && st.tour === '/guide/' && !st.auto, JSON.stringify(st));
+    await ctx.close();
+  }
+
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));
 

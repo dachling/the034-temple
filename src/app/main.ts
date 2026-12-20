@@ -106,12 +106,38 @@ ROBES.forEach((r, i) => {
 let app: App | undefined;
 $('entry-go').onclick = () => enter();
 nameInput.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
+$('entry-retry').onclick = () => { prefs.quality = 'low'; enter(); };
+// Chinese visitors get the Chinese introduction page; others the English guide
+const syncEntryLinks = () => {
+  const zh = lang().startsWith('zh'), href = zh ? '/zh/' : '/guide/';
+  $('entry-about').setAttribute('href', href); $('entry-tour').setAttribute('href', href);
+  $('entry-zh').hidden = zh;
+};
+syncEntryLinks(); onLangChange(syncEntryLinks);
+/** Can this browser make a WebGL context at all? (Some locked-down or old browsers cannot.) */
+function webglAvailable() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+/** Never leave a visitor stuck on "Preparing…": explain, offer light graphics and a no-3D page. */
+function showEntryFail() {
+  sessionStorage.removeItem('t034.entered'); // don't auto-enter into the same failure on reload
+  $('entry').hidden = false; $('entry-loading').hidden = true;
+  $('entry-fail-msg').textContent = t('entry.fail');
+  // light graphics can only help when the browser does offer WebGL
+  $('entry-retry').hidden = prefs.quality === 'low' || !webglAvailable();
+  $('entry-fail').hidden = false;
+}
 function enter() {
   prefs.name = (nameInput.value.trim() || randomName()).slice(0, 20);
   savePrefs();
+  $('entry-fail').hidden = true;
+  if (!webglAvailable()) { showEntryFail(); return; }
   $('entry-loading').hidden = false;
   sessionStorage.setItem('t034.entered', '1');
-  setTimeout(() => { app = new App(); }, 30);
+  setTimeout(() => {
+    try { app = new App(); }
+    catch (e) { console.warn('3D start-up failed', e); app = undefined; showEntryFail(); }
+  }, 30);
 }
 if (sessionStorage.getItem('t034.entered') && new URLSearchParams(location.search).get('auto') !== '0') enter();
 
@@ -150,6 +176,12 @@ class App {
     const q = prefs.quality;
     const canvas = $<HTMLCanvasElement>('scene');
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q !== 'low', powerPreference: 'high-performance' });
+    // if the graphics driver drops the context mid-visit, say so and offer a reload instead of a frozen view
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      const b = document.createElement('button'); b.className = 'primary context-lost'; b.textContent = t('entry.lost');
+      b.onclick = () => location.reload(); document.body.appendChild(b);
+    }, { once: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2));
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
