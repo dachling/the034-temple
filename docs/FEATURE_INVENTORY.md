@@ -18,7 +18,7 @@ on aspiration alone.
 | EN-01 | Guest entry, no sign-up; name, robe and language on one card | F | "Boot: enters temple and spawns at gate" |
 | EN-02 | Language auto-detection (browser, ?lang=, saved choice) | F | 6 "Language: … switches UI" checks |
 | EN-03 | WebGL start-up failure never traps the visitor: message, light-graphics retry, no-3D link | F | 2 "3D start-up failure" checks (new 2026-12-20) |
-| EN-04 | Lost graphics context mid-visit shows a reload button | U | Code path only; not reproduced in a test yet |
+| EN-04 | Lost graphics context mid-visit shows a reload button | F | e2e: "Graphics lost mid-visit" forces a context loss and checks the reload button |
 | EN-05 | Real loading progress bar | I | Bar with named steps; world built in slices; shaders pre-compiled. e2e: "Loading: progress bar rises step by step to 100%" |
 | EN-06 | Automatic graphics-quality choice | I | Software GPU, touch, ≤4 cores or ≤4 GB memory → light; a slow visit switches auto visitors to light next time; a visitor's own choice is kept. e2e: two "Quality:" checks |
 | EN-07 | Full no-3D alternative experience | P | /guide/ and /zh/ explain the temple; no 2D tour or activities yet |

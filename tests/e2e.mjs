@@ -494,6 +494,12 @@ try {
   const oAgain = await T(A.page, () => document.querySelector('#orient').hidden);
   check('Welcome tour: three steps point at the controls, then it is remembered', o1.shown && o1.step === '1' && o1.text.length > 20 && o2.step === '2' && o2.pulse && o3.step === '3' && o3.pulse === 2 && /explor/i.test(o3.btn) && oEnd.hidden && oEnd.seen === '1' && oEnd.pulse === 0 && oAgain, JSON.stringify({ o1, o2, o3, oEnd, oAgain }));
 
+  // ------------------------------------------------------------------ graphics lost mid-visit (EN-04): A's last 3D check
+  await T(A.page, () => { window.__lose = window.__t034.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose?.loseContext(); });
+  const lostBtn = await A.page.waitForSelector('.context-lost', { timeout: 15000 }).then(() => true, () => false);
+  const lostTxt = lostBtn ? await A.page.textContent('.context-lost') : '';
+  check('Graphics lost mid-visit: a clear reload button appears', lostBtn && /reload/i.test(lostTxt), lostTxt);
+
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));
 

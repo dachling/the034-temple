@@ -31,7 +31,7 @@ KNOWN_ISSUES.md.
 2. ~~Real-device pass (PL-03)~~ owner tested the live site on their phone 2026-12-21: "very smooth" (owner report; no frame-rate figure; an iPhone/Android pair is still unchecked).
 3. ~~First-60-seconds orientation (EN-08)~~ done, see above.
 4. Accessibility audit of the entry card and HUD: font size, contrast, keyboard, reduced motion (PL-07).
-5. Reproduce EN-04 (context loss) in a test.
+5. ~~Reproduce EN-04 (context loss) in a test~~ done (120/120).
 
 **Phase 2: visual transformation**: 大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail.
 
