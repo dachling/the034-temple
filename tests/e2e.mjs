@@ -425,6 +425,22 @@ try {
   // privacy notice
   const priv = await T(A.page, async () => { const r = await fetch('/privacy.html'); return { s: r.status, ok: (await r.text()).includes('Privacy notice') }; });
   check('Privacy: notice page is served', priv.s === 200 && priv.ok, JSON.stringify(priv));
+  // search engines: real robots/sitemap files, real 404s, crawlable landing pages
+  const seo = await T(A.page, async () => {
+    const get = async (u) => { const r = await fetch(u, { redirect: 'manual' }); return { s: r.status, ct: r.headers.get('content-type') || '', t: r.type === 'opaqueredirect' ? '' : await r.text() }; };
+    const [robots, sitemap, missing, guide, zh, home] = await Promise.all(['/robots.txt', '/sitemap.xml', '/no-such-page-xyz', '/guide/', '/zh/', '/'].map(get));
+    const zhBare = await fetch('/zh', { redirect: 'manual' });
+    return {
+      robots: robots.s === 200 && robots.ct.startsWith('text/plain') && robots.t.includes('Sitemap: https://www.the034.com/sitemap.xml'),
+      sitemap: sitemap.s === 200 && sitemap.ct.includes('xml') && sitemap.t.includes('<loc>https://www.the034.com/zh/</loc>'),
+      notFound: missing.s === 404 && missing.t.includes('noindex'),
+      guide: guide.s === 200 && guide.t.includes('<h1>') && guide.t.includes('hreflang="zh-Hans"'),
+      zh: zh.s === 200 && zh.t.includes('lang="zh-Hans"') && zh.t.includes('hreflang="en"'),
+      zhRedirect: zhBare.type === 'opaqueredirect' || zhBare.status === 301,
+      home: home.s === 200 && home.t.includes('rel="canonical" href="https://www.the034.com/"') && home.t.includes('application/ld+json') && home.t.includes('href="/guide/"'),
+    };
+  });
+  check('SEO: robots.txt, sitemap, real 404s and landing pages', Object.values(seo).every(Boolean), JSON.stringify(seo));
 
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));

@@ -196,14 +196,29 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, urlPat
   let p = path.normalize(decodeURIComponent(urlPath)).replace(/^(\.\.[/\\])+/, '');
   let file = path.join(DIST, p);
   if (!file.startsWith(DIST)) { res.writeHead(403); return res.end(); }
-  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
-  if (!fs.existsSync(file)) { res.writeHead(404); return res.end('Build the client first: npm run build'); }
+  let status = 200;
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+    // folders with their own page (e.g. /zh/) are served as clean URLs; /zh redirects to /zh/
+    if (fs.existsSync(path.join(file, 'index.html'))) {
+      if (!p.endsWith('/') && !p.endsWith('\\')) { res.writeHead(301, { location: '/' + p.replace(/\\/g, '/').replace(/^\/+/, '') + '/' }); return res.end(); }
+      file = path.join(file, 'index.html');
+    }
+  }
+  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    // Only the home page is the app. Unknown paths get a real 404 (not a soft 404 copy of the home page),
+    // so search engines do not index endless duplicates of it.
+    const isHome = urlPath === '/' || urlPath === '/index.html';
+    file = path.join(DIST, isHome ? 'index.html' : '404.html');
+    if (!isHome) status = 404;
+    if (!fs.existsSync(file)) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end(isHome ? 'Build the client first: npm run build' : 'Not found'); }
+  }
   const ext = path.extname(file);
   const immutable = p.startsWith('/assets/');
   const headers: Record<string, string> = { ...SEC_HEADERS, 'content-type': MIME[ext] ?? 'application/octet-stream', 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache' };
   const gz = file + '.gz';
   if (/\bgzip\b/.test(String(req.headers['accept-encoding'])) && fs.existsSync(gz)) { headers['content-encoding'] = 'gzip'; headers.vary = 'accept-encoding'; file = gz; }
-  res.writeHead(200, headers);
+  if (status !== 200) headers['cache-control'] = 'no-store';
+  res.writeHead(status, headers);
   fs.createReadStream(file).pipe(res);
 }
 

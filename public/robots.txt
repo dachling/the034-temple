@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /healthz
+Disallow: /metrics
+
+Sitemap: https://www.the034.com/sitemap.xml
