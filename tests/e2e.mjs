@@ -203,9 +203,13 @@ try {
   const B = await visitor('Tester B', { look: 3, quality: 'low' });
   await T(B.page, () => window.__t034.controls.teleport(0, 37, Math.PI));
   await T(A.page, () => window.__t034.controls.teleport(1.5, 36, Math.PI));
-  await A.page.waitForTimeout(1500);
-  const seen = await T(A.page, () => [...window.__t034.peers.values()].map((p) => p.state.name));
-  const seenB = await T(B.page, () => [...window.__t034.peers.values()].map((p) => p.state.name));
+  // slow CI: wait until B is online and both have seen each other, instead of a fixed pause
+  let seen = [], seenB = [];
+  await until(async () => {
+    seen = await T(A.page, () => [...window.__t034.peers.values()].map((p) => p.state.name));
+    seenB = await T(B.page, () => [...(window.__t034?.peers?.values() ?? [])].map((p) => p.state.name));
+    return seen.includes('Tester B') && seenB.includes('Tester A');
+  }, 60000, 500);
   check('Multiplayer: visitors see each other', seen.includes('Tester B') && seenB.includes('Tester A'), `A sees ${seen}; B sees ${seenB}`);
   const sameRoom = await T(A.page, () => window.__t034.net.room) === await T(B.page, () => window.__t034.net.room);
   check('Multiplayer: auto-allocated to the same room', sameRoom);
@@ -377,11 +381,11 @@ try {
   check('Animals: every pair blinks, foxes and red pandas included', Object.keys(garden.animals).length >= 9 && Object.values(garden.animals).every(Boolean) && 'fox' in garden.animals && 'redPanda' in garden.animals, JSON.stringify(garden.animals));
   check('Dragon: a flowing mane of hair strands', garden.hair > 120, `hair=${garden.hair}`);
   for (const z of ['miaoshan', 'longnu', 'sudhana', 'fishbasket', 'putuo', 'willow']) {
-    await teleport(A.page, z); await A.page.waitForTimeout(500);
-    const ok = await A.page.isVisible('#actions button[data-a="legend"]');
+    await teleport(A.page, z);
+    const ok = await until(() => A.page.isVisible('#actions button[data-a="legend"]'), 15000, 300);
     if (!ok) { check(`Legends: corner ${z} offers its story`, false); continue; }
     await clickAction(A.page, 'legend');
-    await A.page.waitForSelector(`#modal-body .legend[data-legend="${z}"]`, { timeout: 5000 }).catch(() => {});
+    await A.page.waitForSelector(`#modal-body .legend[data-legend="${z}"]`, { timeout: 15000 }).catch(() => {});
     const len = await T(A.page, () => document.querySelector('#modal-body .legend')?.textContent.length ?? 0);
     check(`Legends: corner ${z} tells its story`, len > 300, `chars=${len}`);
     await A.page.keyboard.press('Escape');
@@ -405,7 +409,7 @@ try {
   check('Board: "show location" takes you to the offering', hasLoc && (await state(A.page)).zone === 'lanterns', `zone=${(await state(A.page)).zone}`);
   // keepsake card
   await A.page.click('#btn-passport'); await A.page.click('#passport-share');
-  await A.page.waitForSelector('#share-img', { timeout: 5000 }).catch(() => {});
+  await A.page.waitForSelector('#share-img', { timeout: 15000 }).catch(() => {});
   const card = await T(A.page, async () => { const i = document.querySelector('#share-img'); if (!i) return null; await i.decode(); return { w: i.naturalWidth, h: i.naturalHeight, dl: !!document.querySelector('#share-dl[download]') }; });
   check('Keepsake card: image generated on the device with a save link', card && card.w === 1080 && card.h === 1350 && card.dl, JSON.stringify(card));
   await snap(A.page, `${SHOTS}/keepsake-card.png`);
