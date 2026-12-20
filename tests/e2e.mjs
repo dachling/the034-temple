@@ -291,8 +291,9 @@ try {
   // ------------------------------------------------------------------ v1.1 interactive features
   await T(A.page, () => { window.__t034.world.setWeather('clear'); window.__t034.world.setTimeOfDay(0.45); });
   // fortune sticks
-  await teleport(A.page, 'guanyin'); await A.page.waitForTimeout(700);
-  check('Fortune: Guanyin Hall offers fortune sticks', await A.page.isVisible('#actions button[data-a="fortune"]'));
+  await teleport(A.page, 'guanyin');
+  // the action bar updates on the next zone check, which is slow on software-rendered CI
+  check('Fortune: Guanyin Hall offers fortune sticks', await until(() => A.page.isVisible('#actions button[data-a="fortune"]'), 15000));
   await clickAction(A.page, 'fortune'); await A.page.waitForTimeout(1200);
   const fs1 = await state(A.page);
   check('Fortune: shaking the cup while kneeling', fs1.act === 'fortune' && fs1.pose === 'kneel', JSON.stringify(fs1));
