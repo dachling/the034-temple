@@ -592,7 +592,9 @@ function whiteDragon(p: P): Built {
   const body = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), scaleM, N);
   const bellies = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6).scale(0.72, 0.5, 0.9), bellyM, N);
   const ridge = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6).scale(0.5, 0.35, 1.2), ridgeM, N);
-  const HAIRS = 4, nHair = Math.floor(N * 0.92) * HAIRS;
+  // mane on the first 92% of segments; one shared limit so the instance buffer always fits every strand
+  // (a mismatch once drew 4 unfilled strands as a long white line down to the hall floor at the origin)
+  const HAIRS = 4, HAIR_SEGS = Math.ceil(N * 0.92), nHair = HAIR_SEGS * HAIRS;
   const hair = new THREE.InstancedMesh(strandGeo(1, 0.42, 0.35), hairM, nHair);
   // pearly iridescence: a soft shift of lavender, aqua and blush along her length
   const iri = [0xf6f2ff, 0xeef9ff, 0xfff4f8, 0xf2fbff].map((c) => new THREE.Color(c));
@@ -689,7 +691,7 @@ function whiteDragon(p: P): Built {
         m4.compose(base.copy(a).addScaledVector(up, -r * 0.3), q, sc.set(r, r, r * 1.35)); bellies.setMatrixAt(i, m4);
         lat.set(1, 0, 0).applyQuaternion(q); upv.set(0, 1, 0).applyQuaternion(q); fwd.set(0, 0, 1).applyQuaternion(q);
         m4.compose(base.copy(a).addScaledVector(upv, r * 0.88), q, sc.set(r * 0.32, r * 0.5, r * 0.9)); ridge.setMatrixAt(i, m4);
-        if (i < N * 0.92) {
+        if (i < HAIR_SEGS) {
           // mane hair streaming back and rippling in the wind of her flight
           const len = 0.8 + 1.5 * Math.pow(1 - i / N, 1.2) + (i < 6 ? 0.6 : 0);
           for (let k = 0; k < HAIRS; k++) {

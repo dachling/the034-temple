@@ -57,6 +57,10 @@ try {
   check('Render: scene is not black at spawn (day)', (await brightness(A.page)) > 60, `avg=${(await brightness(A.page)).toFixed(0)}`);
   const perf = await T(A.page, () => ({ calls: window.__t034.renderer.info.render.calls, tris: window.__t034.renderer.info.render.triangles }));
   check('Render: draw calls under 1000', perf.calls < 1000, JSON.stringify(perf));
+  // an instanced model drawing more copies than it stored reads stray data (once: a white line from the dragon to the hall floor)
+  await A.page.waitForTimeout(300); // let animated models (the dragon's mane) run their update
+  const overDrawn = await T(A.page, () => { const bad = []; window.__t034.world.scene.traverse((o) => { if (o.isInstancedMesh && o.count > o.instanceMatrix.count) bad.push(`${o.geometry.type} ${o.count}/${o.instanceMatrix.count}`); }); return bad; });
+  check('Render: no instanced model draws more copies than it holds', overDrawn.length === 0, overDrawn.join(', ') || 'all within capacity');
   const boot = await T(A.page, () => ({ log: window.__t034.boot.log, entryHidden: document.querySelector('#entry').hidden, loadingHidden: document.querySelector('#entry-loading').hidden, q: window.__t034.boot.quality, reason: window.__t034.boot.reason }));
   const rising = boot.log.length >= 5 && boot.log.every((v, i) => i === 0 || v >= boot.log[i - 1]) && boot.log.at(-1) === 100;
   check('Loading: progress bar rises step by step to 100% and then hides', rising && boot.entryHidden && boot.loadingHidden, JSON.stringify({ ...boot, log: boot.log.length + ' steps, last ' + boot.log.at(-1) }));

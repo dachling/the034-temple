@@ -268,7 +268,7 @@ export class World {
 
   /** Season dressing: snow-capable roofs, wet-capable paving, summer lotus bloom. */
   private buildSeason() {
-    for (const m of [M.roof, M.roofDark]) weatherPatch(m, true);
+    for (const m of [M.roof, M.roofDark, M.roofGold]) weatherPatch(m, true);
     for (const m of [M.stone, M.stonePlain, M.gravel]) weatherPatch(m, false);
     if (this.season === 'summer') { const l = buildLotusBloom(this.cfg.structures, this.settings.quality); if (l) this.scene.add(l); }
     this.fx = new WeatherFx(this.scene, this.settings.quality, this.season);

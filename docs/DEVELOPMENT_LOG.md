@@ -58,3 +58,8 @@
 - CI needed four more runs before the v1.5 and Phase 1 work went live (KI-17 fix). The fixes: release the WebGL probe context (53b0107); lighter halo hands on the Guanyin, cutting 244k to 49k triangles and the scene by 20% (8224a54); sturdier test waits (a8420b7, b0e1edc). Live and verified 02:36 MYT.
 - The owner tested the live site on their phone and reported it "very smooth".
 - Loading progress bar with named steps (the world is built in slices and shaders are compiled before entry); automatic graphics choice with a slow-visit correction; 3-step first-visit welcome tour. Tests: 119/119 locally.
+- EN-04 context-loss test and the first accessibility pass (121/121).
+- Three parallel sessions built Phase 2 (大雄宝殿 Main Buddha Hall), Phase 3 (temple cats and puppies) and Phase 4 (weather and seasons) on separate branches. The owner approved merging. All three merged into `main` with no conflicts; the server bundle was rebuilt for the pet messages; gold roofs now take winter snow. Full suite: 146/146 before the fix below.
+- Owner screenshot of the 大悲殿 showed a long white vertical line. Traced by hiding scene parts one at a time: the white dragon's mane allotted 232 instanced strands but drew 236 (`i < N * 0.92` let one extra segment through), and the 4 unfilled strands stretched to the hall floor at the world origin. Fixed with one shared limit, plus a new check that no instanced model draws past its capacity. A small drifting grey dash is still untraced (KI-20).
+- Draw-call sweep after the merges (every zone, 8 headings): worst 902 (medium) and 921 (high), both looking out of the 大雄宝殿.
+- Owner decision: keep and keep improving the 大悲殿 thousand-arm Guanyin hall; never remove it.

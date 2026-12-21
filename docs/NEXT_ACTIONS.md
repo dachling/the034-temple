@@ -7,7 +7,7 @@ KNOWN_ISSUES.md.
 ## State at 2026-12-21 (Malaysia time)
 
 - Live at https://www.the034.com (staging: https://staging.the034.com).
-- **To update the site**: push to `main`. CI runs the 119-check e2e suite (~20–37 min on
+- **To update the site**: push to `main`. CI runs the 147-check e2e suite (~20–37 min on
   GitHub's software-GPU runner). The server deploys the new commit within ~5 minutes of a
   green run (`deploy/auto-update.sh`, log `/var/log/the034-update.log`).
 - Brand: always **灵山寺 / Lingshan Temple Online** (owner decision 2026-12-20).
@@ -22,7 +22,11 @@ KNOWN_ISSUES.md.
 | ebb328e | Thousand-Armed Guanyin rebuilt from the owner's 3 photos; 灵山寺 rebrand | 113/113 e2e; screenshots |
 | 46cbde0 | WebGL start-up failure → message, light-graphics retry, no-3D link (6 languages); context-loss reload; translated entry links | 115/115 e2e incl. 2 new checks |
 | 53b0107, a8420b7, 8224a54, b0e1edc | CI fixes: release the WebGL probe; lite halo hands (scene −20% triangles); robust test waits | CI #34 green; **live 2026-12-21 02:36 MYT** |
-| (this commit) | Loading progress bar with named steps; temple built in slices; shaders pre-compiled; automatic graphics choice (software GPU / touch / ≤4 cores or ≤4 GB → light), corrected if a visit runs slow; 3-step first-visit welcome tour, re-openable from Help (6 languages) | 119/119 e2e incl. 4 new checks; screenshots |
+| 36729e9 | Loading progress bar with named steps; temple built in slices; shaders pre-compiled; automatic graphics choice (software GPU / touch / ≤4 cores or ≤4 GB → light), corrected if a visit runs slow; 3-step first-visit welcome tour, re-openable from Help (6 languages) | 119/119 e2e incl. 4 new checks; screenshots; live 2026-12-21 |
+| 1161b79, f5d4526 | EN-04 context-loss test; accessibility first pass (PL-07) | 121/121 e2e |
+| (merge commit) | Owner approved merging (2026-12-21). Merged `phase2-main-hall`, `phase3-animals`, `phase4-weather` into `main` with no conflicts; gold hall roofs now take winter snow; **fixed the white line in the 大悲殿** (owner screenshot): the dragon's mane drew 236 strands from a 232-slot buffer, and the 4 unfilled strands stretched to the floor at the origin; new check that no instanced model draws past its capacity | 147/147 e2e (146 + the new capacity check); draw-call sweep of every zone × 8 headings: worst 902 (medium) / 921 (high), both in the 大雄宝殿 |
+
+**Owner decision 2026-12-21:** the 大悲殿 Great Compassion Hall (thousand-arm Guanyin, two attendants, altar) is to be improved, never removed or replaced.
 
 ## Backlog, in priority order (brief §39: entry reliability and controls first)
 
@@ -33,15 +37,15 @@ KNOWN_ISSUES.md.
 4. ~~Accessibility audit (PL-07)~~ first pass done: focus rings, named controls, robe choice announced (aria-pressed), dialog focus in/out, 12 px minimum on phones, reduced-motion respected. Still open: a screen-reader walk-through on a real device.
 5. ~~Reproduce EN-04 (context loss) in a test~~ done (120/120).
 
-**Phase 2: visual transformation**: ~~大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail~~ built on branch `phase2-main-hall` (see below). Open: carved doors, tile-end patterns, guardian lions at the hall (WD-06); KI-18.
+**Phase 2: visual transformation**: ~~大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail~~ built, merged into `main` 2026-12-21. Open: carved doors, tile-end patterns, guardian lions at the hall (WD-06); KI-18.
 
 | Branch commit | Change | Verified by |
 |---|---|---|
 | phase2-main-hall | 大雄宝殿 on the central axis behind the 大悲殿 (reflection courtyard moved between the two halls, lotus pools moved beside the library/memorial path); three Buddhas, dais, caisson ceiling, murals, banners; dougong on all temple halls; ornate roofs; per-hall interior light (KI-9); offering tables merged (fewer draw calls); new zone `mahavira` with candle/legend/prostrations | 129/129 e2e incl. 10 new checks; scene +46.9k triangles (medium); draw calls at spawn 778 (was 792) |
 
-**Phase 3: animal kingdom**: ~~cats and puppies with personalities and petting/feeding~~ built on branch `phase3-animals` (2026-12-21: 7 animals, Pet / Feed shared over the network, passport seal, LOD; 129/129 e2e locally, not yet merged or run in CI). Next: the wider 108-animal population with LOD and culling (LW-08). Watch draw calls: the Mountain Gate view is already ~855 of the 1000 limit before the animals.
+**Phase 3: animal kingdom**: ~~cats and puppies with personalities and petting/feeding~~ built and merged into `main` 2026-12-21 (7 animals, Pet / Feed shared over the network, passport seal, LOD). Next: the wider 108-animal population with LOD and culling (LW-08). Draw-call headroom after all three merges: worst view 921 of the 1000 limit, so new animals need instancing or culling.
 
-**Phase 4 onwards**: ~~weather/season polish~~ (done on branch `phase4-weather`: weather fades, rain streaks, mist banks and morning mist, wet ground, snow on roofs, summer lotus bloom, autumn leaves, seasonal greeting; 5 new e2e checks), hidden locations, 小莲 Little Lotus guide, Explorer's Journal, family rooms, festivals.
+**Phase 4 onwards**: ~~weather/season polish~~ (merged into `main` 2026-12-21: weather fades, rain streaks, mist banks and morning mist, wet ground, snow on roofs, summer lotus bloom, autumn leaves, seasonal greeting; 5 new e2e checks), hidden locations, 小莲 Little Lotus guide, Explorer's Journal, family rooms, festivals.
 
 ## Blockers needing the owner
 
