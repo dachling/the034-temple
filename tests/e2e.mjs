@@ -64,12 +64,12 @@ try {
   await snap(A.page, `${SHOTS}/01-spawn-day.png`);
 
   // ------------------------------------------------------------------ environments
-  for (const z of ['lanterns', 'incense', 'bell', 'pagoda', 'mainHall', 'guanyin', 'meditation', 'library', 'memorial', 'reflection', 'quarters', 'pond', 'tea', 'bamboo', 'waterfall', 'summit']) {
+  for (const z of ['lanterns', 'incense', 'bell', 'pagoda', 'mainHall', 'mahavira', 'guanyin', 'meditation', 'library', 'memorial', 'reflection', 'quarters', 'pond', 'tea', 'bamboo', 'waterfall', 'summit']) {
     await teleport(A.page, z); await A.page.waitForTimeout(900);
     await until(async () => (await state(A.page)).zone === z, 8000);
     const s = await state(A.page); const b = await brightness(A.page);
     // indoor halls are lit warmer and dimmer than the open grounds (verified visually); outdoor scenes must be bright
-    const indoor = ['mainHall', 'guanyin', 'meditation', 'library', 'memorial'].includes(z);
+    const indoor = ['mainHall', 'mahavira', 'guanyin', 'meditation', 'library', 'memorial'].includes(z);
     check(`Environment: ${z} reachable & visible`, s.zone === z && b > (indoor ? 15 : 25), `zone=${s.zone} brightness=${b.toFixed(0)}${indoor ? ' (indoor)' : ''}`);
     await snap(A.page, `${SHOTS}/zone-${z}.png`);
   }
@@ -150,6 +150,42 @@ try {
   await clickAction(A.page, 'candle'); await A.page.waitForTimeout(5500);
   const lit = await T(A.page, () => { let n = 0; window.__t034.world.scene.traverse((o) => { if (o.material?.color?.getHex?.() === 0xffc35a && o.visible) n++; }); return n; });
   check('Ritual: candle lighting lights the altar', lit >= 4, `flames visible=${lit}`);
+
+  // ------------------------------------------------------------------ Phase 2: 大雄宝殿 Main Buddha Hall, hall lighting, dougong
+  const inv = await T(A.page, () => window.__t034.world.inventory);
+  const triad = inv.buddhaTriad ?? {};
+  check('Main Buddha Hall: three Buddhas on the lotus dais, Shakyamuni in the centre', JSON.stringify(triad.buddhas) === JSON.stringify(['amitabha', 'shakyamuni', 'bhaisajya']), JSON.stringify(triad));
+  const halls = Object.entries(inv).filter(([, v]) => v.type === 'hall');
+  const plain = halls.filter(([k, v]) => k !== '雲水寮' && !(v.dougong > 0)).map(([k]) => k);
+  check('Architecture: dougong brackets under every temple hall\'s eaves, two tiers on the Main Buddha Hall', plain.length === 0 && inv['大雄寶殿']?.dougong >= 60, JSON.stringify(halls.map(([k, v]) => [k, v.dougong ?? 0])));
+  const added = (inv['大雄寶殿']?.tris ?? 0) + (triad.tris ?? 0) + (inv.mahaviraAltar?.tris ?? 0);
+  check('Main Buddha Hall: hall, Buddhas and altar stay within the triangle budget', added > 10000 && added < 45000, `triangles=${added}`);
+  // walk in from the reflection courtyard: the route must find the terrace steps between the balustrades
+  await T(A.page, () => { const c = window.__t034.controls; c.teleport(0, -13.5, Math.PI); c.walkTo(0, -34); });
+  let mh = null;
+  for (let i = 0; i < 120; i++) { await A.page.waitForTimeout(1000); mh = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!mh[2]) break; }
+  check('Main Buddha Hall: walking from the courtyard climbs the steps into the hall', Math.hypot(mh[0], mh[1] + 34) < 1.2, JSON.stringify(mh.slice(0, 2).map((v) => +v.toFixed(1))));
+  await teleport(A.page, 'mahavira');
+  await until(async () => (await T(A.page, () => window.__t034.world.indoorFill.intensity)) > 0.4, 10000, 300);
+  const lookMH = await T(A.page, () => { const w = window.__t034.world; return { room: w.room?.color, light: w.interiorLight.color.getHex(), fill: +w.indoorFill.intensity.toFixed(2), calls: window.__t034.renderer.info.render.calls }; });
+  await teleport(A.page, 'meditation');
+  await until(async () => (await T(A.page, () => window.__t034.world.room?.color)) !== lookMH.room, 10000, 300);
+  const lookMed = await T(A.page, () => { const w = window.__t034.world; return { room: w.room?.color, light: w.interiorLight.color.getHex() }; });
+  check('Halls: each hall has its own interior light colour plus an even fill (KI-9)', lookMH.room === 0xffc36a && lookMH.light === 0xffc36a && lookMH.fill > 0.4 && lookMed.room === 0xe6d2b0 && lookMed.light === 0xe6d2b0, JSON.stringify({ lookMH, lookMed }));
+  check('Main Buddha Hall: draw calls inside under 1000', lookMH.calls < 1000, `calls=${lookMH.calls}`);
+  await teleport(A.page, 'reflection');
+  await until(async () => (await T(A.page, () => window.__t034.world.indoorFill.intensity)) < 0.05, 10000, 300);
+  check('Halls: the indoor fill switches off outdoors', (await T(A.page, () => window.__t034.world.indoorFill.intensity)) < 0.05);
+  await teleport(A.page, 'mahavira'); await A.page.waitForTimeout(600);
+  await clickAction(A.page, 'candle'); await A.page.waitForTimeout(5500);
+  const litMH = await T(A.page, () => { let n = 0; const v = { x: 0, y: 0, z: 0 }; window.__t034.world.scene.traverse((o) => { if (o.material?.color?.getHex?.() === 0xffc35a && o.visible) { const p = o.getWorldPosition(o.position.clone()); if (Math.hypot(p.x, p.z + 38.6) < 4) n++; } }); return n; });
+  check('Main Buddha Hall: lighting a candle lights its own offering table', litMH >= 4, `flames visible=${litMH}`);
+  await clickAction(A.page, 'legend');
+  await A.page.waitForSelector('#modal-body .legend[data-legend="mahavira"]', { timeout: 15000 }).catch(() => {});
+  const mhLegend = await T(A.page, () => document.querySelector('#modal-body .legend')?.textContent ?? '');
+  check('Main Buddha Hall: tells the story of its three Buddhas', /Shakyamuni/.test(mhLegend) && /Amitabha/.test(mhLegend) && /Medicine Buddha/.test(mhLegend), `chars=${mhLegend.length}`);
+  await A.page.keyboard.press('Escape');
+  await snap(A.page, `${SHOTS}/main-buddha-hall.png`);
 
   await teleport(A.page, 'pagoda'); await A.page.waitForTimeout(500);
   const c0 = (await state(A.page)).pos;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Tex } from './textures';
 import type { Collider, StructureDef } from './types';
 import { heightAt } from './terrain';
@@ -31,6 +32,28 @@ export const M = {
   candle: std({ color: 0xf3ead8 }),
   flame: new THREE.MeshBasicMaterial({ color: 0xffc35a }),
   interiorLamp: new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffb860, emissiveIntensity: 1.4 }),
+  /** golden glazed roof tiles (Main Buddha Hall only) */
+  roofGold: std({ vertexColors: true, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide, color: 0xffffff }),
+  /** gilding that stays warm without an environment map (statues, carved trim) */
+  gilt: std({ color: 0xe6b450, metalness: 0.45, roughness: 0.35, emissive: 0x6a4208, emissiveIntensity: 0.55 }),
+};
+
+/** How a hall's interior is lit (KI-9): its own colour, strength, ambient fill and focal point. */
+export interface InteriorLook {
+  color: number;
+  intensity: number;
+  /** soft even fill (hemisphere light) so far corners are not dark */
+  fill: number;
+  range: number;
+  /** world-space point the light leans towards (the statue or shrine); set by the world */
+  focus?: THREE.Vector3;
+}
+const LOOKS: Record<string, Omit<InteriorLook, 'focus'>> = {
+  default: { color: 0xffd6a0, intensity: 9, fill: 0.35, range: 16 },
+  mahavira: { color: 0xffc36a, intensity: 13, fill: 0.55, range: 24 },
+  library: { color: 0xffcf8a, intensity: 8, fill: 0.4, range: 16 },
+  meditation: { color: 0xe6d2b0, intensity: 6, fill: 0.3, range: 16 },
+  memorial: { color: 0xffb07a, intensity: 8, fill: 0.35, range: 16 },
 };
 
 export const swayUniform = { value: 0 };
@@ -59,6 +82,8 @@ export interface Built {
   floors?: { x: number; z: number; hw: number; hd: number; rot: number; h: number }[];
   /** local-space interior volume (halls): camera stays inside it, interior light switches on */
   interior?: THREE.Box3;
+  /** lighting for that interior; its focus is in local space until the world places it */
+  interiorLook?: InteriorLook;
   update?: (t: number, dt: number, night: number) => void;
   api?: Record<string, (...a: any[]) => unknown>;
 }
@@ -72,11 +97,49 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
+/** Give a geometry one flat vertex colour (for parts that share a vertex-coloured material). */
+function tinted(geo: THREE.BufferGeometry, hex: number) {
+  const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return geo;
+}
+const OFFERING = std({ vertexColors: true, roughness: 0.6 });
+/**
+ * Merge a live group's fixed meshes by material (children of g only, kept in g's space). Groups that have an
+ * update or api are not folded into the world's static merge, so without this each small part costs a draw call
+ * (twice, with shadows).
+ */
+function mergeByMaterial(g: THREE.Group, keep: Set<THREE.Object3D>) {
+  g.updateMatrix();
+  const buckets = new Map<THREE.Material, THREE.Mesh[]>();
+  for (const o of g.children) {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || keep.has(m) || Array.isArray(m.material)) continue;
+    const list = buckets.get(m.material) ?? []; list.push(m); buckets.set(m.material, list);
+  }
+  for (const [mat, parts] of buckets) {
+    if (parts.length < 2) continue;
+    const geos = parts.map((m) => { m.updateMatrix(); const ge = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); return ge.applyMatrix4(m.matrix); });
+    const merged = mergeGeometries(geos, false);
+    if (!merged) continue;
+    parts.forEach((m) => m.removeFromParent());
+    g.add(mesh(merged, mat));
+  }
+}
 const box = (w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0, z = 0) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
 const cyl = (rt: number, rb: number, h: number, mat: THREE.Material, x = 0, y = 0, z = 0, seg = 12) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat, x, y, z);
 
 /** Curved East-Asian hip roof with up-turned corners. Ridge runs along X. */
-export function makeRoof(w: number, d: number, h: number, overhang = 1.6, upturn = 0.9, tint = 0x5b636d) {
+export interface RoofOpts {
+  /** hip ridges with a row of little guardian beasts, curled ridge-end ornaments (chiwen) */
+  ornate?: boolean;
+  /** centre-ridge jewel (flaming pearl) for the grandest hall */
+  pearl?: boolean;
+  mat?: THREE.Material;
+}
+
+export function makeRoof(w: number, d: number, h: number, overhang = 1.6, upturn = 0.9, tint = 0x5b636d, opts: RoofOpts = {}) {
   const W = w / 2 + overhang, D = d / 2 + overhang;
   const sx = Math.max(8, Math.round(W * 3)), sz = Math.max(8, Math.round(D * 3));
   const geo = new THREE.PlaneGeometry(W * 2, D * 2, sx, sz);
@@ -85,14 +148,18 @@ export function makeRoof(w: number, d: number, h: number, overhang = 1.6, upturn
   const ridge = Math.max(0, W - D);
   const col = new Float32Array(pos.count * 3);
   const base = new THREE.Color(tint);
+  const heightAtRoof = (ax: number, az: number) => {
+    const mx = Math.max(0, ax - ridge) / (W - ridge), mz = az / D;
+    const m = Math.min(1, Math.max(mx, mz));
+    const corner = Math.pow(Math.min(ax / W, az / D), 3);
+    return h * Math.pow(1 - m, 1.35) + upturn * Math.pow(m, 7) * (0.35 + 1.8 * corner);
+  };
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const ax = Math.abs(x), az = Math.abs(z);
     const mx = Math.max(0, ax - ridge) / (W - ridge), mz = az / D;
     const m = Math.min(1, Math.max(mx, mz));
-    let y = h * Math.pow(1 - m, 1.35);
-    const corner = Math.pow(Math.min(ax / W, az / D), 3);
-    y += upturn * Math.pow(m, 7) * (0.35 + 1.8 * corner);
+    const y = heightAtRoof(ax, az);
     pos.setY(i, y);
     const stripe = (mz >= mx ? Math.sin(x * 7) : Math.sin(z * 7)) > 0 ? 1 : 0.78;
     const edge = m > 0.97 ? 0.6 : 1;
@@ -101,10 +168,43 @@ export function makeRoof(w: number, d: number, h: number, overhang = 1.6, upturn
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const g = new THREE.Group();
-  const top = mesh(geo, M.roof);
+  const top = mesh(geo, opts.mat ?? M.roof);
   g.add(top);
-  // ridge beam and end ornaments
-  if (ridge > 0.2) {
+  if (opts.ornate && ridge > 0.2) {
+    // tall main ridge with a capping strip
+    g.add(box(ridge * 2 + 0.4, 0.62, 0.42, M.roofDark, 0, h + 0.22, 0));
+    g.add(box(ridge * 2 + 0.5, 0.1, 0.56, M.roofDark, 0, h + 0.56, 0));
+    // chiwen: curled ridge-end ornaments facing each other along the ridge
+    for (const s of [-1, 1]) {
+      const c = mesh(chiwenGeo(), M.roofDark, s * (ridge + 0.15), h + 0.45, 0);
+      c.scale.set(-s * 1.05, 1.05, 1); g.add(c);
+    }
+    if (opts.pearl) {
+      g.add(mesh(new THREE.SphereGeometry(0.34, 14, 10), M.gold, 0, h + 1.02, 0));
+      const flame = mesh(new THREE.ConeGeometry(0.2, 0.62, 8), M.gold, 0, h + 1.55, 0); g.add(flame);
+      g.add(box(0.5, 0.3, 0.3, M.roofDark, 0, h + 0.72, 0));
+    }
+    // four hip ridges following the curve down to the up-turned corners, each with a row of little beasts
+    const beast = beastGeo();
+    for (const sxn of [-1, 1]) for (const szn of [-1, 1]) {
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 10; k++) {
+        const m = 0.04 + (k / 10) * 0.86;
+        const ax = ridge + (W - ridge) * m, az = D * m;
+        pts.push(new THREE.Vector3(sxn * ax, heightAtRoof(ax, az) + 0.17 + 0.6 * Math.pow(m, 6), szn * az));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      g.add(mesh(new THREE.TubeGeometry(curve, 10, 0.14, 4), M.roofDark));
+      for (let k = 0; k < 4; k++) {
+        const u = 0.93 - k * 0.08;
+        const p = curve.getPointAt(u), tg = curve.getTangentAt(u);
+        const b = mesh(beast, M.roofDark, p.x, p.y + 0.1, p.z);
+        b.rotation.y = Math.atan2(tg.x, tg.z);
+        if (k === 0) b.scale.setScalar(1.25);
+        g.add(b);
+      }
+    }
+  } else if (ridge > 0.2) {
     g.add(box(ridge * 2 + 0.6, 0.5, 0.5, M.roofDark, 0, h + 0.15, 0));
     for (const s of [-1, 1]) {
       const orn = mesh(new THREE.ConeGeometry(0.28, 1.1, 6), M.roofDark, s * (ridge + 0.3), h + 0.55, 0);
@@ -114,6 +214,79 @@ export function makeRoof(w: number, d: number, h: number, overhang = 1.6, upturn
   } else {
     g.add(mesh(new THREE.SphereGeometry(0.35, 10, 8), M.gold, 0, h + 0.2, 0));
   }
+  return g;
+}
+
+// --- roof ornaments and dougong brackets (shared geometry, built once) ---------
+let chiwenCache: THREE.BufferGeometry | null = null;
+/** Ridge-end ornament: a curled, fish-tailed guardian biting the ridge (+x faces the ridge). */
+function chiwenGeo() {
+  if (chiwenCache) return chiwenCache;
+  const s = new THREE.Shape();
+  const P: [number, number][] = [[-0.35, 0], [0.55, 0], [0.62, 0.22], [0.32, 0.34], [0.56, 0.5], [0.36, 0.74], [0.2, 0.98], [0.36, 1.2], [0.18, 1.44], [-0.18, 1.42], [-0.44, 1.12], [-0.42, 0.62]];
+  s.moveTo(...P[0]); for (const p of P.slice(1)) s.lineTo(...p); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.26, bevelEnabled: false });
+  g.translate(0, 0, -0.13);
+  return (chiwenCache = g);
+}
+let beastCache: THREE.BufferGeometry | null = null;
+/** One of the little guardian beasts that sit in a row on each hip ridge (faces +z). */
+function beastGeo() {
+  if (beastCache) return beastCache;
+  const body = new THREE.BoxGeometry(0.15, 0.17, 0.24); body.translate(0, 0.085, 0);
+  const head = new THREE.BoxGeometry(0.13, 0.12, 0.14); head.translate(0, 0.22, 0.08);
+  return (beastCache = mergeGeometries([body, head])!);
+}
+
+const ddgCache = new Map<boolean, { arms: THREE.BufferGeometry; blocks: THREE.BufferGeometry }>();
+/**
+ * One dougong (interlocking bracket set) in local space: x along the wall, z outward, base at y = 0.
+ * The full set has two tiers of arms, a slanting cantilever arm and a block on every bearing point;
+ * the simple set (for the smaller halls) keeps just the silhouette.
+ */
+function dougongCluster(full: boolean) {
+  const hit = ddgCache.get(full); if (hit) return hit;
+  const b = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return g;
+  };
+  const arms = [b(1.0, 0.15, 0.15, 0, 0.29, 0), b(0.13, 0.13, 1.25, 0, 0.5, 0.5, -0.32)];
+  const blocks = [b(0.36, 0.22, 0.36, 0, 0.11, 0), b(0.15, 0.15, 0.95, 0, 0.29, 0.3)];
+  if (full) {
+    arms.push(b(1.5, 0.15, 0.15, 0, 0.58, 0), b(0.95, 0.14, 0.14, 0, 0.58, 0.66));
+    blocks.push(b(0.2, 0.13, 0.2, -0.42, 0.43, 0), b(0.2, 0.13, 0.2, 0.42, 0.43, 0));
+    blocks.push(b(0.2, 0.13, 0.2, 0, 0.43, 0.68));
+  }
+  const out = { arms: mergeGeometries(arms)!, blocks: mergeGeometries(blocks)! };
+  ddgCache.set(full, out);
+  return out;
+}
+
+/**
+ * A ring of dougong brackets around a rectangle (half-extents hw, hd, centred at z = cz), base at height y.
+ * All brackets are merged into two meshes (arms and blocks), so a whole ring costs two draw calls before the
+ * world's static merge folds them into the shared painted materials.
+ */
+export function dougongRing(hw: number, hd: number, y: number, cz = 0, spacing = 1.8, full = false) {
+  const { arms, blocks } = dougongCluster(full);
+  const A: THREE.BufferGeometry[] = [], B: THREE.BufferGeometry[] = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+  const place = (x: number, z: number, rot: number) => {
+    m4.compose(new THREE.Vector3(x, y, z + cz), q.setFromAxisAngle(up, rot), one);
+    A.push(arms.clone().applyMatrix4(m4)); B.push(blocks.clone().applyMatrix4(m4));
+  };
+  // sides: front (+z), back (-z), right (+x), left (-x); local +z of a bracket points outwards
+  for (const [len, off, rot, alongX] of [[hw, hd, 0, true], [hw, -hd, Math.PI, true], [hd, hw, Math.PI / 2, false], [hd, -hw, -Math.PI / 2, false]] as const) {
+    const n = Math.max(2, Math.round((len * 2) / spacing));
+    for (let i = 1; i < n; i++) {
+      const t = -len + (2 * len * i) / n;
+      if (alongX) place(t, off, rot); else place(off, t, rot);
+    }
+  }
+  // corner brackets point diagonally outwards
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) place(sx * hw, sz * hd, Math.atan2(sx, sz));
+  const g = new THREE.Group();
+  g.add(mesh(mergeGeometries(A)!, M.green), mesh(mergeGeometries(B)!, M.blue));
+  g.userData.dougong = A.length;
   return g;
 }
 
@@ -201,14 +374,25 @@ function hall(p: P): Built {
   g.add(box(w - 0.4, 0.06, d - 0.4, M.floor, 0, y0 + 0.03, 0));
   g.add(box(w, 0.2, d + 1.4, M.darkRed, 0, y0 + h + 0.05, 0.6));
   g.add(bracketBand(w, d + 1.2, y0 + h + 0.3));
+  // dougong brackets carry the eaves (off for plain buildings such as the monks' quarters)
+  const grand = !!p.grand;
+  if (p.dougong !== false) g.add(dougongRing(w / 2 + 0.55, (d + 1.2) / 2 + 0.55, y0 + h + 0.05, 0, grand ? 1.75 : 1.9, grand));
   const roofY = y0 + h + 0.8;
-  const roof = makeRoof(w + 0.6, d + 1.8, p.roofH ?? 3.6, p.overhang ?? 2.0, 1.0);
+  const gold = p.roofTint === 'gold';
+  const ropts: RoofOpts = { ornate: p.ornate ?? true, pearl: grand, mat: gold ? M.roofGold : undefined };
+  const tint = gold ? 0xe0a83e : undefined;
+  const roof = makeRoof(w + 0.6, d + 1.8, p.roofH ?? 3.6, p.overhang ?? 2.0, 1.0, tint, { ...ropts, pearl: false });
   roof.position.set(0, roofY, 0.6);
   g.add(roof);
   if (p.double) {
-    const r2 = makeRoof(w * 0.72, d * 0.7, 2.8, 1.4, 0.8);
-    const lift = 2.4;
+    const r2 = makeRoof(w * 0.72, d * 0.7, 2.8, 1.4, 0.8, tint, ropts);
+    const lift = p.lift ?? 2.4;
     g.add(box(w * 0.72, lift, d * 0.7, M.red, 0, roofY + 1.3 + lift / 2 - 0.6, 0.6));
+    if (grand) {
+      // the upper storey gets its own bracket ring and a row of lattice windows
+      g.add(dougongRing(w * 0.36 + 0.12, d * 0.35 + 0.12, roofY + lift - 0.05, 0.6, 1.7, false));
+      for (const s of [-1, 1]) g.add(box(w * 0.6, lift * 0.5, 0.06, M.lattice, 0, roofY + 0.7 + lift * 0.45, 0.6 + s * (d * 0.35 + 0.02)));
+    }
     r2.position.set(0, roofY + 1.3 + lift - 0.4, 0.6);
     g.add(r2);
   }
@@ -244,11 +428,16 @@ function hall(p: P): Built {
       for (let k = 0; k < Math.floor(w * 0.8 / 0.45); k++) g.add(box(0.28, 0.5, 0.06, k % 4 ? M.gold : M.white, -w * 0.4 + 0.25 + k * 0.45, y0 + 0.62 + tier * 0.6, -d / 2 + 0.6 + tier * 0.05));
     }
   }
+  if (p.interior === 'mahavira') mahaviraInterior(g, colliders, w, d, h, y0);
+  if (p.balustrade) balustrade(g, colliders, w + 4, d + 4, base, Math.min(8, w * 0.45));
   // warm hanging lanterns inside instead of point lights (cheap on phones)
   for (const lx of [-w / 4, w / 4]) {
     g.add(cyl(0.01, 0.01, 0.8, M.bark, lx, y0 + h - 0.4, 0, 3));
     g.add(mesh(new THREE.SphereGeometry(0.35, 10, 8), M.interiorLamp, lx, y0 + h - 1.0, 0));
   }
+  const look: InteriorLook = { ...(LOOKS[p.interior as string] ?? LOOKS.default), ...(p.look ?? {}) };
+  const f = (p.focus as [number, number, number] | undefined) ?? [0, y0 + h * 0.55, -d / 2 + 2.5];
+  look.focus = new THREE.Vector3(...f);
   // colliders (local): back & side walls, front panels left/right of door
   colliders.push({ x: 0, z: -d / 2, hw: w / 2, hd: 0.4 });
   colliders.push({ x: -w / 2, z: 0, hw: 0.4, hd: d / 2 });
@@ -260,7 +449,83 @@ function hall(p: P): Built {
   return {
     group: g, colliders, floors: [{ x: 0, z: 0.5, hw: (w + 4) / 2, hd: (d + 4) / 2 + 0.3, rot: 0, h: base }],
     interior: new THREE.Box3(new THREE.Vector3(-w / 2 + 0.3, base, -d / 2 + 0.3), new THREE.Vector3(w / 2 - 0.3, base + h, d / 2 - 0.1)),
+    interiorLook: look,
   };
+}
+
+/**
+ * Interior of the Main Buddha Hall: painted coffered ceiling with a stepped octagonal caisson over the
+ * central Buddha, "thousand Buddhas" murals on the side walls, gold-banded inner columns, hanging
+ * cylindrical banners and palace lanterns. The Buddhas, dais and offering table are separate structures.
+ */
+function mahaviraInterior(g: THREE.Group, colliders: Collider[], w: number, d: number, h: number, y0: number) {
+  const top = y0 + h;
+  // coffered ceiling: painted panel plus a grid of green beams
+  const ct = Tex.coffers().clone(); ct.needsUpdate = true; ct.repeat.set(Math.round(w / 1.6), Math.round(d / 1.6));
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), new THREE.MeshStandardMaterial({ map: ct, roughness: 0.8 }));
+  ceil.rotation.x = Math.PI / 2; ceil.position.set(0, top - 0.06, 0); g.add(ceil);
+  for (let i = 0; i <= Math.round(w / 1.6); i++) g.add(box(0.12, 0.14, d - 0.4, M.green, -w / 2 + 0.2 + i * ((w - 0.4) / Math.round(w / 1.6)), top - 0.13, 0));
+  for (let i = 0; i <= Math.round(d / 1.6); i++) g.add(box(w - 0.4, 0.14, 0.12, M.green, 0, top - 0.13, -d / 2 + 0.2 + i * ((d - 0.4) / Math.round(d / 1.6))));
+  // caisson: stepped octagonal rims over the central Buddha
+  const cz = -d / 2 + 4.8;
+  for (const [r, dy, mat] of [[2.6, 0.09, M.green], [2.15, 0.22, M.gilt], [1.7, 0.35, M.red]] as const) {
+    const tier = mesh(new THREE.CylinderGeometry(r, r, 0.14, 8), mat, 0, top - dy, cz); tier.rotation.y = Math.PI / 8; g.add(tier);
+  }
+  const disc = mesh(new THREE.CircleGeometry(1.5, 8), new THREE.MeshStandardMaterial({ map: Tex.coffers(), color: 0xffe3a0, roughness: 0.6 }), 0, top - 0.425, cz);
+  disc.rotation.x = Math.PI / 2; disc.rotation.z = Math.PI / 8; g.add(disc);
+  g.add(mesh(new THREE.SphereGeometry(0.24, 12, 8), M.gilt, 0, top - 0.62, cz));
+  // murals on the side walls
+  const mural = new THREE.MeshStandardMaterial({ map: Tex.mural(), roughness: 0.9 });
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(d - 2.4, h * 0.5), mural);
+    m.rotation.y = -s * Math.PI / 2; m.position.set(s * (w / 2 - 0.17), y0 + h * 0.48, -0.4); g.add(m);
+    g.add(box(0.06, 0.12, d - 2.2, M.gilt, s * (w / 2 - 0.18), y0 + h * 0.73 + 0.06, -0.4));
+    g.add(box(0.06, 0.12, d - 2.2, M.gilt, s * (w / 2 - 0.18), y0 + h * 0.23 - 0.06, -0.4));
+  }
+  // inner columns with gold bands
+  for (const sx of [-1, 1]) for (const z of [-1.6, 3.4]) {
+    const x = sx * (w / 2 - 3.8);
+    g.add(cyl(0.32, 0.36, h, M.red, x, y0 + h / 2, z, 12));
+    for (const by of [0.5, h - 0.8]) g.add(cyl(0.37, 0.37, 0.16, M.gilt, x, y0 + by, z, 12));
+    g.add(cyl(0.48, 0.48, 0.22, M.stonePlain, x, y0 + 0.11, z, 12));
+    colliders.push({ x, z, r: 0.5 });
+  }
+  // hanging cylindrical banners (layered silk drums) and hexagonal palace lanterns
+  const silkA = std({ color: 0xc23a2a, roughness: 0.9, side: THREE.DoubleSide }), silkB = std({ color: 0xe6b84a, roughness: 0.9, side: THREE.DoubleSide });
+  for (const [x, z] of [[-(w / 2 - 3.8), 0.9], [w / 2 - 3.8, 0.9], [-(w / 2 - 4.6), -d / 2 + 1.6], [w / 2 - 4.6, -d / 2 + 1.6]] as const) {
+    g.add(cyl(0.02, 0.02, 0.6, M.bark, x, top - 0.3, z, 3));
+    g.add(cyl(0.42, 0.42, 0.14, M.gilt, x, top - 0.65, z, 10));
+    for (let k = 0; k < 3; k++) g.add(mesh(new THREE.CylinderGeometry(0.36 - k * 0.02, 0.4 - k * 0.02, 0.9, 10, 1, true), k % 2 ? silkB : silkA, x, top - 1.2 - k * 0.85, z));
+    g.add(cyl(0.3, 0.3, 0.1, M.gilt, x, top - 3.75, z, 10));
+  }
+  for (const x of [-2.8, 2.8]) {
+    g.add(cyl(0.02, 0.02, 1.0, M.bark, x, top - 0.5, 1.6, 3));
+    g.add(cyl(0.5, 0.5, 0.12, M.darkRed, x, top - 1.05, 1.6, 6));
+    g.add(cyl(0.42, 0.42, 0.75, M.interiorLamp, x, top - 1.5, 1.6, 6));
+    g.add(cyl(0.5, 0.5, 0.12, M.darkRed, x, top - 1.93, 1.6, 6));
+    g.add(cyl(0.05, 0.05, 0.4, M.red, x, top - 2.2, 1.6, 4));
+  }
+}
+
+/** White-stone balustrade round the hall terrace, open at the front steps. */
+function balustrade(g: THREE.Group, colliders: Collider[], W: number, D: number, base: number, stair: number) {
+  const hw = W / 2 - 0.15, hd = D / 2 - 0.15, gap = stair / 2 + 0.4;
+  const runs: [number, number, number, number][] = [ // x0, z0, x1, z1
+    [-hw, -hd, hw, -hd], [-hw, -hd, -hw, hd], [hw, -hd, hw, hd], [-hw, hd, -gap, hd], [gap, hd, hw, hd],
+  ];
+  for (const [x0, z0, x1, z1] of runs) {
+    const len = Math.hypot(x1 - x0, z1 - z0), along = x0 === x1 ? 'z' : 'x';
+    const n = Math.max(1, Math.round(len / 1.4));
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const rail = (y: number, t: number, hh: number) => along === 'x' ? box(len, hh, t, M.white, cx, base + y, cz) : box(t, hh, len, M.white, cx, base + y, cz);
+    g.add(rail(0.78, 0.16, 0.12), rail(0.14, 0.2, 0.2));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+      g.add(box(0.2, 0.9, 0.2, M.white, x, base + 0.45, z));
+      g.add(mesh(new THREE.ConeGeometry(0.13, 0.22, 4), M.white, x, base + 1.0, z));
+    }
+    colliders.push(along === 'x' ? { x: cx, z: cz, hw: len / 2, hd: 0.2 } : { x: cx, z: cz, hw: 0.2, hd: len / 2 });
+  }
 }
 
 function gate(p: P): Built {
@@ -522,13 +787,15 @@ function altar(p: P): Built {
     f.scale.y = 1.8; f.position.set(x, 1.75, 0.2); f.visible = !!p.lit; f.userData.dynamic = true;
     flames.push(f); g.add(f);
   }
-  // offerings: flowers, fruit bowl, incense pot
+  // offerings: flowers, fruit bowl, incense pot (vertex-coloured, so they share one material)
   for (const x of [-1.1, 1.1]) {
-    g.add(cyl(0.18, 0.12, 0.45, std({ color: 0x2e6a8a, roughness: 0.3 }), x, 1.38, -0.2, 10));
-    for (let i = 0; i < 5; i++) g.add(mesh(new THREE.SphereGeometry(0.12, 8, 6), std({ color: [0xf3a6b8, 0xfff2a8, 0xffffff][i % 3] }), x + Math.sin(i * 1.3) * 0.18, 1.75 + (i % 2) * 0.1, -0.2 + Math.cos(i * 1.3) * 0.15));
+    g.add(mesh(tinted(new THREE.CylinderGeometry(0.18, 0.12, 0.45, 10), 0x2e6a8a), OFFERING, x, 1.38, -0.2));
+    for (let i = 0; i < 5; i++) g.add(mesh(tinted(new THREE.SphereGeometry(0.12, 8, 6), [0xf3a6b8, 0xfff2a8, 0xffffff][i % 3]), OFFERING, x + Math.sin(i * 1.3) * 0.18, 1.75 + (i % 2) * 0.1, -0.2 + Math.cos(i * 1.3) * 0.15));
   }
   g.add(cyl(0.35, 0.2, 0.18, M.bronze, 0, 1.25, 0.1, 14));
-  for (let i = 0; i < 3; i++) g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), std({ color: [0xf2a33a, 0xd94e3a, 0xe6c84f][i] }), (i - 1) * 0.12, 1.4, 0.1));
+  for (let i = 0; i < 3; i++) g.add(mesh(tinted(new THREE.SphereGeometry(0.1, 8, 6), [0xf2a33a, 0xd94e3a, 0xe6c84f][i]), OFFERING, (i - 1) * 0.12, 1.4, 0.1));
+  // the altar stays a live object (its candles can be lit), so merge its fixed parts here: ~30 draw calls become 5
+  mergeByMaterial(g, new Set(flames));
   let lit = !!p.lit;
   return {
     group: g, colliders: [{ x: 0, z: 0, hw: w / 2, hd: 0.8 }],

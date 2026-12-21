@@ -33,7 +33,11 @@ KNOWN_ISSUES.md.
 4. ~~Accessibility audit (PL-07)~~ first pass done: focus rings, named controls, robe choice announced (aria-pressed), dialog focus in/out, 12 px minimum on phones, reduced-motion respected. Still open: a screen-reader walk-through on a real device.
 5. ~~Reproduce EN-04 (context loss) in a test~~ done (120/120).
 
-**Phase 2: visual transformation**: 大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail.
+**Phase 2: visual transformation**: ~~大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail~~ built on branch `phase2-main-hall` (see below). Open: carved doors, tile-end patterns, guardian lions at the hall (WD-06); KI-18.
+
+| Branch commit | Change | Verified by |
+|---|---|---|
+| phase2-main-hall | 大雄宝殿 on the central axis behind the 大悲殿 (reflection courtyard moved between the two halls, lotus pools moved beside the library/memorial path); three Buddhas, dais, caisson ceiling, murals, banners; dougong on all temple halls; ornate roofs; per-hall interior light (KI-9); offering tables merged (fewer draw calls); new zone `mahavira` with candle/legend/prostrations | 129/129 e2e incl. 10 new checks; scene +46.9k triangles (medium); draw calls at spawn 778 (was 792) |
 
 **Phase 3: animal kingdom**: cats and puppies with personalities and petting/feeding, then the wider 108-animal population with LOD and culling.
 

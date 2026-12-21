@@ -12,12 +12,12 @@
 | KI-6 | Low | Offerings store is a JSON file (fine for tens of thousands of items) | Migrate to PostgreSQL |
 | KI-7 | Low | No admin web UI; moderation is via API with curl | Simple admin page |
 | KI-8 | Low | Statues are stylised procedural models, less detailed than the reference's scanned statues | Commission or licence glTF models |
-| KI-9 | Low | Hall interiors are lit by one moving light; it is dimmer at the far corners | Baked lightmaps |
+| KI-9 | Low | ~~Hall interiors are lit by one moving light; dimmer at the far corners~~: **improved 2026-12-21 (Phase 2)**: each hall has its own light colour/strength/reach, the light leans towards the shrine, and an even indoor fill lights the corners. Still one point light and no baked lighting | Baked lightmaps if ever needed |
 | KI-10 | — | ~~No shareable card / show location~~: **fixed in v1.2** (keepsake cards, 📍 show location) | — |
 | KI-11 | Low | Background sound is now an opt-in setting (v1.2). iOS Safari may still pause it when the phone locks; untested on a real iPhone | Test on devices |
 | KI-12 | Info | The offline preview build has no multiplayer and saves offerings to the browser only | By design |
 | KI-13 | Info | Load tests ran with the generator on the same 4-core machine, so real capacity is likely higher | Re-test from a separate machine after deployment |
 | KI-17 | — | ~~Visitor stuck on "Preparing the temple grounds…" when WebGL fails~~: **fixed 2026-12-20** (46cbde0). Cause: `new App()` had no error handling. Now a translated message, light-graphics retry, no-3D link and no auto-enter loop | — |
-| KI-18 | Low | The Great Compassion Hall ceiling is 6.35 m, so the Guanyin statue is capped at that height (scale 0.9). A grander statue needs a taller hall interior, and a taller roof means re-checking the dragon's flight clearance | Raise the hall in Phase 2 and re-run the dragon clearance check |
+| KI-18 | Low | The Great Compassion Hall ceiling is 6.35 m, so the Guanyin statue is capped at that height (scale 0.9). A grander statue needs a taller hall interior, and a taller roof means re-checking the dragon's flight clearance. Phase 2 left this hall's height unchanged; the new 大雄宝殿 behind it is the tall hall (ceiling 7.2 m), and the dragon's waypoint behind it was raised to 20.5 m (min. clearance 3.4 m over its roof) | Raise the hall only if the Guanyin is enlarged; re-run the clearance check |
 | KI-19 | Info | No loading progress bar, and graphics quality is not picked from a device probe | Phase 1 backlog |
 | KI-14 | Info | Privacy notice drafted (/privacy.html, v1.2) but contact details are placeholders [ ]; no terms page | Owner to complete and review |

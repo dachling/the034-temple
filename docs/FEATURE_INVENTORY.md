@@ -28,13 +28,14 @@ on aspiration alone.
 
 | ID | Feature | Status | Evidence / note |
 |---|---|---|---|
-| WD-01 | 17 reachable areas (halls, courtyards, pond, tea, bamboo, waterfall, summit) | F | 16 "Environment: … reachable & visible" checks |
+| WD-01 | 18 reachable areas (halls, courtyards, pond, tea, bamboo, waterfall, summit) | F | 17 "Environment: … reachable & visible" checks |
 | WD-02 | Great Compassion Hall 大悲殿 with the Thousand-Armed Guanyin (rebuilt v1.5) | F | Draw calls under 1000; screenshots 2026-12-20 |
 | WD-03 | Six Guanyin legend corners with stories | F | 6 "Legends: corner …" checks |
 | WD-04 | Leaf-card trees, 8+ species | F | "Trees: crowns are built from leaf cards" |
-| WD-05 | Halls from the brief not yet built: 大雄宝殿, 地藏殿, 药师殿, 罗汉堂, 鼓楼, 茶室 (as hall), 素食堂, 客堂 | M | Existing: 大悲殿, 觀音殿, 禪堂, 藏經閣, 念恩堂, 雲水寮, bell tower |
-| WD-06 | Architectural detail (dougong, carved doors, tile patterns, guardian lions) | I | Procedural and simplified; see KI-8 |
-| WD-07 | Interior lighting | I | One moving light; dim corners (KI-9) |
+| WD-05 | Halls from the brief not yet built: 地藏殿, 药师殿, 罗汉堂, 鼓楼, 茶室 (as hall), 素食堂, 客堂 | M | Existing: 大雄宝殿 (Phase 2), 大悲殿, 觀音殿, 禪堂, 藏經閣, 念恩堂, 雲水寮, bell tower |
+| WD-06 | Architectural detail (dougong, carved doors, tile patterns, guardian lions) | I | Phase 2: dougong bracket rings under every temple hall's eaves (two tiers on the 大雄宝殿), hip ridges with guardian beasts, curled ridge-end ornaments, golden tiles and a flaming pearl on the Main Hall, white-stone balustrade. Carved doors and tile-end patterns still simple; see KI-8. e2e: "Architecture: dougong brackets …" |
+| WD-07 | Interior lighting | I | Phase 2: each hall has its own light colour, strength and reach; the light leans towards the shrine and an even indoor fill lights the corners (KI-9). No baked lightmaps. e2e: two "Halls:" checks |
+| WD-08 | 大雄宝殿 Main Buddha Hall: three Buddhas (Amitabha, Shakyamuni, Medicine Buddha) on a lotus dais with mandorlas; coffered ceiling and caisson, murals, banners, offering table, kneeling cushions; candle, prostrations, chant, kneel and a 6-language story | F | 6 "Main Buddha Hall:" checks (Buddhas, triangle budget, walk-in route, draw calls inside, candle, story) plus "Environment: mahavira" |
 
 ## 3. Living world
 
