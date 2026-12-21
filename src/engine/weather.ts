@@ -121,7 +121,9 @@ export class WeatherFx {
   /** Advance fades and particles. Returns true while the sky/fog blend is still moving. */
   update(t: number, cam: THREE.Vector3): boolean {
     const now = performance.now();
-    const rdt = Math.min(1, (now - this.last) / 1000); this.last = now;
+    // fades follow the clock even below 1 fps (a 1 s cap made very slow devices fade at half speed);
+    // the cap only stops a jump after a long pause such as a background tab
+    const rdt = Math.min(10, (now - this.last) / 1000); this.last = now;
     const c = this.cur, g = this.target;
     const before = c.overcast + c.mist + c.rain + c.snow;
     for (const k of ['rain', 'snow', 'mist', 'overcast', 'wind'] as const) c[k] = step(c[k], g[k], rdt, FADE_S);

@@ -97,7 +97,8 @@ try {
   // Path-finding: from the incense courtyard to behind the main hall (straight line is blocked by the hall).
   await T(A.page, () => { const c = window.__t034.controls; c.teleport(0, 20, Math.PI); c.walkTo(0, -12); });
   let pf = null;
-  for (let i = 0; i < 150; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
+  // walking is frame-stepped (max 0.1 s per frame), so at CI's ~2 fps it runs ~5x slower than real time: allow 5 min
+  for (let i = 0; i < 300; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
   check('Controls: walking routes around the main hall', Math.hypot(pf[0], pf[1] + 12) < 1, JSON.stringify(pf.slice(0, 2).map((v) => +v.toFixed(1))));
   // regression: starting wedged in the corner between two hall walls must not stop the walk
   await T(A.page, () => { const c = window.__t034.controls; c.teleport(11.4, 8.4, Math.PI); c.walkTo(0, -12); });
@@ -151,8 +152,11 @@ try {
   check('Ritual: wooden fish keeps rhythm', wf.act === 'woodfish' && wf.count >= 2 && wf.pose === 'woodfish', JSON.stringify(wf));
   await A.page.click('#act-stop');
 
-  await clickAction(A.page, 'candle'); await A.page.waitForTimeout(5500);
-  const lit = await T(A.page, () => { let n = 0; window.__t034.world.scene.traverse((o) => { if (o.material?.color?.getHex?.() === 0xffc35a && o.visible) n++; }); return n; });
+  // the candle ritual is 4 s of real time after a short walk to the kneeling spot; wait for the flames, not a fixed time
+  const flames = () => T(A.page, () => { let n = 0; window.__t034.world.scene.traverse((o) => { if (o.material?.color?.getHex?.() === 0xffc35a && o.visible) n++; }); return n; });
+  await clickAction(A.page, 'candle');
+  await until(async () => (await flames()) >= 4, 30000, 500);
+  const lit = await flames();
   check('Ritual: candle lighting lights the altar', lit >= 4, `flames visible=${lit}`);
 
   // ------------------------------------------------------------------ Phase 2: 大雄宝殿 Main Buddha Hall, hall lighting, dougong
@@ -181,8 +185,10 @@ try {
   await until(async () => (await T(A.page, () => window.__t034.world.indoorFill.intensity)) < 0.05, 10000, 300);
   check('Halls: the indoor fill switches off outdoors', (await T(A.page, () => window.__t034.world.indoorFill.intensity)) < 0.05);
   await teleport(A.page, 'mahavira'); await A.page.waitForTimeout(600);
-  await clickAction(A.page, 'candle'); await A.page.waitForTimeout(5500);
-  const litMH = await T(A.page, () => { let n = 0; const v = { x: 0, y: 0, z: 0 }; window.__t034.world.scene.traverse((o) => { if (o.material?.color?.getHex?.() === 0xffc35a && o.visible) { const p = o.getWorldPosition(o.position.clone()); if (Math.hypot(p.x, p.z + 38.6) < 4) n++; } }); return n; });
+  const flamesMH = () => T(A.page, () => { let n = 0; window.__t034.world.scene.traverse((o) => { if (o.material?.color?.getHex?.() === 0xffc35a && o.visible) { const p = o.getWorldPosition(o.position.clone()); if (Math.hypot(p.x, p.z + 38.6) < 4) n++; } }); return n; });
+  await clickAction(A.page, 'candle');
+  await until(async () => (await flamesMH()) >= 4, 30000, 500);
+  const litMH = await flamesMH();
   check('Main Buddha Hall: lighting a candle lights its own offering table', litMH >= 4, `flames visible=${litMH}`);
   await clickAction(A.page, 'legend');
   await A.page.waitForSelector('#modal-body .legend[data-legend="mahavira"]', { timeout: 15000 }).catch(() => {});

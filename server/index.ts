@@ -93,7 +93,9 @@ function leave(c: Client) {
   r.clients.delete(c.id); c.room = undefined;
   if (!r.clients.size) r.emptySince = Date.now();
   broadcast(r, { t: 'leave', id: c.id });
-  const tok = resume.get(c.token); if (tok) tok.expires = Date.now() + 60e3;
+  // (re)issue the resume ticket at disconnect: the one from join() may have been swept after 120 s online,
+  // which made every visitor who had stayed over two minutes come back as a stranger after a network blip
+  resume.set(c.token, { id: c.id, room: r.id, expires: Date.now() + 60e3 });
 }
 
 const clean = (s: unknown, max: number) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
