@@ -4,8 +4,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BUILDERS, M, WORLD_SPACE, buildStructure, swayUniform, type Built } from './architecture';
 import { LEGEND_BUILDERS, LEGEND_WORLD_SPACE, VIEWER, vcPrep } from './legends';
 import { FOLIAGE_BUILDERS } from './foliage';
+import { MAINHALL_BUILDERS } from './mainhall';
+import type { InteriorLook } from './architecture';
 
-Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS);
+Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS, MAINHALL_BUILDERS);
 WORLD_SPACE.add('gardenTrees');
 for (const k of LEGEND_WORLD_SPACE) WORLD_SPACE.add(k);
 import { buildDistantMountains, buildTerrain, depressions, heightAt } from './terrain';
@@ -43,6 +45,14 @@ export class World {
   interiors: THREE.Box3[] = [];
   /** single warm light that follows the visitor indoors (one light keeps phones fast) */
   interiorLight = new THREE.PointLight(0xffd6a0, 0, 16, 1.4);
+  /** each hall's own light colour, strength, fill and focus (same order as `interiors`) */
+  interiorLooks: InteriorLook[] = [];
+  /** soft even fill indoors so the far corners of a hall are not dark (KI-9); off outdoors */
+  indoorFill = new THREE.HemisphereLight(0xffd6a0, 0x4a3020, 0);
+  /** the hall the visitor is in, or null outdoors */
+  room: InteriorLook | null = null;
+  /** named structures (halls by plaque, others by id): triangle count and builder tags, for checks */
+  inventory: Record<string, { type: string; tris: number; dougong?: number; buddhas?: string[] }> = {};
   floors: NonNullable<Built['floors']> = [];
   apis: Record<string, Built['api']> = {};
   private updaters: NonNullable<Built['update']>[] = [];
@@ -79,7 +89,7 @@ export class World {
     this.sky.scale.setScalar(4000);
     const u = this.sky.material.uniforms;
     u.turbidity.value = 4; u.rayleigh.value = 1.4; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.85;
-    s.add(this.sky, this.hemi, this.sun, this.sun.target, this.interiorLight);
+    s.add(this.sky, this.hemi, this.sun, this.sun.target, this.interiorLight, this.indoorFill);
     this.sun.castShadow = settings.quality !== 'low';
     const sm = settings.quality === 'high' ? 4096 : 2048;
     this.sun.shadow.mapSize.set(sm, sm);
@@ -124,9 +134,26 @@ export class World {
       if (['hall', 'gate', 'bellTower', 'pavilion', 'pagoda'].includes(def.type)) {
         b.group.updateMatrixWorld(true);
         this.occluders.push(new THREE.Box3().setFromObject(b.group));
-        if (b.interior) this.interiors.push(b.interior.clone().applyMatrix4(b.group.matrixWorld));
+        if (b.interior) {
+          this.interiors.push(b.interior.clone().applyMatrix4(b.group.matrixWorld));
+          const look = { ...(b.interiorLook ?? { color: 0xffd6a0, intensity: 9, fill: 0.35, range: 16 }) };
+          look.focus = (look.focus?.clone() ?? new THREE.Vector3()).applyMatrix4(b.group.matrixWorld);
+          this.interiorLooks.push(look);
+        }
       }
       const key = (def.params?.id as string) ?? `${def.type}${i++}`;
+      const name = (def.params?.id ?? def.params?.plaque) as string | undefined;
+      if (name) {
+        const inv: World['inventory'][string] = { type: def.type, tris: 0 };
+        b.group.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh && m.geometry) inv.tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);
+          if (o.userData.dougong) inv.dougong = (inv.dougong ?? 0) + (o.userData.dougong as number);
+          if (o.userData.buddhas) inv.buddhas = o.userData.buddhas as string[];
+        });
+        inv.tris = Math.round(inv.tris);
+        this.inventory[name] = inv;
+      }
       if (b.api) this.apis[key] = b.api;
       // static parts are merged; anything with update/api stays live
       if (b.update || b.api) {
@@ -320,10 +347,22 @@ export class World {
 
   update(t: number, dt: number, camPos: THREE.Vector3, player?: THREE.Vector3) {
     if (player) {
+      // each hall has its own light (colour, strength, reach) that leans from the visitor towards the shrine,
+      // plus an even fill so the far corners stay readable (KI-9)
       const inside = this.interiorAt(player.clone().setY(player.y + 1));
-      const target = inside ? 9 : 0;
-      this.interiorLight.intensity += (target - this.interiorLight.intensity) * Math.min(1, dt * 4);
-      this.interiorLight.position.set(player.x, player.y + 3.2, player.z - 1.5);
+      const look = inside ? this.interiorLooks[this.interiors.indexOf(inside)] ?? null : null;
+      if (look) this.room = look;
+      const k = Math.min(1, dt * 4);
+      this.interiorLight.intensity += ((look?.intensity ?? 0) - this.interiorLight.intensity) * k;
+      this.indoorFill.intensity += ((look?.fill ?? 0) - this.indoorFill.intensity) * k;
+      if (!look && this.interiorLight.intensity < 0.05) this.room = null;
+      const r = this.room;
+      if (r) {
+        this.interiorLight.color.setHex(r.color); this.indoorFill.color.setHex(r.color);
+        this.interiorLight.distance = r.range;
+        const f = r.focus!;
+        this.interiorLight.position.set(player.x + (f.x - player.x) * 0.45, Math.max(player.y + 3.2, f.y), player.z + (f.z - player.z) * 0.45);
+      } else this.interiorLight.position.set(player.x, player.y + 3.2, player.z - 1.5);
     }
     swayUniform.value = t * (0.6 + this.windLevel);
     VIEWER.set(camPos.x, camPos.y, camPos.z);

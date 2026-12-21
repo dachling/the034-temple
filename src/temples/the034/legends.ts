@@ -7,6 +7,25 @@ import type { Localised } from '../../engine/types';
 export interface Legend { title: Localised; body: Localised; source: Localised }
 
 export const LEGENDS: Record<string, Legend> = {
+  mahavira: {
+    title: { en: 'The three Buddhas of the Main Hall', 'zh-Hans': '大雄宝殿三尊佛', 'zh-Hant': '大雄寶殿三尊佛', ms: 'Tiga Buddha di Dewan Utama', ko: '대웅전의 세 부처님', ja: '大雄宝殿の三尊仏' },
+    body: {
+      en: 'In the centre sits Shakyamuni, the Buddha of our world. On the night of his awakening under the Bodhi tree, Mara challenged his right to sit there. Shakyamuni said nothing. He simply touched the earth with his right hand, and the earth itself bore witness to his countless lives of kindness. Mara\u2019s army melted away, and at dawn he awoke. His right hand still reaches down to the earth.\n\nTo the west (your left) sits Amitabha, the Buddha of Infinite Light, holding a lotus. Long ago, as the monk Dharmakara, he vowed to make a Pure Land where anyone who calls his name with faith may be reborn.\n\nTo the east (your right) sits the Medicine Buddha, Bhaisajyaguru, with his jar of lapis-blue medicine. He made twelve great vows to heal the sick in body and mind.\n\nTogether they stand for the Buddhas of the east, this world and the west: wherever you are, light, healing and awakening are near.',
+      'zh-Hans': '中间端坐的是释迦牟尼佛，娑婆世界的本师。他在菩提树下成道之夜，魔王波旬质问他凭什么坐在那里。释迦牟尼佛一言不发，只以右手轻触大地，大地便为他无数世的善行作证。魔军顿时退散，黎明时分，他觉悟成佛。所以他的右手至今仍垂向大地。\n\n西边（您的左手边）是手持莲花的阿弥陀佛，无量光佛。他久远以前作法藏比丘时发下大愿：建立一方净土，凡至心称念他名号的众生，都能往生。\n\n东边（您的右手边）是药师琉璃光如来，手托琉璃药钵。他发十二大愿，医治众生身心的病苦。\n\n三尊佛合称“横三世佛”，代表东方、此土与西方：无论身在何处，光明、疗愈与觉悟都近在眼前。',
+      'zh-Hant': '中間端坐的是釋迦牟尼佛，娑婆世界的本師。他在菩提樹下成道之夜，魔王波旬質問他憑什麼坐在那裡。釋迦牟尼佛一言不發，只以右手輕觸大地，大地便為他無數世的善行作證。魔軍頓時退散，黎明時分，他覺悟成佛。所以他的右手至今仍垂向大地。\n\n西邊（您的左手邊）是手持蓮花的阿彌陀佛，無量光佛。他久遠以前作法藏比丘時發下大願：建立一方淨土，凡至心稱念他名號的眾生，都能往生。\n\n東邊（您的右手邊）是藥師琉璃光如來，手托琉璃藥缽。他發十二大願，醫治眾生身心的病苦。\n\n三尊佛合稱「橫三世佛」，代表東方、此土與西方：無論身在何處，光明、療癒與覺悟都近在眼前。',
+      ms: 'Di tengah duduk Buddha Shakyamuni, Buddha dunia kita. Pada malam beliau mencapai pencerahan di bawah pokok Bodhi, Mara mencabar haknya untuk duduk di situ. Shakyamuni tidak berkata apa-apa. Beliau hanya menyentuh bumi dengan tangan kanannya, dan bumi sendiri menjadi saksi kepada kebaikannya dalam kehidupan yang tidak terkira. Tentera Mara lenyap, dan pada waktu subuh beliau tercerahkan. Tangan kanannya masih menyentuh bumi.\n\nDi sebelah barat (kiri anda) duduk Amitabha, Buddha Cahaya Tanpa Batas, memegang bunga teratai. Dahulu, sebagai sami Dharmakara, beliau berikrar membina Tanah Suci bagi sesiapa yang menyeru namanya dengan yakin.\n\nDi sebelah timur (kanan anda) duduk Buddha Perubatan, Bhaisajyaguru, dengan balang ubat berwarna lazuardi. Beliau membuat dua belas ikrar besar untuk menyembuhkan penyakit tubuh dan minda.\n\nBersama-sama mereka melambangkan Buddha di timur, dunia ini dan barat: di mana pun anda berada, cahaya, penyembuhan dan pencerahan sentiasa dekat.',
+      ko: '가운데에는 우리 세계의 부처님이신 석가모니불이 앉아 계십니다. 보리수 아래에서 깨달음을 얻던 밤, 마왕 마라가 그 자리에 앉을 자격을 따졌습니다. 석가모니불은 아무 말 없이 오른손으로 땅을 짚었고, 대지가 그분이 셀 수 없는 생 동안 쌓은 선행을 증명했습니다. 마라의 군대는 물러갔고, 새벽에 그분은 깨달음을 이루셨습니다. 그래서 그분의 오른손은 지금도 땅을 가리킵니다.\n\n서쪽(왼쪽)에는 연꽃을 든 아미타불, 무량광불이 계십니다. 아득한 옛날 법장 비구였을 때, 믿음으로 그 이름을 부르는 이는 누구나 태어날 수 있는 정토를 세우겠다고 서원하셨습니다.\n\n동쪽(오른쪽)에는 유리색 약그릇을 든 약사여래가 계십니다. 몸과 마음의 병을 고치겠다는 열두 가지 큰 서원을 세우셨습니다.\n\n세 분은 동방, 이 세계, 서방의 부처님을 나타냅니다. 어디에 있든 빛과 치유와 깨달음은 가까이 있습니다.',
+      ja: '中央に坐すのは、私たちの世界の仏、釈迦牟尼仏です。菩提樹の下で悟りを開いた夜、魔王マーラがそこに坐る資格を問いただしました。釈迦は何も言わず、右手でそっと大地に触れました。すると大地そのものが、数えきれない生で積んだ善行の証人となりました。魔の軍勢は消え去り、夜明けに釈迦は悟りを開きました。その右手は今も大地に触れています。\n\n西（向かって左）には、蓮華を持つ阿弥陀仏、無量光仏が坐しています。はるか昔、法蔵菩薩であったとき、信心をもってその名を称える者は誰でも生まれることのできる浄土を建てると誓いました。\n\n東（向かって右）には、瑠璃色の薬壺を持つ薬師如来が坐しています。身と心の病を癒す十二の大願を立てました。\n\n三尊は東方・この世界・西方の仏を表します。どこにいても、光と癒やしと目覚めはすぐそばにあります。',
+    },
+    source: {
+      en: 'Sources: the earth-touching story is told in the early lives of the Buddha (for example the Lalitavistara); Amitabha\u2019s vows in the Larger Sukhavativyuha Sutra; the Medicine Buddha\u2019s twelve vows in the Bhaisajyaguru Sutra.',
+      'zh-Hans': '出处：触地降魔见于早期佛传（如《方广大庄严经》）；阿弥陀佛大愿见于《无量寿经》；药师佛十二大愿见于《药师琉璃光如来本愿功德经》。',
+      'zh-Hant': '出處：觸地降魔見於早期佛傳（如《方廣大莊嚴經》）；阿彌陀佛大願見於《無量壽經》；藥師佛十二大願見於《藥師琉璃光如來本願功德經》。',
+      ms: 'Sumber: kisah menyentuh bumi diceritakan dalam riwayat awal Buddha (contohnya Lalitavistara); ikrar Amitabha dalam Sutra Sukhavativyuha Besar; dua belas ikrar Buddha Perubatan dalam Sutra Bhaisajyaguru.',
+      ko: '출처: 땅을 짚어 마라를 항복시킨 이야기는 초기 불전(예: 『방광대장엄경』)에, 아미타불의 서원은 『무량수경』에, 약사여래의 열두 서원은 『약사유리광여래본원공덕경』에 전합니다.',
+      ja: '出典：触地降魔の話は初期の仏伝（『方広大荘厳経』など）、阿弥陀仏の誓願は『無量寿経』、薬師如来の十二大願は『薬師瑠璃光如来本願功徳経』に説かれています。',
+    },
+  },
   mainHall: {
     title: { en: 'Thousand arms, thousand eyes', 'zh-Hans': '千手千眼观音', 'zh-Hant': '千手千眼觀音', ms: 'Seribu lengan, seribu mata', ko: '천수천안관음', ja: '千手千眼観音' },
     body: {

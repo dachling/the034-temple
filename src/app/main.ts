@@ -647,7 +647,7 @@ class App {
         onEnd: (done) => { if (done) toast(t('done.incense')); },
       }); }
       case 'candle': {
-        const altar = z?.id === 'guanyin' ? 'guanyinAltar' : z?.id === 'memorial' ? 'memorialAltar' : 'mainAltar';
+        const altar = z?.id === 'guanyin' ? 'guanyinAltar' : z?.id === 'memorial' ? 'memorialAltar' : z?.id === 'mahavira' ? 'mahaviraAltar' : 'mainAltar';
         return R.start({
           id: 'candle', title: t('action.candle'), pose: 'kneel', duration: 4, stand: zoneStand, face: zoneFace,
           onEnd: (done) => { if (done) { this.world.apis[altar]?.light(); this.net.send({ t: 'act', k: 'candle', d: altar }); toast(t('done.candle')); } },
@@ -911,7 +911,7 @@ class App {
     if (this.sound.chanting) { this.sound.stopChant(); if (this.runner.spec?.id === 'chant') this.runner.stop(true); }
     else {
       this.sound.start(); this.sound.startChant();
-      if (withPose) this.runner.start({ id: 'chant', title: t('action.chant'), pose: this.zone?.id === 'mainHall' ? 'kneel' : 'palms', stand: this.zone?.stand, face: this.zone?.face, status: () => t('act.chantHint'), onEnd: () => this.sound.stopChant() });
+      if (withPose) this.runner.start({ id: 'chant', title: t('action.chant'), pose: this.zone?.id === 'mainHall' || this.zone?.id === 'mahavira' ? 'kneel' : 'palms', stand: this.zone?.stand, face: this.zone?.face, status: () => t('act.chantHint'), onEnd: () => this.sound.stopChant() });
       toast(t('chant.note'));
     }
     this.tickHud();

@@ -3,7 +3,8 @@ import { SCRIPTURES } from './scriptures';
 
 // Layout: the visitor arrives from the south (+z) and walks north (-z) along the
 // central axis: gate -> lantern garden -> incense courtyard (bell tower & pagoda)
-// -> Great Compassion Hall (Thousand-Armed Guanyin) -> reflection courtyard -> monastery quarters.
+// -> Great Compassion Hall (Thousand-Armed Guanyin) -> reflection courtyard -> Main Buddha Hall (the three
+// Buddhas) -> monastery quarters.
 // Six legend corners around the grounds tell stories of Guanyin.
 const PI = Math.PI;
 
@@ -38,13 +39,13 @@ const structures: StructureDef[] = [
   { type: 'stoneLantern', pos: [-6, 44] }, { type: 'stoneLantern', pos: [6, 44] },
   { type: 'stoneLantern', pos: [-6, 18] }, { type: 'stoneLantern', pos: [6, 18] },
   // Great Compassion Hall: Thousand-Armed, Thousand-Eyed Guanyin with the Golden Boy (Sudhana) and Jade Girl (Longnü)
-  { type: 'hall', pos: [0, 0], params: { w: 22, d: 16, h: 5.8, double: true, plaque: '大悲殿' } },
+  { type: 'hall', pos: [0, 0], params: { w: 22, d: 16, h: 5.8, double: true, plaque: '大悲殿', look: { color: 0xffe4cc, intensity: 10, fill: 0.45, range: 18 } } },
   { type: 'thousandArmGuanyin', pos: [0, -4.8], params: { y: 0.6, scale: 0.9, id: 'thousandArm' } },
   { type: 'attendant', pos: [-4.4, -1.8], scale: 1.3, params: { y: 0.6, kind: 'sudhana', id: 'goldenBoy' } },
   { type: 'attendant', pos: [4.4, -1.8], scale: 1.3, params: { y: 0.6, kind: 'longnu', id: 'jadeGirl' } },
   { type: 'altar', pos: [0, -1.0], params: { y: 0.6, w: 5.5, id: 'mainAltar' } },
   // Guanyin Hall (west), Meditation Hall (east)
-  { type: 'hall', pos: [-32, 0], rot: PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '觀音殿' } },
+  { type: 'hall', pos: [-32, 0], rot: PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '觀音殿', look: { color: 0xeef0ff, intensity: 8, fill: 0.4, range: 16 } } },
   { type: 'guanyin', pos: [-35.6, 0], rot: PI / 2, params: { y: 0.6, scale: 0.9 } },
   { type: 'altar', pos: [-33.3, 0], rot: PI / 2, params: { y: 0.6, w: 3.6, id: 'guanyinAltar', lit: true } },
   { type: 'hall', pos: [32, 0], rot: -PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '禪堂', interior: 'meditation' } },
@@ -54,9 +55,19 @@ const structures: StructureDef[] = [
   { type: 'hall', pos: [32, -32], rot: -PI / 2, params: { w: 14, d: 12, h: 4.6, plaque: '念恩堂', interior: 'memorial' } },
   { type: 'altar', pos: [34.2, -32], rot: -PI / 2, params: { y: 0.6, w: 4, id: 'memorialAltar' } },
   // Reflection courtyard and monastery quarters
-  { type: 'zenGarden', pos: [0, -28], params: { w: 18, d: 10 } },
-  { type: 'bench', pos: [0, -21.5] },
-  { type: 'hall', pos: [0, -56], params: { w: 28, d: 8, h: 3.8, plaque: '雲水寮', base: 0.4, roofH: 2.6 } },
+  { type: 'zenGarden', pos: [-8.5, -16.5], params: { w: 8, d: 6 } },
+  { type: 'zenGarden', pos: [8.5, -16.5], params: { w: 8, d: 6 } },
+  { type: 'bench', pos: [-8.5, -21] }, { type: 'bench', pos: [8.5, -21] },
+  { type: 'path', pos: [0, 0], params: { points: [[0, -10.5], [0, -23.5]], width: 3 } },
+  { type: 'path', pos: [0, 0], params: { points: [[-15, -23.5], [15, -23.5]], width: 3 } },
+  // 大雄宝殿 Main Buddha Hall: the grandest hall, on a raised white-stone terrace with golden roof tiles, two tiers of
+  // dougong brackets and ridge ornaments. Inside, the three Buddhas on a lotus dais: Amitabha (west), Shakyamuni
+  // (centre, touching the earth) and the Medicine Buddha (east), with an offering table and kneeling cushions.
+  { type: 'hall', pos: [0, -36], params: { y: 0, w: 24, d: 16, h: 7.2, base: 0.9, double: true, grand: true, lift: 2.6, roofH: 3.8, roofTint: 'gold', balustrade: true, plaque: '大雄寶殿', interior: 'mahavira' } },
+  { type: 'buddhaTriad', pos: [0, -39.85], params: { y: 0.9, id: 'buddhaTriad', cushionZ: 3.9 } },
+  { type: 'altar', pos: [0, -38.6], params: { y: 0.9, w: 6.5, id: 'mahaviraAltar' } },
+  { type: 'stoneLantern', pos: [-5.5, -23] }, { type: 'stoneLantern', pos: [5.5, -23] },
+  { type: 'hall', pos: [0, -56], params: { w: 28, d: 8, h: 3.8, plaque: '雲水寮', base: 0.4, roofH: 2.6, dougong: false } },
   // Outside the walls: lotus pond & tea pavilion (west), bamboo forest (east), waterfall (north-west), mountain trail (north-east)
   { type: 'pond', pos: [-62, 30], params: { r: 11, id: 'pond', y: 0 } },
   { type: 'pavilion', pos: [-60, 12], params: { r: 3.4, sides: 6, tea: true } },
@@ -88,7 +99,7 @@ const structures: StructureDef[] = [
 
   // The white dragon (the Dragon Girl in dragon form) circling the temple with her pearl
   { type: 'whiteDragon', pos: [0, 0], params: { id: 'dragon', speed: 7, label: 'Dragon Girl · 龙女', // low flight: she skims the courtyards and the lotus pond, rising only to clear roofs, trees and the bamboo
-    points: [[0, 80, 12.5], [0, 52, 13], [-5, 32, 6], [-12, 19, 6], [-26, 19, 13.5], [-46, 30, 9], [-60, 30, 10], [-64, -6, 9.5], [-44, -58, 6], [0, -42, 16], [30, -62, 13], [54, -24, 6], [62, 16, 20.5], [38, 54, 6], [14, 76, 11.5]] } },
+    points: [[0, 80, 12.5], [0, 52, 13], [-5, 32, 6], [-12, 19, 6], [-26, 19, 13.5], [-46, 30, 9], [-60, 30, 10], [-64, -6, 9.5], [-44, -58, 6], [0, -44, 20.5], [30, -62, 13], [54, -24, 6], [62, 16, 20.5], [38, 54, 6], [14, 76, 11.5]] } },
 
   // Pairs of animals dear to Buddhist stories (male and female)
   { type: 'animalPair', pos: [0, 67], params: { kind: 'lion', gap: 15 } },
@@ -104,8 +115,8 @@ const structures: StructureDef[] = [
 
   // Lotus everywhere: glazed lotus pots, lotus pools and glowing lotus lamps
   { type: 'lotusPots', pos: [0, 0], params: { points: [[-2.9, 90], [2.9, 90], [-2.9, 76], [2.9, 76], [-2.9, 70], [2.9, 70], [-10, 24], [10, 24], [-10, 36], [10, 36], [-9, 12], [9, 12], [-11, -21], [11, -21]] } },
-  { type: 'lotusPool', pos: [-9, -41], params: { w: 8, d: 4 } },
-  { type: 'lotusPool', pos: [9, -41], params: { w: 8, d: 4 } },
+  { type: 'lotusPool', pos: [-20.5, -38], params: { w: 4, d: 7 } },
+  { type: 'lotusPool', pos: [20.5, -38], params: { w: 4, d: 7 } },
   { type: 'lotusLamps', pos: [0, 0], params: { points: [[-3.4, 100], [3.4, 100], [-3.4, 94], [3.4, 94], [-3.4, 80], [3.4, 80], [-6.5, 56], [6.5, 56], [-6.5, 40], [6.5, 40], [-17, 20], [17, 20], [-17, -10], [17, -10], [-17, -40], [17, -40], [-51, 22], [-52, 40], [32, 22], [24, -16], [-24, -16], [20, 48], [-60, 56]] } },
 ];
 
@@ -123,7 +134,8 @@ const zones: ZoneDef[] = [
   z('meditation', 'Meditation Hall', '禅堂', '禪堂', 'Dewan Meditasi', '선원', '禅堂', [30, 0], 7, ['meditate'], [30, 0], [37, 0]),
   z('library', 'Scripture Library', '藏经阁', '藏經閣', 'Perpustakaan Kitab', '장경각', '経蔵', [-30, -32], 7, ['scripture'], [-30, -32], [-36, -32]),
   z('memorial', 'Memorial Hall', '念恩堂', '念恩堂', 'Dewan Peringatan', '추모관', '追悼堂', [30, -32], 7, ['memorial', 'candle'], [30.8, -32], [36, -32]),
-  z('reflection', 'Reflection Courtyard', '静思庭院', '靜思庭院', 'Halaman Renungan', '성찰의 뜰', '内省の庭', [0, -27], 11, ['meditate', 'gratitude', 'journal'], [0, -21], [0, -28]),
+  z('reflection', 'Reflection Courtyard', '静思庭院', '靜思庭院', 'Halaman Renungan', '성찰의 뜰', '内省の庭', [0, -17], 6.5, ['meditate', 'gratitude', 'journal'], [0, -13.5], [0, -36]),
+  z('mahavira', 'Main Buddha Hall', '大雄宝殿', '大雄寶殿', 'Dewan Utama Buddha', '대웅전', '大雄宝殿', [0, -34], 8, ['legend', 'prostrate108', 'candle', 'chant', 'kneel'], [0, -35.7], [0, -41.7]),
   z('quarters', 'Monastery Quarters', '僧寮', '僧寮', 'Kuarters Biara', '요사채', '僧坊', [0, -52], 12, ['sit']),
   z('pond', 'Lotus Pond', '莲花池', '蓮花池', 'Kolam Teratai', '연못', '蓮池', [-62, 30], 15, ['koi', 'lotus'], [-52, 36], [-62, 30]),
   z('tea', 'Tea Pavilion', '茶亭', '茶亭', 'Pavilion Teh', '찻집 정자', '茶亭', [-60, 12], 6, ['tea'], [-60, 13.6], [-60, 12]),

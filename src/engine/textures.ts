@@ -100,6 +100,47 @@ export const Tex = {
     }
     return tex(c, 1);
   }),
+  /** One painted ceiling coffer: blue-green field, gold frame and an eight-petal lotus roundel (tiles). */
+  coffers: () => cached('coffers', () => {
+    const [c, g] = canvas(128, 128);
+    g.fillStyle = '#1f5a52'; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#2c4f86'; g.fillRect(10, 10, 108, 108);
+    g.strokeStyle = '#d9b25a'; g.lineWidth = 4; g.strokeRect(10, 10, 108, 108);
+    g.fillStyle = '#e9c46a'; g.beginPath(); g.arc(64, 64, 38, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      g.fillStyle = i % 2 ? '#f3d9e0' : '#f6efe0';
+      g.beginPath(); g.ellipse(64 + Math.cos(a) * 20, 64 + Math.sin(a) * 20, 15, 8, a, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = '#c2462e'; g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+    for (const [x, y] of [[10, 10], [118, 10], [10, 118], [118, 118]]) { g.fillStyle = '#c2462e'; g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill(); }
+    return tex(c, 1);
+  }),
+  /** Wall mural: rows of small seated Buddhas with halos above drifting clouds (a "thousand Buddhas" wall). */
+  mural: () => cached('mural', () => {
+    const [c, g] = canvas(1024, 384);
+    const r = rand(21);
+    const grd = g.createLinearGradient(0, 0, 0, 384);
+    grd.addColorStop(0, '#7d2f22'); grd.addColorStop(1, '#5a2018');
+    g.fillStyle = grd; g.fillRect(0, 0, 1024, 384);
+    // clouds along the bottom
+    g.strokeStyle = 'rgba(240,214,150,0.55)'; g.lineWidth = 3;
+    for (let x = 20; x < 1024; x += 70) for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + k * 14, 340 - (k % 2) * 8, 12 + k * 3, Math.PI, Math.PI * 2.1); g.stroke(); }
+    // rows of seated figures with halos
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 18; i++) {
+      const x = 32 + i * 55 + (row % 2) * 27, y = 70 + row * 92;
+      g.fillStyle = ['#2c5a8c', '#2f7a63', '#b5562f'][(i + row) % 3];
+      g.beginPath(); g.ellipse(x, y + 4, 22, 26, 0, 0, Math.PI * 2); g.fill(); // body halo
+      g.fillStyle = '#e9c46a'; g.beginPath(); g.arc(x, y - 18, 11, 0, Math.PI * 2); g.fill(); // head halo
+      g.fillStyle = '#f1d9a0';
+      g.beginPath(); g.ellipse(x, y + 22, 16, 6, 0, 0, Math.PI * 2); g.fill(); // crossed legs
+      g.beginPath(); g.moveTo(x - 9, y + 20); g.quadraticCurveTo(x, y - 14, x + 9, y + 20); g.fill(); // body
+      g.beginPath(); g.arc(x, y - 16, 6, 0, Math.PI * 2); g.fill(); // head
+      g.fillStyle = 'rgba(255,240,200,' + (0.3 + r() * 0.3) + ')'; g.fillRect(x - 12, y + 30, 24, 3); // lotus seat
+    }
+    g.strokeStyle = '#d9b25a'; g.lineWidth = 8; g.strokeRect(4, 4, 1016, 376);
+    return tex(c, 1);
+  }),
   sky: () => cached('cloud', () => {
     const [c, g] = canvas(128, 128);
     const grd = g.createRadialGradient(64, 64, 4, 64, 64, 62);
