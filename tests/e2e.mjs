@@ -285,7 +285,7 @@ try {
   // a clear night stays bright and readable (moonlight, glowing lotus lamps)
   await teleport(A.page, 'incense');
   const nightB = await T(A.page, () => {
-    const a = window.__t034; a.world.setWeather('clear'); a.world.setTimeOfDay(0.95);
+    const a = window.__t034; a.world.setWeather('clear', true); a.world.setTimeOfDay(0.95);
     a.renderer.toneMappingExposure = 0.95 + a.world.night * 0.3; a.controls.update(0.016); a.renderer.render(a.world.scene, a.camera);
     const gl = a.renderer.getContext(); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; const px = new Uint8Array(4 * 16); let s = 0, n = 0;
     for (const [fx, fy] of [[0.5, 0.3], [0.5, 0.7], [0.2, 0.5], [0.8, 0.5]]) { gl.readPixels(Math.floor(w * fx), Math.floor(h * fy), 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0; i < 16; i += 4) { s += px[i] + px[i + 1] + px[i + 2]; n += 3; } }
@@ -293,6 +293,46 @@ try {
   });
   check('Night: the grounds stay bright enough to see at night', nightB.night > 0.9 && nightB.b > 45, JSON.stringify({ ...nightB, b: +nightB.b.toFixed(0) }));
   await snap(A.page, `${SHOTS}/night-clear.png`);
+
+  // ------------------------------------------------------------------ Phase 4: weather fades and seasons
+  await T(A.page, () => { window.__t034.world.setWeather('clear', true); window.__t034.world.setTimeOfDay(0.45); });
+  const wx0 = await T(A.page, () => { const w = window.__t034.world; w.setWeather('rain'); return { settled: w.weatherSettled(), rain: w.fx.cur.rain }; });
+  const rainDone = await until(() => T(A.page, () => window.__t034.world.weatherSettled()), 30000, 500);
+  const wx1 = await T(A.page, () => { const w = window.__t034.world; return { rain: w.fx.cur.rain, wet: +w.fx.cur.wet.toFixed(2), overcast: w.fx.cur.overcast, audioRain: w.rain }; });
+  check('Weather: rain fades in over a few seconds instead of switching', !wx0.settled && wx0.rain < 0.5 && rainDone && wx1.rain === 1 && wx1.overcast === 0.55 && wx1.wet > 0.9 && wx1.audioRain === 1, JSON.stringify({ wx0, rainDone, wx1 }));
+  await snap(A.page, `${SHOTS}/weather-rain.png`);
+  await T(A.page, () => window.__t034.world.setWeather('mist'));
+  const mistDone = await until(() => T(A.page, () => window.__t034.world.weatherSettled()), 60000, 500);
+  const wx2 = await T(A.page, () => { const w = window.__t034.world; return { rain: w.fx.cur.rain, mist: w.fx.mistLevel, fogFar: Math.round(w.scene.fog.far), wet: w.fx.cur.wet }; });
+  check('Weather: rain fades out to mist, fog closes in and the ground dries', mistDone && wx2.rain === 0 && wx2.mist === 1 && wx2.fogFar < 130 && wx2.wet < 0.01, JSON.stringify({ mistDone, ...wx2 }));
+  await snap(A.page, `${SHOTS}/weather-mist.png`);
+  await T(A.page, () => { const w = window.__t034.world; w.setWeather('clear', true); w.setTimeOfDay(0.27); });
+  const dawn = await T(A.page, () => window.__t034.world.fx.mistLevel);
+  check('Weather: morning mist at dawn on a clear day', dawn > 0.3, `mist=${dawn.toFixed(2)}`);
+  await T(A.page, () => window.__t034.world.setTimeOfDay(0.45));
+  // every season builds (light graphics, snowing) without errors, with its own dressing
+  const seasons = await T(A.page, () => {
+    const a = window.__t034, out = {};
+    for (const s of ['spring', 'summer', 'autumn', 'winter']) {
+      try {
+        const w = new a.world.constructor(a.world.cfg, { quality: 'low', season: s, weather: 'snow', time: 'day' });
+        let lotus = false; w.scene.traverse((o) => { if (o.name === 'lotusBloom') lotus = true; });
+        out[s] = { ok: true, lotus, cover: w.fx.cur.cover, snow: w.fx.cur.snow };
+      } catch (e) { out[s] = { ok: false, err: String(e) }; }
+    }
+    // the shared snow/wet shader inputs belong to the visible world again
+    a.world.setWeather('clear', true);
+    return out;
+  });
+  check('Seasons: all four build, summer has lotus bloom, winter roofs fully snow-covered', Object.values(seasons).every((s) => s.ok && s.snow === 1) && seasons.summer.lotus && !seasons.winter.lotus && seasons.winter.cover === 1 && seasons.spring.cover === 0.85, JSON.stringify(seasons));
+  const greet = await T(A.page, async () => {
+    const a = window.__t034; localStorage.removeItem('t034.greeted');
+    const first = a.seasonGreeting(), again = a.seasonGreeting();
+    await new Promise((r) => setTimeout(r, 3000));
+    return { first, again, toast: document.querySelector('#toasts').textContent, season: a.world.season };
+  });
+  const greetWord = { spring: /Spring/, summer: /Summer/, autumn: /Autumn/, winter: /Winter/ }[greet.season];
+  check('Seasons: seasonal greeting shown once per season', greet.first && !greet.again && greetWord.test(greet.toast), JSON.stringify(greet).slice(0, 200));
 
   // ------------------------------------------------------------------ v1.1 interactive features
   await T(A.page, () => { window.__t034.world.setWeather('clear'); window.__t034.world.setTimeOfDay(0.45); });

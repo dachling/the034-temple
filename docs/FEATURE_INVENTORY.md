@@ -41,7 +41,7 @@ on aspiration alone.
 | ID | Feature | Status | Evidence / note |
 |---|---|---|---|
 | LW-01 | Day / night with moonlight; night stays visible | F | "Night: the grounds stay bright enough" |
-| LW-02 | Weather (5 types) and 4 seasons | I | "Weather & time: night rain renders"; seasons not individually tested |
+| LW-02 | Weather (5 types, fading in/out over ~5 s; rain streaks, mist banks, morning mist, wet ground, settling snow) and 4 seasons (spring petals, summer lotus bloom, red/gold autumn leaves, snow on roofs), seasonal greeting in 6 languages | F | "Weather: rain fades in…", "Weather: rain fades out to mist…", "Weather: morning mist at dawn…", "Seasons: all four build…", "Seasons: seasonal greeting…" (Phase 4, branch `phase4-weather`) |
 | LW-03 | White dragon flying a low route around the grounds | F | 2 "Legends: dragon / moving" checks, mane check |
 | LW-04 | Animal pairs (incl. foxes, red pandas) that blink | F | "Animals: every pair blinks" |
 | LW-05 | Koi that gather at food, shared over the network | F | 5 "Koi: …" checks |

@@ -1233,7 +1233,15 @@ class App {
 
   // ------------------------------------------------------------------ first-visit orientation
   /** Show the three-step welcome once per device, unless the visitor has seen it already. */
-  maybeOrient() { if (!localStorage.getItem('t034.oriented')) this.showOrientation(); }
+  maybeOrient() { if (!localStorage.getItem('t034.oriented')) this.showOrientation(); else this.seasonGreeting(); }
+  /** A short seasonal welcome, shown once per season (first-time visitors get the tour instead). */
+  seasonGreeting() {
+    const key = `${new Date().getFullYear()}-${this.world.season}`;
+    if (localStorage.getItem('t034.greeted') === key) return false;
+    localStorage.setItem('t034.greeted', key);
+    setTimeout(() => toast(t('greet.' + this.world.season), 6000), 2500);
+    return true;
+  }
   showOrientation(step = 1) {
     const box = $('orient');
     $('hint').style.opacity = '0'; // the tour replaces the one-line hint

@@ -10,7 +10,10 @@ WORLD_SPACE.add('gardenTrees');
 for (const k of LEGEND_WORLD_SPACE) WORLD_SPACE.add(k);
 import { buildDistantMountains, buildTerrain, depressions, heightAt } from './terrain';
 import { Tex } from './textures';
+import { WeatherFx, buildLotusBloom, leafPalette, weatherPatch } from './weather';
 import type { Collider, Quality, Season, TempleConfig, TimeMode, Weather } from './types';
+
+const WHITE = new THREE.Color(0xffffff);
 
 export interface WorldSettings { quality: Quality; season: Season; weather: Weather; time: TimeMode }
 
@@ -50,8 +53,10 @@ export class World {
   private stars!: THREE.Points;
   private moon!: THREE.Mesh;
   private clouds: THREE.Sprite[] = [];
-  private precip?: THREE.Points;
-  private precipKind: 'rain' | 'snow' | null = null;
+  /** weather fades, rain/snow/mist effects (see weather.ts) */
+  fx?: WeatherFx;
+  private frac = 0.45;
+  private skyRefresh = 0;
   private leaves?: THREE.Points;
   private birds: { o: THREE.Group; r: number; h: number; sp: number; ph: number; c: THREE.Vector2 }[] = [];
   private butterflies: { o: THREE.Group; c: THREE.Vector3; ph: number }[] = [];
@@ -88,7 +93,9 @@ export class World {
 
     depressions.length = 0;
     for (const d of cfg.structures) if (d.type === 'pond') depressions.push({ x: d.pos[0], z: d.pos[1], r: (d.params?.r as number) ?? 12, depth: 1.3 });
-    s.add(buildTerrain(this.season, settings.quality));
+    const terrain = buildTerrain(this.season, settings.quality);
+    weatherPatch(terrain.material, true); // wet sheen in rain, settling snow
+    s.add(terrain);
     yield 0.08;
     s.add(buildDistantMountains());
     yield 0.12;
@@ -97,7 +104,8 @@ export class World {
     this.buildSkyBits();
     yield 0.9;
     this.buildLife();
-    this.setWeather(this.weather);
+    this.buildSeason();
+    this.setWeather(this.weather, true);
     yield 1;
   }
 
@@ -215,43 +223,53 @@ export class World {
       this.scene.add(o);
     }
     // falling leaves / petals
-    const nl = this.settings.quality === 'low' ? 120 : 360;
-    const lp = new Float32Array(nl * 3);
-    for (let i = 0; i < nl; i++) lp.set([(Math.random() - 0.5) * 160, Math.random() * 14, (Math.random() - 0.5) * 160], i * 3);
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
-    const leafCol = ({ spring: 0xffc0d4, summer: 0x8bbf5a, autumn: 0xd8692e, winter: 0xffffff } as const)[this.season];
-    this.leaves = new THREE.Points(lg, new THREE.PointsMaterial({ color: leafCol, size: this.season === 'winter' ? 0.12 : 0.22, transparent: true, opacity: this.season === 'summer' ? 0.5 : 0.9 }));
+    const q = this.settings.quality;
+    const nl = Math.round((q === 'low' ? 120 : q === 'medium' ? 360 : 600) * (this.season === 'summer' ? 0.5 : 1));
+    const lp = new Float32Array(nl * 3), lc = new Float32Array(nl * 3);
+    const pal = leafPalette(this.season).map((h) => new THREE.Color(h));
+    for (let i = 0; i < nl; i++) {
+      lp.set([(Math.random() - 0.5) * 160, Math.random() * 14, (Math.random() - 0.5) * 160], i * 3);
+      const c = pal[i % pal.length]; lc.set([c.r, c.g, c.b], i * 3);
+    }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.BufferAttribute(lc, 3));
+    // soft round petals/leaves (spring and autumn a little larger so they read from the default camera)
+    const size = { spring: 0.42, summer: 0.22, autumn: 0.46, winter: 0.14 }[this.season];
+    this.leaves = new THREE.Points(lg, new THREE.PointsMaterial({ vertexColors: true, map: Tex.soft(), size, transparent: true, depthWrite: false, opacity: this.season === 'summer' ? 0.55 : 0.95 }));
     this.leaves.frustumCulled = false;
     this.scene.add(this.leaves);
   }
 
-  setWeather(w: Exclude<Weather, 'auto'>) {
-    this.weather = w;
-    if (this.precip) { this.scene.remove(this.precip); this.precip.geometry.dispose(); this.precip = undefined; }
-    this.precipKind = w === 'rain' ? 'rain' : w === 'snow' ? 'snow' : null;
-    if (this.precipKind) {
-      const n = this.settings.quality === 'low' ? 1500 : 5000;
-      const p = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) p.set([(Math.random() - 0.5) * 80, Math.random() * 40, (Math.random() - 0.5) * 80], i * 3);
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-      this.precip = new THREE.Points(g, new THREE.PointsMaterial(this.precipKind === 'rain'
-        ? { color: 0xaec4d6, size: 0.08, transparent: true, opacity: 0.6 }
-        : { color: 0xffffff, size: 0.18, transparent: true, opacity: 0.95, map: Tex.soft(), depthWrite: false }));
-      this.precip.frustumCulled = false;
-      this.scene.add(this.precip);
-    }
-    this.rain = w === 'rain' ? 1 : 0;
-    this.windLevel = w === 'rain' ? 0.8 : w === 'cloudy' ? 0.5 : 0.25;
+  /** Season dressing: snow-capable roofs, wet-capable paving, summer lotus bloom. */
+  private buildSeason() {
+    for (const m of [M.roof, M.roofDark]) weatherPatch(m, true);
+    for (const m of [M.stone, M.stonePlain, M.gravel]) weatherPatch(m, false);
+    if (this.season === 'summer') { const l = buildLotusBloom(this.cfg.structures, this.settings.quality); if (l) this.scene.add(l); }
+    this.fx = new WeatherFx(this.scene, this.settings.quality, this.season);
   }
 
+  /** Change the weather. It fades over a few seconds unless `instant` (used at load). */
+  setWeather(w: Exclude<Weather, 'auto'>, instant = false) {
+    this.weather = w;
+    if (!this.fx) return;
+    this.fx.set(w, instant);
+    this.rain = this.fx.cur.rain; this.windLevel = this.fx.cur.wind;
+    if (instant) this.setTimeOfDay(this.frac);
+  }
+
+  /** True once a weather change has finished fading in. */
+  weatherSettled() { return this.fx?.settled() ?? true; }
+
   setTimeOfDay(frac: number) {
+    this.frac = frac;
+    if (!this.moon) return; // sky not built yet
+    const wx = this.fx?.cur;
     const ang = (frac - 0.25) * Math.PI * 2; // sunrise at 06:00
     const elev = Math.sin(ang);
     const sunDir = new THREE.Vector3(Math.cos(ang) * 0.8, elev, 0.45).normalize();
     this.sky.material.uniforms.sunPosition.value.copy(sunDir.clone().multiplyScalar(1000));
     const day = THREE.MathUtils.smoothstep(elev, -0.12, 0.25);
     this.night = 1 - day;
-    const overcast = this.weather === 'rain' ? 0.55 : this.weather === 'cloudy' || this.weather === 'mist' ? 0.3 : 0;
+    const overcast = wx?.overcast ?? 0;
     const warm = 1 - THREE.MathUtils.smoothstep(elev, 0.0, 0.35);
     // by night the directional light becomes cool moonlight so the grounds stay readable
     this.sun.color.setHSL(0.09, 0.6 * warm, 0.55 + 0.45 * (1 - warm)).lerp(new THREE.Color(0x8fa8d8), this.night);
@@ -270,8 +288,10 @@ export class World {
     const fogNight = new THREE.Color(0x30466e);
     const fog = this.scene.fog as THREE.Fog;
     fog.color.copy(fogDay).lerp(fogNight, this.night).lerp(new THREE.Color(0xe0a070), warm * day * 0.35);
-    const mist = this.weather === 'mist' ? 1 : 0;
-    fog.near = 30 - mist * 25; fog.far = 380 - mist * 250 - overcast * 80;
+    // morning mist: strongest just after sunrise, gone by mid-morning
+    if (this.fx) { this.fx.dawn = THREE.MathUtils.smoothstep(frac, 0.21, 0.26) * (1 - THREE.MathUtils.smoothstep(frac, 0.3, 0.36)); this.fx.tint.copy(fog.color).lerp(WHITE, 0.35); }
+    const mist = this.fx?.mistLevel ?? 0, snow = wx?.snow ?? 0;
+    fog.near = 30 - mist * 25 - snow * 10; fog.far = 380 - mist * 250 - overcast * 80 - snow * 60;
     const sv = this.sky.material.uniforms;
     sv.rayleigh.value = 1.4 + overcast * 2; sv.turbidity.value = 4 + overcast * 8;
     for (const c of this.clouds) (c.material as THREE.SpriteMaterial).color.setScalar(0.25 + day * 0.75 - overcast * 0.2);
@@ -350,22 +370,19 @@ export class World {
       f.o.visible = this.night < 0.5 && this.rain < 0.5 && this.season !== 'winter';
     }
     for (const c of this.clouds) { c.position.x += dt * (1.5 + this.windLevel * 3); if (c.position.x > 800) c.position.x = -800; }
+    if (this.fx) {
+      // weather fades: refresh the sky and fog ~10 times a second while a change is under way
+      const moving = this.fx.update(t, camPos);
+      this.rain = this.fx.cur.rain; this.windLevel = this.fx.cur.wind;
+      this.skyRefresh -= dt;
+      if (moving && this.skyRefresh <= 0) { this.skyRefresh = 0.1; this.setTimeOfDay(this.frac); }
+    }
     if (this.leaves) {
       const p = this.leaves.geometry.attributes.position as THREE.BufferAttribute; const a = p.array as Float32Array;
       const fall = this.season === 'winter' ? 0.8 : 0.5;
       for (let i = 0; i < p.count; i++) {
         a[i * 3 + 1] -= dt * fall; a[i * 3] += Math.sin(t + i) * dt * 0.6 * (0.5 + this.windLevel); a[i * 3 + 2] += Math.cos(t * 0.7 + i) * dt * 0.4;
         if (a[i * 3 + 1] < heightAt(a[i * 3], a[i * 3 + 2])) { a[i * 3] = camPos.x + (Math.random() - 0.5) * 120; a[i * 3 + 2] = camPos.z + (Math.random() - 0.5) * 120; a[i * 3 + 1] = 10 + Math.random() * 6; }
-      }
-      p.needsUpdate = true;
-    }
-    if (this.precip) {
-      const p = this.precip.geometry.attributes.position as THREE.BufferAttribute; const a = p.array as Float32Array;
-      const sp = this.precipKind === 'rain' ? 22 : 1.6;
-      for (let i = 0; i < p.count; i++) {
-        a[i * 3 + 1] -= dt * sp;
-        if (this.precipKind === 'snow') a[i * 3] += Math.sin(t + i) * dt * 0.5;
-        if (a[i * 3 + 1] < camPos.y - 10) { a[i * 3] = camPos.x + (Math.random() - 0.5) * 80; a[i * 3 + 2] = camPos.z + (Math.random() - 0.5) * 80; a[i * 3 + 1] = camPos.y + 25 + Math.random() * 10; }
       }
       p.needsUpdate = true;
     }

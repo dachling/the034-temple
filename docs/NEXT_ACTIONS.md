@@ -37,7 +37,7 @@ KNOWN_ISSUES.md.
 
 **Phase 3: animal kingdom**: cats and puppies with personalities and petting/feeding, then the wider 108-animal population with LOD and culling.
 
-**Phase 4 onwards**: weather/season polish, hidden locations, 小莲 Little Lotus guide, Explorer's Journal, family rooms, festivals.
+**Phase 4 onwards**: ~~weather/season polish~~ (done on branch `phase4-weather`: weather fades, rain streaks, mist banks and morning mist, wet ground, snow on roofs, summer lotus bloom, autumn leaves, seasonal greeting; 5 new e2e checks), hidden locations, 小莲 Little Lotus guide, Explorer's Journal, family rooms, festivals.
 
 ## Blockers needing the owner
 
