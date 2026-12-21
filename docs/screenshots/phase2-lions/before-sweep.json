@@ -1,0 +1,281 @@
+{
+ "label": "before",
+ "views": {
+  "spawn": {
+   "calls": 802,
+   "tris": 961420,
+   "fixedCalls": 160,
+   "fixedTris": 502884
+  },
+  "zone:entrance": {
+   "calls": 827,
+   "tris": 1096986,
+   "fixedCalls": 172,
+   "fixedTris": 526812
+  },
+  "zone:lanterns": {
+   "calls": 663,
+   "tris": 1031088,
+   "fixedCalls": 193,
+   "fixedTris": 514900
+  },
+  "zone:incense": {
+   "calls": 625,
+   "tris": 1021444,
+   "fixedCalls": 181,
+   "fixedTris": 534434
+  },
+  "zone:bell": {
+   "calls": 589,
+   "tris": 837342,
+   "fixedCalls": 153,
+   "fixedTris": 523752
+  },
+  "zone:pagoda": {
+   "calls": 591,
+   "tris": 1012948,
+   "fixedCalls": 175,
+   "fixedTris": 534120
+  },
+  "zone:mainHall": {
+   "calls": 540,
+   "tris": 1015020,
+   "fixedCalls": 174,
+   "fixedTris": 533244
+  },
+  "zone:guanyin": {
+   "calls": 474,
+   "tris": 777272,
+   "fixedCalls": 154,
+   "fixedTris": 498752
+  },
+  "zone:meditation": {
+   "calls": 394,
+   "tris": 789946,
+   "fixedCalls": 134,
+   "fixedTris": 518432
+  },
+  "zone:library": {
+   "calls": 435,
+   "tris": 784956,
+   "fixedCalls": 130,
+   "fixedTris": 501582
+  },
+  "zone:memorial": {
+   "calls": 355,
+   "tris": 758858,
+   "fixedCalls": 122,
+   "fixedTris": 516044
+  },
+  "zone:reflection": {
+   "calls": 456,
+   "tris": 886534,
+   "fixedCalls": 166,
+   "fixedTris": 525704
+  },
+  "zone:mahavira": {
+   "calls": 442,
+   "tris": 795634,
+   "fixedCalls": 145,
+   "fixedTris": 523354
+  },
+  "zone:quarters": {
+   "calls": 403,
+   "tris": 772556,
+   "fixedCalls": 137,
+   "fixedTris": 521828
+  },
+  "zone:pond": {
+   "calls": 450,
+   "tris": 761276,
+   "fixedCalls": 107,
+   "fixedTris": 452062
+  },
+  "zone:tea": {
+   "calls": 430,
+   "tris": 751056,
+   "fixedCalls": 121,
+   "fixedTris": 474588
+  },
+  "zone:bamboo": {
+   "calls": 341,
+   "tris": 774868,
+   "fixedCalls": 107,
+   "fixedTris": 514216
+  },
+  "zone:waterfall": {
+   "calls": 314,
+   "tris": 588800,
+   "fixedCalls": 98,
+   "fixedTris": 356216
+  },
+  "zone:summit": {
+   "calls": 69,
+   "tris": 406418,
+   "fixedCalls": 34,
+   "fixedTris": 303770
+  },
+  "zone:miaoshan": {
+   "calls": 389,
+   "tris": 787086,
+   "fixedCalls": 129,
+   "fixedTris": 516882
+  },
+  "zone:longnu": {
+   "calls": 421,
+   "tris": 778452,
+   "fixedCalls": 136,
+   "fixedTris": 501454
+  },
+  "zone:sudhana": {
+   "calls": 376,
+   "tris": 763868,
+   "fixedCalls": 116,
+   "fixedTris": 488456
+  },
+  "zone:fishbasket": {
+   "calls": 247,
+   "tris": 604582,
+   "fixedCalls": 79,
+   "fixedTris": 423802
+  },
+  "zone:putuo": {
+   "calls": 321,
+   "tris": 655832,
+   "fixedCalls": 98,
+   "fixedTris": 412882
+  },
+  "zone:willow": {
+   "calls": 395,
+   "tris": 797128,
+   "fixedCalls": 125,
+   "fixedTris": 512362
+  },
+  "gate-approach": {
+   "calls": 789,
+   "tris": 1076034,
+   "fixedCalls": 169,
+   "fixedTris": 524988
+  },
+  "gate-lions-close": {
+   "calls": 865,
+   "tris": 1048136,
+   "fixedCalls": 157,
+   "fixedTris": 502192
+  },
+  "axis-north": {
+   "calls": 678,
+   "tris": 1077116,
+   "fixedCalls": 196,
+   "fixedTris": 537252
+  },
+  "mahavira-approach": {
+   "calls": 442,
+   "tris": 826194,
+   "fixedCalls": 166,
+   "fixedTris": 525704
+  },
+  "mahavira-lions-close": {
+   "calls": 427,
+   "tris": 795738,
+   "fixedCalls": 162,
+   "fixedTris": 525206
+  },
+  "mahavira-female-close": {
+   "calls": 479,
+   "tris": 811872,
+   "fixedCalls": 162,
+   "fixedTris": 530786
+  },
+  "eaves-compassion": {
+   "calls": 583,
+   "tris": 998456,
+   "fixedCalls": 180,
+   "fixedTris": 534278
+  },
+  "eaves-mahavira": {
+   "calls": 438,
+   "tris": 799072,
+   "fixedCalls": 165,
+   "fixedTris": 525640
+  },
+  "compassion-doors": {
+   "calls": 526,
+   "tris": 979674,
+   "fixedCalls": 176,
+   "fixedTris": 533248
+  },
+  "guanyin-hall-doors": {
+   "calls": 495,
+   "tris": 795466,
+   "fixedCalls": 160,
+   "fixedTris": 505660
+  },
+  "quarters": {
+   "calls": 422,
+   "tris": 788994,
+   "fixedCalls": 138,
+   "fixedTris": 522164
+  }
+ },
+ "sceneTris": 860404,
+ "staticTris": 187340,
+ "inventory": {
+  "灵山寺": {
+   "type": "gate",
+   "tris": 632
+  },
+  "一心": {
+   "type": "gate",
+   "tris": 568
+  },
+  "大悲殿": {
+   "type": "hall",
+   "tris": 9110,
+   "dougong": 44
+  },
+  "觀音殿": {
+   "type": "hall",
+   "tris": 4438,
+   "dougong": 32
+  },
+  "禪堂": {
+   "type": "hall",
+   "tris": 5290,
+   "dougong": 32
+  },
+  "藏經閣": {
+   "type": "hall",
+   "tris": 15832,
+   "dougong": 32
+  },
+  "念恩堂": {
+   "type": "hall",
+   "tris": 6258,
+   "dougong": 32
+  },
+  "大雄寶殿": {
+   "type": "hall",
+   "tris": 18086,
+   "dougong": 82
+  },
+  "雲水寮": {
+   "type": "hall",
+   "tris": 4676
+  }
+ },
+ "worst": {
+  "view": "gate-lions-close",
+  "calls": 865,
+  "tris": 1048136,
+  "fixedCalls": 157,
+  "fixedTris": 502192
+ },
+ "worstFixed": {
+  "view": "axis-north",
+  "calls": 678,
+  "tris": 1077116,
+  "fixedCalls": 196,
+  "fixedTris": 537252
+ }
+}

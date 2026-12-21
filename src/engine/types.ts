@@ -14,7 +14,7 @@ export type StructureType =
   | 'trees' | 'mountainPath'
   | 'thousandArmGuanyin' | 'attendant' | 'whiteDragon' | 'animalPair' | 'legendShrine'
   | 'lotusPots' | 'lotusLamps' | 'lotusPool' | 'gardenTrees'
-  | 'buddhaTriad';
+  | 'buddhaTriad' | 'guardianLions';
 
 export interface StructureDef {
   type: StructureType;

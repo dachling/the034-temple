@@ -24,6 +24,8 @@ const structures: StructureDef[] = [
   { type: 'wall', pos: [0, 0], params: { points: [[-45, 62], [-45, -68], [45, -68], [45, 62], [-45, 62]], gaps: [[0, 62, 7], [-45, 30, 4], [45, 30, 4], [45, -45, 4], [-38, -68, 5]] } },
   { type: 'gate', pos: [0, 62], params: { w: 10, h: 6, plaque: '灵山寺' } },
   { type: 'gate', pos: [0, 84], params: { w: 7, h: 5, plaque: '一心' } },
+  // stone guardian lions (石狮) on plinths outside the Mountain Gate: male with the ball on the visitor's right
+  { type: 'guardianLions', pos: [0, 65.6], params: { gap: 14, id: 'lionsGate' } },
   // lantern garden & wishing tree
   { type: 'lanternString', pos: [0, 0], params: { points: [[-4, 57], [-4, 47], [-4, 37]] } },
   { type: 'lanternString', pos: [0, 0], params: { points: [[4, 57], [4, 47], [4, 37]] } },
@@ -67,7 +69,9 @@ const structures: StructureDef[] = [
   { type: 'buddhaTriad', pos: [0, -39.85], params: { y: 0.9, id: 'buddhaTriad', cushionZ: 3.9 } },
   { type: 'altar', pos: [0, -38.6], params: { y: 0.9, w: 6.5, id: 'mahaviraAltar' } },
   { type: 'stoneLantern', pos: [-5.5, -23] }, { type: 'stoneLantern', pos: [5.5, -23] },
-  { type: 'hall', pos: [0, -56], params: { w: 28, d: 8, h: 3.8, plaque: '雲水寮', base: 0.4, roofH: 2.6, dougong: false } },
+  // guardian lions on white-marble plinths at the foot of the 大雄寶殿 terrace steps (inside the stone lanterns)
+  { type: 'guardianLions', pos: [0, -25], params: { gap: 9.8, plinth: 'white', id: 'lionsMahavira' } },
+  { type: 'hall', pos: [0, -56], params: { w: 28, d: 8, h: 3.8, plaque: '雲水寮', base: 0.4, roofH: 2.6, dougong: false, doors: false, tileEnds: 'shou' } },
   // Outside the walls: lotus pond & tea pavilion (west), bamboo forest (east), waterfall (north-west), mountain trail (north-east)
   { type: 'pond', pos: [-62, 30], params: { r: 11, id: 'pond', y: 0 } },
   { type: 'pavilion', pos: [-60, 12], params: { r: 3.4, sides: 6, tea: true } },
@@ -102,7 +106,6 @@ const structures: StructureDef[] = [
     points: [[0, 80, 12.5], [0, 52, 13], [-5, 32, 6], [-12, 19, 6], [-26, 19, 13.5], [-46, 30, 9], [-60, 30, 10], [-64, -6, 9.5], [-44, -58, 6], [0, -44, 20.5], [30, -62, 13], [54, -24, 6], [62, 16, 20.5], [38, 54, 6], [14, 76, 11.5]] } },
 
   // Pairs of animals dear to Buddhist stories (male and female)
-  { type: 'animalPair', pos: [0, 67], params: { kind: 'lion', gap: 15 } },
   { type: 'animalPair', pos: [16, 54], params: { kind: 'peafowl', r: 3 } },
   { type: 'animalPair', pos: [-16, 74], params: { kind: 'elephant', r: 3, speed: 0.07 } },
   { type: 'animalPair', pos: [58, 42], params: { kind: 'deer', r: 4 } },

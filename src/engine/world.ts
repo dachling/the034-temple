@@ -55,7 +55,11 @@ export class World {
   /** the hall the visitor is in, or null outdoors */
   room: InteriorLook | null = null;
   /** named structures (halls by plaque, others by id): triangle count and builder tags, for checks */
-  inventory: Record<string, { type: string; tris: number; dougong?: number; buddhas?: string[] }> = {};
+  inventory: Record<string, {
+    type: string; tris: number; dougong?: number; buddhas?: string[];
+    /** carved door leaves, tile-end caps, and guardian lions with their world x/z (Phase 2 detail) */
+    doors?: number; tileEnds?: number; lions?: { kind: string; x: number; z: number }[];
+  }> = {};
   floors: NonNullable<Built['floors']> = [];
   apis: Record<string, Built['api']> = {};
   private updaters: NonNullable<Built['update']>[] = [];
@@ -153,7 +157,11 @@ export class World {
       const name = (def.params?.id ?? def.params?.plaque) as string | undefined;
       if (name) {
         const inv: World['inventory'][string] = { type: def.type, tris: 0 };
+        b.group.updateMatrixWorld(true);
         b.group.traverse((o) => {
+          if (o.userData.doors) inv.doors = (inv.doors ?? 0) + (o.userData.doors as number);
+          if (o.userData.tileEnds) inv.tileEnds = (inv.tileEnds ?? 0) + (o.userData.tileEnds as number);
+          if (o.userData.lion) { const p = o.getWorldPosition(new THREE.Vector3()); (inv.lions ??= []).push({ kind: o.userData.lion as string, x: +p.x.toFixed(2), z: +p.z.toFixed(2) }); }
           const m = o as THREE.Mesh;
           if (m.isMesh && m.geometry) inv.tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * ((m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh).count : 1);
           if (o.userData.dougong) inv.dougong = (inv.dougong ?? 0) + (o.userData.dougong as number);

@@ -197,6 +197,28 @@ try {
   await A.page.keyboard.press('Escape');
   await snap(A.page, `${SHOTS}/main-buddha-hall.png`);
 
+  // ------------------------------------------------------------------ Phase 2 extras: guardian lions, carved lattice doors, tile-end caps (WD-06)
+  {
+    const lionsG = inv.lionsGate?.lions ?? [], lionsM = inv.lionsMahavira?.lions ?? [];
+    check('Guardian lions: a pair on plinths at the Mountain Gate and at the Main Buddha Hall', lionsG.length === 2 && lionsM.length === 2 && inv.lionsGate.tris > 500 && inv.lionsMahavira.tris > 500, JSON.stringify({ lionsG, lionsM }));
+    // both the gate and the hall face the approach (+z): the visitor facing them has +x on the right, which is the building's own left
+    const side = (ls) => { const m = ls.find((l) => l.kind === 'male'), f = ls.find((l) => l.kind === 'female'); return !!m && !!f && m.x > 0 && f.x < 0; };
+    check('Guardian lions: male with the ball on the visitor\'s right (the building\'s own left), female with the cub opposite', side(lionsG) && side(lionsM), JSON.stringify({ lionsG, lionsM }));
+    check('Guardian lions: standing in front of the gate and the hall steps', lionsG.every((l) => l.z > 62) && lionsM.every((l) => l.z > -26 && l.z < -23), JSON.stringify({ lionsG, lionsM }));
+    const temple = halls.filter(([k]) => k !== '雲水寮');
+    check('Carved doors: lattice door leaves on the front of every temple hall', temple.length >= 6 && temple.every(([, v]) => v.doors >= 8) && inv['大雄寶殿']?.doors >= 16, JSON.stringify(temple.map(([k, v]) => [k, v.doors ?? 0])));
+    const roofed = Object.entries(inv).filter(([, v]) => v.type === 'hall' || v.type === 'gate');
+    check('Tile ends: round caps along the eaves of every hall and gate', roofed.every(([, v]) => v.tileEnds >= 10), JSON.stringify(roofed.map(([k, v]) => [k, v.tileEnds ?? 0])));
+    const lionTris = (inv.lionsGate?.tris ?? 0) + (inv.lionsMahavira?.tris ?? 0);
+    check('Guardian lions: both pairs stay within the triangle budget', lionTris > 0 && lionTris < 6000, `triangles=${lionTris}`);
+    // the busiest view in the temple: in front of the Mountain Gate looking in past the lions
+    await T(A.page, () => window.__t034.controls.teleport(3, 71, Math.atan2(-3, -7)));
+    await A.page.waitForTimeout(1200);
+    const gateView = await T(A.page, () => { const a = window.__t034; a.renderer.render(a.world.scene, a.camera); return { calls: a.renderer.info.render.calls, tris: a.renderer.info.render.triangles }; });
+    check('Guardian lions: draw calls at the Mountain Gate under 1000', gateView.calls < 1000, JSON.stringify(gateView));
+    await snap(A.page, `${SHOTS}/guardian-lions-gate.png`);
+  }
+
   await teleport(A.page, 'pagoda'); await A.page.waitForTimeout(500);
   const c0 = (await state(A.page)).pos;
   await clickAction(A.page, 'circumambulate'); await A.page.waitForTimeout(3000);
