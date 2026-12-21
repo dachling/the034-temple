@@ -13,6 +13,7 @@ for (const k of LEGEND_WORLD_SPACE) WORLD_SPACE.add(k);
 import { buildDistantMountains, buildTerrain, depressions, heightAt } from './terrain';
 import { Tex } from './textures';
 import { WeatherFx, buildLotusBloom, leafPalette, weatherPatch } from './weather';
+import { Fauna, type FaunaGroup } from './fauna';
 import type { Collider, Quality, Season, TempleConfig, TimeMode, Weather } from './types';
 
 const WHITE = new THREE.Color(0xffffff);
@@ -68,8 +69,8 @@ export class World {
   private frac = 0.45;
   private skyRefresh = 0;
   private leaves?: THREE.Points;
-  private birds: { o: THREE.Group; r: number; h: number; sp: number; ph: number; c: THREE.Vector2 }[] = [];
-  private butterflies: { o: THREE.Group; c: THREE.Vector3; ph: number }[] = [];
+  /** the wider animal population (LW-08): birds, koi, butterflies, deer... in a few instanced draw calls */
+  fauna?: Fauna;
   night = 0;
   private sunDir = new THREE.Vector3(0, 1, 0);
   rain = 0;
@@ -78,7 +79,7 @@ export class World {
   weather: Exclude<Weather, 'auto'>;
 
   /** Set up the world. With `staged`, nothing heavy is built yet: drive `build()` to build it in slices. */
-  constructor(public cfg: TempleConfig, public settings: WorldSettings, staged = false) {
+  constructor(public cfg: TempleConfig, public settings: WorldSettings, staged = false, private faunaGroups: FaunaGroup[] = []) {
     this.season = resolveSeason(settings.season);
     this.weather = settings.weather === 'auto' ? this.autoWeather() : settings.weather;
     if (!staged) for (const _ of this.build()) { /* build everything at once */ }
@@ -227,27 +228,12 @@ export class World {
   }
 
   private buildLife() {
-    // birds: little V-shaped flocks circling
-    const wingGeo = new THREE.PlaneGeometry(0.6, 0.18); wingGeo.translate(0.3, 0, 0);
-    const mat = new THREE.MeshBasicMaterial({ color: 0x2a2a2a, side: THREE.DoubleSide });
-    const nb = this.settings.quality === 'low' ? 8 : 18;
-    for (let i = 0; i < nb; i++) {
-      const o = new THREE.Group();
-      const l = new THREE.Mesh(wingGeo, mat), r = new THREE.Mesh(wingGeo, mat); r.scale.x = -1;
-      o.add(l, r); this.scene.add(o);
-      this.birds.push({ o, r: 30 + Math.random() * 80, h: 25 + Math.random() * 30, sp: 0.08 + Math.random() * 0.1, ph: Math.random() * 6, c: new THREE.Vector2((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 80) });
-    }
-    // butterflies around pond and gardens
-    const bwing = new THREE.CircleGeometry(0.12, 8); bwing.translate(0.1, 0, 0);
-    const centers = [this.cfg.pondCenter ?? [0, 0], [this.cfg.spawn[0] - 10, this.cfg.spawn[1] - 8]] as [number, number][];
-    const nbf = this.settings.quality === 'low' ? 6 : 14;
-    for (let i = 0; i < nbf; i++) {
-      const col = [0xfff3a0, 0xffffff, 0xf7b267, 0xa0d2ff][i % 4];
-      const m = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide });
-      const o = new THREE.Group(); const l = new THREE.Mesh(bwing, m), r = new THREE.Mesh(bwing, m); r.scale.x = -1; o.add(l, r);
-      const [cx, cz] = centers[i % centers.length];
-      this.butterflies.push({ o, c: new THREE.Vector3(cx + (Math.random() - 0.5) * 20, 1, cz + (Math.random() - 0.5) * 20), ph: Math.random() * 10 });
-      this.scene.add(o);
+    // the animal population: swallows overhead, birds on roofs and in trees, koi, egrets, deer...
+    const statics = this.scene.getObjectByName('static');
+    if (statics && this.faunaGroups.length) {
+      const trees = this.cfg.structures.filter((d) => d.type === 'gardenTrees').flatMap((d) => (d.params?.trees ?? []) as [string, number, number, number?][]);
+      this.fauna = new Fauna(this.faunaGroups, { quality: this.settings.quality, season: this.season, groundY: (x, z) => this.groundY(x, z), collide: (x, z, r) => this.collide(x, z, r), statics, trees });
+      this.scene.add(this.fauna.group);
     }
     // falling leaves / petals
     const q = this.settings.quality;
@@ -365,7 +351,7 @@ export class World {
 
   interiorAt(p: THREE.Vector3) { return this.interiors.find((b) => b.containsPoint(p)) ?? null; }
 
-  update(t: number, dt: number, camPos: THREE.Vector3, player?: THREE.Vector3) {
+  update(t: number, dt: number, camPos: THREE.Vector3, player?: THREE.Vector3, cam?: THREE.Camera) {
     if (player) {
       // each hall has its own light (colour, strength, reach) that leans from the visitor towards the shrine,
       // plus an even fill so the far corners stay readable (KI-9)
@@ -392,22 +378,7 @@ export class World {
     // shadow camera follows the viewer so shadows stay crisp
     this.sun.target.position.set(camPos.x, 0, camPos.z);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 150);
-    for (const b of this.birds) {
-      const a = t * b.sp + b.ph;
-      b.o.position.set(b.c.x + Math.cos(a) * b.r, b.h + Math.sin(a * 3) * 2, b.c.y + Math.sin(a) * b.r);
-      b.o.rotation.y = -a;
-      const flap = Math.sin(t * 9 + b.ph) * 0.6;
-      b.o.children[0].rotation.z = flap; b.o.children[1].rotation.z = -flap;
-      b.o.visible = this.night < 0.7 && this.rain < 0.5;
-    }
-    for (const f of this.butterflies) {
-      const tt = t * 0.5 + f.ph;
-      f.o.position.set(f.c.x + Math.sin(tt) * 3 + Math.sin(tt * 2.3) * 1.5, f.c.y + heightAt(f.c.x, f.c.z) + Math.sin(tt * 3) * 0.4 + 0.6, f.c.z + Math.cos(tt * 0.8) * 3);
-      f.o.rotation.y = tt;
-      const flap = Math.sin(t * 18 + f.ph) * 1.1;
-      f.o.children[0].rotation.y = flap; f.o.children[1].rotation.y = -flap;
-      f.o.visible = this.night < 0.5 && this.rain < 0.5 && this.season !== 'winter';
-    }
+    if (this.fauna && cam) this.fauna.update(t, cam, this.night, this.rain);
     for (const c of this.clouds) { c.position.x += dt * (1.5 + this.windLevel * 3); if (c.position.x > 800) c.position.x = -800; }
     if (this.fx) {
       // weather fades: refresh the sky and fog ~10 times a second while a change is under way

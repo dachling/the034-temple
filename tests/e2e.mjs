@@ -494,6 +494,47 @@ try {
   check('Animals: names and actions translated (Chinese)', zhLabel.includes('抚摸福福'), zhLabel);
   await A.page.selectOption('#hud-lang', 'en');
 
+  // ------------------------------------------------------------------ Phase 3: the wider living world (LW-08)
+  // Look at the Lotus Pond from its bank, place the animals for this exact camera, and measure their cost
+  // by drawing the frame with and without them (all in one step, so no slow CI frame can come between).
+  const faunaAt = (v, x, z, fx, fz) => T(v.page, ([x, z, fx, fz]) => {
+    const a = window.__t034, w = a.world, F = w.fauna;
+    a.controls.firstPerson = false; a.controls.teleport(x, z, Math.atan2(fx - x, fz - z)); a.controls.update(0.2); a.camera.updateMatrixWorld(); // dt 0.2: the camera settles at once
+    const t = a.clock.elapsedTime; F.update(t, a.camera, w.night, w.rain);
+    // animals in range but more than 2 m behind the camera (outside its view)
+    const cp = a.camera.position, fw = a.camera.getWorldDirection(new a.camera.position.constructor());
+    const behind = F.info().filter((h, i) => { const p = F.where(i, t); return h.d < h.cull && (p[0] - cp.x) * fw.x + (p[1] - cp.y) * fw.y + (p[2] - cp.z) * fw.z < -2; });
+    const r = a.renderer, frame = () => { r.render(w.scene, a.camera); return { calls: r.info.render.calls, tris: r.info.render.triangles }; };
+    const on = frame(); F.group.visible = false; const off = frame(); F.group.visible = true;
+    return { on, off, addCalls: on.calls - off.calls, addTris: on.tris - off.tris, stats: F.stats(), info: F.info(), behind };
+  }, [x, z, fx, fz]);
+  const fz = await T(A.page, () => {
+    const F = window.__t034.world.fauna, c = F.census(), meshes = [];
+    window.__t034.world.scene.traverse((o) => { if (o.isInstancedMesh && o.userData.fauna) meshes.push([o.userData.fauna, o.instanceMatrix.count]); });
+    return { ...c, meshes, perches: F.perches };
+  });
+  const everyInstanced = Object.entries(fz.species).every(([sp, n]) => fz.meshes.some(([m, cap]) => m === sp && cap >= n));
+  check('Living world: at least 108 animals of 8 or more species, each species one instanced model', fz.total >= 108 && Object.keys(fz.species).length >= 8 && everyInstanced && fz.meshes.length === Object.keys(fz.species).length, JSON.stringify({ total: fz.total, species: fz.species, meshes: fz.meshes.length }));
+  const fpond = await faunaAt(A, -51, 33, -62, 30);
+  const homes = fpond.info;
+  const inPool = homes.filter((h) => h.sp === 'koi').every((h) => Math.abs(Math.abs(h.home[0]) - 20.5) < 0.1 && Math.abs(h.home[2] + 38) < 0.1);
+  const byWater = homes.filter((h) => h.sp === 'egret' || h.sp === 'tortoise').every((h) => Math.hypot(h.home[0] + 62, h.home[2] - 30) < 0.1);
+  const aloft = homes.filter((h) => (h.sp === 'sparrow' || h.sp === 'dove') && h.home[1] > 3).length;
+  check('Living world: koi in the lotus pools, egrets and tortoises at the pond, birds on roofs and in trees', inPool && byWater && aloft >= 14 && fz.perches.roofs > 20, JSON.stringify({ inPool, byWater, aloft, perches: fz.perches }));
+  check('Living world: all the animals together cost at most 15 draw calls', fpond.addCalls <= 15 && fpond.stats.calls <= 15 && fpond.stats.near > 0, JSON.stringify({ addCalls: fpond.addCalls, calls: fpond.on.calls, near: fpond.stats.near, far: fpond.stats.far }));
+  check('Living world: animals stay within the triangle budget', fpond.addTris <= 6000 && fpond.stats.tris <= fpond.stats.budget && fpond.stats.budget <= 6000, JSON.stringify({ addTris: fpond.addTris, tris: fpond.stats.tris, budget: fpond.stats.budget, perSpecies: fpond.stats.perSpecies }));
+  const farAway = homes.filter((h) => h.d > h.cull);
+  check('Living world: far-away animals are culled, near ones drawn in full detail', farAway.length >= 10 && farAway.every((h) => h.lod === 'hidden') && homes.some((h) => h.lod === 'near'), JSON.stringify({ far: farAway.length, drawnFar: farAway.filter((h) => h.lod !== 'hidden').length, culled: fpond.stats.culledDistance }));
+  // turn round: the pond's animals are now behind the camera and must not be drawn
+  const fback = await faunaAt(A, -51, 33, -40, 36);
+  check('Living world: animals out of view are skipped', fback.stats.culledView > 0 && fback.behind.length >= 5 && fback.behind.every((h) => h.lod === 'hidden'), JSON.stringify({ culledView: fback.stats.culledView, behind: fback.behind.length, drawn: fback.behind.filter((h) => h.lod !== 'hidden').map((h) => h.sp) }));
+  const moves = await T(A.page, () => {
+    const F = window.__t034.world.fauna, i = (sp) => F.animals.findIndex((a) => a.sp === sp), d = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
+    return { swallow: +d(F.where(i('swallow'), 100), F.where(i('swallow'), 102)).toFixed(2), koi: +d(F.where(i('koi'), 100), F.where(i('koi'), 104)).toFixed(2), deer: +d(F.where(i('deer'), 100), F.where(i('deer'), 160)).toFixed(2) };
+  });
+  check('Living world: swallows fly, koi swim and deer wander', moves.swallow > 1 && moves.koi > 0.2 && moves.deer > 0.5, JSON.stringify(moves));
+  await snap(A.page, `${SHOTS}/fauna-pond.png`);
+
   // ask a monk
   await A.page.click('#actions button[data-a="more"]'); await A.page.click('#modal-body [data-a="ask"]');
   const askMenu = await T(A.page, () => document.querySelectorAll('#modal-body [data-q]').length);

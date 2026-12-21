@@ -16,6 +16,7 @@ import { LOTS, type Lot } from '../temples/the034/fortunes';
 import { LEGENDS, LEGEND_DICTS } from '../temples/the034/legends';
 import { Pets } from '../engine/pets';
 import { PET_DEFS, PET_DICTS } from '../temples/the034/pets';
+import { FAUNA_GROUPS } from '../temples/the034/fauna';
 for (const [l, d] of Object.entries(PET_DICTS)) registerLanguage(l as Lang, d);
 
 const CFG = THE034;
@@ -261,7 +262,7 @@ class App {
     let last = performance.now();
     // yield only when ~50 ms of work has piled up: enough to paint the bar, without slowing the build
     const breathe = async () => { if (performance.now() - last > 50) { await new Promise((r) => setTimeout(r, 0)); last = performance.now(); } };
-    this.world = new World(CFG, { quality: q, season: prefs.season, weather: prefs.weather, time: prefs.time }, true);
+    this.world = new World(CFG, { quality: q, season: prefs.season, weather: prefs.weather, time: prefs.time }, true, FAUNA_GROUPS);
     const steps: [number, string][] = [[0.12, 'load.land'], [0.3, 'load.halls'], [0.86, 'load.life']];
     for (const f of this.world.build()) {
       const step = steps.filter(([at]) => f >= at).pop()?.[1] ?? 'load.land';
@@ -484,7 +485,7 @@ class App {
     }
     this.updateNpcs(dt, now);
     this.updatePets(dt, now);
-    this.world.update(now, dt, this.camera.position, c.pos);
+    this.world.update(now, dt, this.camera.position, c.pos, this.camera);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
     this.updateZone();
     // audio listener & ambience
