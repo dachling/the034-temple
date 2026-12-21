@@ -14,6 +14,9 @@ import { DICTS, LANG_NAMES } from '../temples/the034/i18n';
 import { FEATURE_DICTS, MONK_QUESTIONS, RITUAL_STAMPS } from '../temples/the034/features';
 import { LOTS, type Lot } from '../temples/the034/fortunes';
 import { LEGENDS, LEGEND_DICTS } from '../temples/the034/legends';
+import { Pets } from '../engine/pets';
+import { PET_DEFS, PET_DICTS } from '../temples/the034/pets';
+for (const [l, d] of Object.entries(PET_DICTS)) registerLanguage(l as Lang, d);
 
 const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
@@ -216,6 +219,11 @@ class App {
   /** visitor id → last time they fed the koi (s), to celebrate feeding together */
   private koiFeeders = new Map<string, number>();
   private koiCheer = -99;
+  /** temple cats and puppies; nearPet is the index of the one beside the visitor (-1: none) */
+  pets!: Pets;
+  nearPet = -1;
+  private petMet = new Map<number, number>();
+  private petFed = new Map<number, number>();
 
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
@@ -279,6 +287,9 @@ class App {
     };
     progress(0.78, 'load.monks'); await breathe();
     this.spawnNpcs();
+    this.pets = new Pets(PET_DEFS, { quality: q, groundY: (x, z) => this.world.groundY(x, z) });
+    this.pets.onSound = (k, p) => this.sound[k]({ x: p.x, y: p.y + 0.3, z: p.z });
+    this.world.scene.add(this.pets.group);
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
     this.camera.updateMatrixWorld();
@@ -415,6 +426,7 @@ class App {
     if (k === 'incense') this.world.apis.burner?.addStick();
     if (k === 'candle' && typeof d === 'string') this.world.apis[d]?.light();
     if (k === 'offering' && d) this.showOffering(d as Item, false);
+    if (k === 'pet') this.onPeerPet(p, d);
     if (k === 'koi' && Array.isArray(d) && d.length === 2) {
       const [x, z] = d.map(Number);
       if (Number.isFinite(x) && Number.isFinite(z)) {
@@ -471,6 +483,7 @@ class App {
       p.av.update(dt, now);
     }
     this.updateNpcs(dt, now);
+    this.updatePets(dt, now);
     this.world.update(now, dt, this.camera.position, c.pos);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
     this.updateZone();
@@ -580,6 +593,7 @@ class App {
     const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
+    html = this.petButtons() + html;
     html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
     bar.innerHTML = html;
     bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => this.doAction(b.dataset.a as ActionId | 'more')));
@@ -674,6 +688,7 @@ class App {
         });
       }
       case 'koi': return this.feedKoi();
+      case 'pet': case 'feedPet': return this.touchPet(a === 'feedPet');
       case 'ask': return this.openAsk();
       case 'passport': return this.openPassport();
       case 'legend': return this.openLegend();
@@ -741,6 +756,55 @@ class App {
     const n = this.koiFeeders.size;
     if (n >= 2 && now - this.koiCheer > 15) { this.koiCheer = now; toast('🐟 ' + t('koi.together', { n })); return true; }
     return false;
+  }
+
+  // ------------------------------------------------------------------ temple cats and puppies
+  /** Move the cats and puppies on the shared clock; offer Pet / Feed when one is beside the visitor. */
+  updatePets(dt: number, now: number) {
+    const c = this.controls.pos;
+    this.pets.update(this.net.serverNow() / 1000, now, dt, this.camera.position, c);
+    const near = this.pets.nearest(c.x, c.z, this.nearPet >= 0 ? 3.6 : 3); // a little hysteresis so the buttons do not flicker
+    if (near === this.nearPet) return;
+    this.nearPet = near; this.renderActions();
+    if (near >= 0 && now - (this.petMet.get(near) ?? -999) > 90) { this.petMet.set(near, now); toast('🐾 ' + this.petIntro(near), 6000); }
+  }
+
+  petIntro(i: number) {
+    const d = PET_DEFS[i];
+    return t('pets.meet', { name: L(d.name), personality: t('pets.p.' + d.personality), kind: t('pets.kind.' + d.kind), bio: t('pets.bio.' + d.id) });
+  }
+
+  petButtons() {
+    const d = PET_DEFS[this.nearPet]; if (!d) return '';
+    const name = L(d.name), cat = d.kind === 'cat';
+    return `<button class="act zone" data-a="pet"><span class="ico">${cat ? '🐱' : '🐶'}</span>${esc(t('action.pet', { name }))}</button>`
+      + `<button class="act zone" data-a="feedPet"><span class="ico">${cat ? '🐟' : '🦴'}</span>${esc(t('action.feedPet', { name }))}</button><span class="act-sep"></span>`;
+  }
+
+  /** Kneel and pet (or feed) the animal beside the visitor; everyone nearby sees it react. */
+  touchPet(feed: boolean) {
+    const i = this.nearPet, def = PET_DEFS[i], pet = this.pets.list[i]; if (!def || !pet) return;
+    const name = L(def.name), now = this.clock.elapsedTime;
+    if (feed && now - (this.petFed.get(i) ?? -999) < 45) { toast(t('pets.full', { name })); return; }
+    this.runner.start({
+      id: feed ? 'feedPet' : 'pet', title: t(feed ? 'action.feedPet' : 'action.pet', { name }), pose: 'kneel', duration: feed ? 5 : 3.5,
+      status: () => t('pets.hint'),
+      onStart: () => {
+        const p = this.controls.pos;
+        this.controls.yaw = Math.atan2(pet.pos.x - p.x, pet.pos.z - p.z);
+        this.pets.react(i, feed ? 'feed' : 'pet', p);
+        this.net.send({ t: 'act', k: 'pet', d: [i, feed ? 1 : 0, Math.round(pet.pos.x * 100) / 100, Math.round(pet.pos.z * 100) / 100] });
+        if (feed) this.petFed.set(i, now);
+        toast((def.kind === 'cat' ? '🐱 ' : '🐶 ') + t(`pets.${feed ? 'fed' : 'petted'}.${def.kind}`, { name }));
+      },
+    });
+  }
+
+  onPeerPet(p: Peer | undefined, d: unknown) {
+    if (!Array.isArray(d) || !Number.isInteger(d[0]) || !PET_DEFS[d[0]]) return;
+    const i = d[0] as number, feed = d[1] === 1, pet = this.pets.list[i];
+    this.pets.react(i, feed ? 'feed' : 'pet', p?.av.root.position ?? pet.pos);
+    if (p && p.av.root.visible && pet.pos.distanceTo(this.controls.pos) < 25) toast(t(`pets.peer.${feed ? 'feed' : 'pet'}`, { who: p.state.name, name: L(PET_DEFS[i].name) }));
   }
 
   /** The nearest resident monk answers a few prepared questions (no AI service, no network). */

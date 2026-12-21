@@ -260,6 +260,45 @@ export class SoundEngine {
     o.start(t); o.stop(t + 0.15); n.start(t, Math.random()); n.stop(t + 0.2);
   }
 
+  /** A cat's purr: low rumbling noise pulsing about 25 times a second, in two soft breaths. */
+  purr(pos?: { x: number; y: number; z: number }) {
+    if (!this.ctx) return;
+    const ctx = this.ctx; const t = ctx.currentTime; const out = this.out('birds', pos);
+    const n = ctx.createBufferSource(); n.buffer = this.noise!; n.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+    const am = ctx.createGain(); am.gain.value = 0.5;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 25; const lg = ctx.createGain(); lg.gain.value = 0.5; lfo.connect(lg).connect(am.gain);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
+    for (const [s, e] of [[0, 1.1], [1.25, 2.4]]) { g.gain.exponentialRampToValueAtTime(0.5, t + s + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + e); }
+    n.connect(lp).connect(am).connect(g).connect(out);
+    n.start(t, Math.random()); n.stop(t + 2.5); lfo.start(t); lfo.stop(t + 2.5);
+  }
+
+  /** A puppy's happy little "arf arf". */
+  yip(pos?: { x: number; y: number; z: number }) {
+    if (!this.ctx) return;
+    const ctx = this.ctx; const t = ctx.currentTime; const out = this.out('birds', pos);
+    for (const dt of [0, 0.22]) {
+      const o = ctx.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(700, t + dt); o.frequency.exponentialRampToValueAtTime(1250, t + dt + 0.04); o.frequency.exponentialRampToValueAtTime(820, t + dt + 0.11);
+      const g = ctx.createGain(); this.env(g, t + dt, 0.01, 0.18, 0.1);
+      o.connect(g).connect(out); o.start(t + dt); o.stop(t + dt + 0.16);
+    }
+  }
+
+  /** Small crunchy munching for a pet's treat. */
+  munch(pos?: { x: number; y: number; z: number }) {
+    if (!this.ctx) return;
+    const ctx = this.ctx; const t = ctx.currentTime; const out = this.out('birds', pos);
+    for (let i = 0; i < 6; i++) {
+      const st = t + 0.3 + i * 0.32 + Math.random() * 0.05;
+      const n = ctx.createBufferSource(); n.buffer = this.noise!;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random() * 600; bp.Q.value = 2;
+      const g = ctx.createGain(); this.env(g, st, 0.003, 0.12, 0.05);
+      n.connect(bp).connect(g).connect(out); n.start(st, Math.random()); n.stop(st + 0.08);
+    }
+  }
+
   /**
    * Synthesised chanting: a low male-voice drone shaped by vowel formants,
    * following a simple recitation contour, accompanied by wooden fish beats.

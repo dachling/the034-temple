@@ -39,7 +39,7 @@ KNOWN_ISSUES.md.
 |---|---|---|
 | phase2-main-hall | 大雄宝殿 on the central axis behind the 大悲殿 (reflection courtyard moved between the two halls, lotus pools moved beside the library/memorial path); three Buddhas, dais, caisson ceiling, murals, banners; dougong on all temple halls; ornate roofs; per-hall interior light (KI-9); offering tables merged (fewer draw calls); new zone `mahavira` with candle/legend/prostrations | 129/129 e2e incl. 10 new checks; scene +46.9k triangles (medium); draw calls at spawn 778 (was 792) |
 
-**Phase 3: animal kingdom**: cats and puppies with personalities and petting/feeding, then the wider 108-animal population with LOD and culling.
+**Phase 3: animal kingdom**: ~~cats and puppies with personalities and petting/feeding~~ built on branch `phase3-animals` (2026-12-21: 7 animals, Pet / Feed shared over the network, passport seal, LOD; 129/129 e2e locally, not yet merged or run in CI). Next: the wider 108-animal population with LOD and culling (LW-08). Watch draw calls: the Mountain Gate view is already ~855 of the 1000 limit before the animals.
 
 **Phase 4 onwards**: weather/season polish, hidden locations, 小莲 Little Lotus guide, Explorer's Journal, family rooms, festivals.
 
