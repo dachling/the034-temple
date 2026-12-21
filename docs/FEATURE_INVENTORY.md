@@ -80,7 +80,7 @@ on aspiration alone.
 | PE-02 | Private journal kept on the device | F | "Journal: private entry saved locally only" |
 | PE-03 | Keepsake card image made on the device | F | "Keepsake card" check |
 | PE-04 | Background sound setting | F | 2 "Settings: background sound" checks |
-| PE-05 | Explorer's Journal, personal sanctuary, companions | M | Phases 5–6 |
+| PE-05 | Explorer's Journal (🧭 button or J key): 7 hidden places found by walking near them (moss-covered stone Buddha past the bamboo, shrine beside the waterfall, rock carved 南无阿弥陀佛 on the mountain trail, swallows' nest in the bell tower, stone turtle among the willows, a pilgrim's sandals at the summit, the old well behind the quarters). Each find is a passport seal (`find:<id>`, passport now 46 seals) and a journal entry with the date; undiscovered places show only a hint. Saved on the device; 6 languages; keyboard and screen-reader accessible. Personal sanctuary and companions still missing | I | 5 checks: "Hidden places: …" ×2, "Explorer's Journal: …" ×3 (Phase 4, branch `phase4-hidden-journal`) |
 
 ## 7. Platform
 

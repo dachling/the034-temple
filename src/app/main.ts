@@ -17,6 +17,8 @@ import { LEGENDS, LEGEND_DICTS } from '../temples/the034/legends';
 import { Pets } from '../engine/pets';
 import { PET_DEFS, PET_DICTS } from '../temples/the034/pets';
 for (const [l, d] of Object.entries(PET_DICTS)) registerLanguage(l as Lang, d);
+import { HIDDEN, HIDDEN_DICTS } from '../temples/the034/hidden';
+for (const [l, d] of Object.entries(HIDDEN_DICTS)) registerLanguage(l as Lang, d);
 
 const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
@@ -31,7 +33,11 @@ const PASSPORT_KEY = 't034.passport';
 const passport: Passport = (() => { try { const p = JSON.parse(localStorage.getItem(PASSPORT_KEY) ?? '{}'); return { seals: p.seals ?? {}, verses: Array.isArray(p.verses) ? p.verses : [] }; } catch { return { seals: {}, verses: [] }; } })();
 const savePassport = () => { try { localStorage.setItem(PASSPORT_KEY, JSON.stringify(passport)); } catch { /* storage full or disabled */ } };
 const SEAL_KEYS = [...CFG.zones.map((z) => 'zone:' + z.id), ...RITUAL_STAMPS.map(([id]) => 'do:' + id)];
+// hidden places are passport seals too ('find:<id>'), so the Explorer's Journal and the passport share one record
+const FIND_KEYS = HIDDEN.map((h) => 'find:' + h.id);
+SEAL_KEYS.push(...FIND_KEYS);
 const sealLabel = (key: string) => {
+  if (key.startsWith('find:')) return t(`find.${key.slice(5)}.name`);
   if (key.startsWith('zone:')) { const z = CFG.zones.find((x) => x.id === key.slice(5)); return z ? L(z.name) : key; }
   const r = RITUAL_STAMPS.find(([id]) => id === key.slice(3)); return r ? t(r[1]) : key;
 };
@@ -498,7 +504,21 @@ class App {
     if (now - this.lastTime > 0.25) { this.lastTime = now; this.tickHud(); }
   }
 
+  /** Record a hidden place when the visitor walks within its radius (a passport seal plus a journal note). */
+  checkFinds() {
+    const p = this.controls.pos;
+    for (const h of HIDDEN) {
+      if (passport.seals['find:' + h.id] || Math.hypot(p.x - h.at[0], p.z - h.at[1]) > h.r) continue;
+      if (!stamp('find:' + h.id)) continue;
+      const k = FIND_KEYS.filter((f) => passport.seals[f]).length;
+      this.sound.bowl();
+      setTimeout(() => toast(t('explore.newFind', { name: t(`find.${h.id}.name`), k, total: HIDDEN.length }), 6000), 600);
+      if (k === HIDDEN.length) setTimeout(() => toast(t('explore.allFound'), 7000), 3000);
+    }
+  }
+
   updateZone() {
+    this.checkFinds();
     const p = this.controls.pos;
     let best: ZoneDef | null = null, bd = Infinity;
     for (const z of CFG.zones) {
@@ -527,12 +547,18 @@ class App {
     $('btn-visitors').onclick = () => this.openVisitors();
     $('btn-chant').onclick = () => this.toggleChant();
     $('btn-passport').onclick = () => this.openPassport();
+    $('btn-explore').onclick = () => this.openExplorer();
     $('act-pause').onclick = () => (this.runner.state === 'paused' ? this.runner.resume() : this.runner.pause());
     $('act-stop').onclick = () => this.runner.stop(true);
     $('act-tap').onclick = () => this.runner.advance();
     $('modal').addEventListener('click', (e) => { if (e.target === $('modal') || (e.target as HTMLElement).classList.contains('modal-x')) this.closeModal(); });
     addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { if (!$('orient').hidden) this.endOrientation(); this.closeModal(); }
+      // J opens (or closes) the Explorer's Journal, except while typing
+      if (e.key.toLowerCase() === 'j' && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as HTMLElement).closest?.('input,textarea,select,[contenteditable]')) {
+        if (!$('modal').hidden && $('modal-body').querySelector('.explorer')) this.closeModal(); else this.openExplorer();
+        e.preventDefault();
+      }
       if (e.key === ' ' && this.runner.state === 'running' && !(e.target as HTMLElement).closest('input,textarea')) { this.runner.advance(); e.preventDefault(); }
     });
     if (isTouch) this.setupJoystick();
@@ -911,9 +937,12 @@ class App {
       <div class="passport-count"><b id="passport-n">${esc(t('passport.count', { n, total: SEAL_KEYS.length }))}</b><div class="bar"><i style="width:${Math.round((n / SEAL_KEYS.length) * 100)}%"></i></div></div>
       <h3>${esc(t('passport.places'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('zone:')).map(seal).join('')}</div>
       <h3>${esc(t('passport.practices'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('do:')).map(seal).join('')}</div>
+      <h3>${esc(t('passport.hidden'))}</h3><div class="seals">${FIND_KEYS.map((k) => have(k) ? seal(k) : `<div class="seal" data-seal="${esc(k)}"><i>${esc(t('explore.unknown'))}</i><span>${esc(t('explore.notFound'))}</span></div>`).join('')}</div>
+      <p><button class="ghost" id="passport-explore">🧭 ${esc(t('explore.title'))}</button></p>
       ${verses.length ? `<h3>${esc(t('passport.verses'))}</h3><div class="list">${verses.map((l) => `<button class="ghost" data-verse="${l.n}">${esc(t('fortune.lot', { n: l.n }))} · ${esc(t('fortune.grade' + l.grade))}</button>`).join('')}</div>` : ''}
       <div class="row gap"><button class="ghost" id="passport-share">${esc(t('share.card'))}</button><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></div>`);
     $('passport-share').onclick = () => this.shareCard(t('passport.title'), [t('passport.count', { n, total: SEAL_KEYS.length }), t('share.passportLine')]);
+    $('passport-explore').onclick = () => this.openExplorer();
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-verse]').forEach((b) => (b.onclick = () => this.showFortune(LOTS.find((l) => l.n === Number(b.dataset.verse))!)));
     $('passport-reset').onclick = () => {
       if (!confirm(t('passport.resetConfirm'))) return;
@@ -921,6 +950,33 @@ class App {
       if (this.zone) passport.seals['zone:' + this.zone.id] = Date.now();
       savePassport(); this.openPassport();
     };
+  }
+
+  /**
+   * Explorer's Journal: hidden places (found ones described, the rest shown only as hints) and the temple's
+   * places visited. It reads the passport seals, so nothing is stored twice.
+   */
+  openExplorer() {
+    const found = HIDDEN.filter((h) => passport.seals['find:' + h.id]);
+    const n = SEAL_KEYS.filter((k) => passport.seals[k]).length;
+    const date = (ts: number) => { try { return new Date(ts).toLocaleDateString(lang(), { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return new Date(ts).toDateString(); } };
+    const places = HIDDEN.map((h) => {
+      const ts = passport.seals['find:' + h.id];
+      return ts
+        ? `<li class="find on" data-find="${esc(h.id)}"><span class="find-ico" aria-hidden="true">印</span><div><b>${esc(t(`find.${h.id}.name`))}</b> <span class="tiny muted">${esc(t('explore.found', { date: date(ts) }))}</span><p class="small">${esc(t(`find.${h.id}.desc`))}</p></div></li>`
+        : `<li class="find" data-find="${esc(h.id)}"><span class="find-ico" aria-hidden="true">${esc(t('explore.unknown'))}</span><div><b>${esc(t('explore.notFound'))}</b><p class="small muted">${esc(t('explore.hint', { hint: t(`find.${h.id}.hint`) }))}</p></div></li>`;
+    }).join('');
+    const zones = CFG.zones.map((z) => {
+      const on = !!passport.seals['zone:' + z.id];
+      return `<li class="${on ? 'on' : ''}" data-zone="${esc(z.id)}"><span aria-hidden="true">${on ? '✓' : '·'}</span> ${esc(L(z.name))}<span class="sr-only">, ${esc(t(on ? 'explore.zoneVisited' : 'explore.zoneNot'))}</span></li>`;
+    }).join('');
+    this.modal(`<div class="explorer"><h2 id="explore-title">🧭 ${esc(t('explore.title'))}</h2>
+      <p class="muted small">${esc(t('explore.intro'))}</p>
+      <div class="passport-count"><b id="explore-n">${esc(t('explore.count', { k: found.length, total: HIDDEN.length }))}</b><div class="bar" role="progressbar" aria-labelledby="explore-n" aria-valuemin="0" aria-valuemax="${HIDDEN.length}" aria-valuenow="${found.length}"><i style="width:${Math.round((found.length / HIDDEN.length) * 100)}%"></i></div></div>
+      <p class="small">${esc(t('explore.passport', { n, total: SEAL_KEYS.length }))} · <button class="text-btn" id="explore-passport">📕 ${esc(t('explore.openPassport'))}</button></p>
+      <h3 id="explore-h-hidden">${esc(t('explore.hidden'))}</h3><ul class="finds" aria-labelledby="explore-h-hidden">${places}</ul>
+      <h3 id="explore-h-zones">${esc(t('explore.visited'))}</h3><ul class="zones-visited" aria-labelledby="explore-h-zones">${zones}</ul></div>`);
+    $('explore-passport').onclick = () => this.openPassport();
   }
 
   openBowChoice() {
@@ -1337,6 +1393,9 @@ class App {
     // keyboard and screen-reader users land inside the dialog, and return to where they were on close
     if ($('modal').hidden) this.modalReturn = document.activeElement as HTMLElement | null;
     $('modal-body').innerHTML = html; $('modal').hidden = false;
+    // screen readers announce the dialog by its heading
+    const h = $('modal-body').querySelector('h2');
+    if (h) { h.id ||= 'modal-title'; $('modal').setAttribute('aria-labelledby', h.id); } else $('modal').removeAttribute('aria-labelledby');
     // focus the card itself, not the × button, so Space keeps working for rituals shown in a dialog
     const card = $('modal').querySelector<HTMLElement>('.modal-card');
     if (card && !card.contains(document.activeElement)) { card.tabIndex = -1; card.focus({ preventScroll: true }); }

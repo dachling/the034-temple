@@ -1,5 +1,6 @@
 import type { StructureDef, TempleConfig, ZoneDef } from '../../engine/types';
 import { SCRIPTURES } from './scriptures';
+import { HIDDEN } from './hidden';
 
 // Layout: the visitor arrives from the south (+z) and walks north (-z) along the
 // central axis: gate -> lantern garden -> incense courtyard (bell tower & pagoda)
@@ -118,6 +119,9 @@ const structures: StructureDef[] = [
   { type: 'lotusPool', pos: [-20.5, -38], params: { w: 4, d: 7 } },
   { type: 'lotusPool', pos: [20.5, -38], params: { w: 4, d: 7 } },
   { type: 'lotusLamps', pos: [0, 0], params: { points: [[-3.4, 100], [3.4, 100], [-3.4, 94], [3.4, 94], [-3.4, 80], [3.4, 80], [-6.5, 56], [6.5, 56], [-6.5, 40], [6.5, 40], [-17, 20], [17, 20], [-17, -10], [17, -10], [-17, -40], [17, -40], [-51, 22], [-52, 40], [32, 22], [24, -16], [-24, -16], [20, 48], [-60, 56]] } },
+
+  // Hidden places (Phase 4): small finds recorded in the Explorer's Journal and the passport (see hidden.ts)
+  { type: 'hiddenPlaces', pos: [0, 0], params: { id: 'hiddenPlaces', places: HIDDEN } },
 ];
 
 const z = (id: string, en: string, zhs: string, zht: string, ms: string, ko: string, ja: string, center: [number, number], radius: number, actions: ZoneDef['actions'], stand?: [number, number], face?: [number, number]): ZoneDef =>

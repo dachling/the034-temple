@@ -73,3 +73,8 @@
   - lotus petals bent from a flat outline into cupped, pointed shapes with red-lacquer rims;
   - flame tongues placed along the mandorla outline's outward normal.
 - Matching the photos also meant moving the centre Buddha's gesture: the raised blessing hand replaces earth-touching, and it is now on his right (the old model had the gesture hand on his left). The legend was updated in all 6 languages.
+
+## 2026-12-22: Phase 4 hidden places and Explorer's Journal (branch `phase4-hidden-journal`)
+
+- 7 hidden places built from shared materials and folded into the static merge; only the carved inscription adds a mesh. Each find is a passport seal (`find:<id>`, 46 seals in all) and an entry in the new Explorer's Journal (🧭 button or J; hints for places not yet found). Tests 152/152 locally; worst draw calls 900 medium / 891 high.
+- Lessons: (1) a material used in only one corner (the waterfall's rock, bark, straw) becomes a temple-wide merged mesh once used elsewhere, and is then drawn in many more views, so hidden-place parts reuse materials that already span the grounds. (2) The waterfall's cliff rocks and the bamboo are scattered at random on every visit, so the shrine sits at the pool's edge, beyond the furthest a rock can reach. (3) Draw-call sweeps differ by ±20 between loads (random scatter, moving animals); compare structure (merged-mesh count) for small changes.

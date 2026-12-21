@@ -6,6 +6,8 @@ import { LEGEND_BUILDERS, LEGEND_WORLD_SPACE, VIEWER, vcPrep } from './legends';
 import { FOLIAGE_BUILDERS } from './foliage';
 import { MAINHALL_BUILDERS } from './mainhall';
 import type { InteriorLook } from './architecture';
+import { HIDDEN_BUILDERS } from './hidden';
+Object.assign(BUILDERS, HIDDEN_BUILDERS); WORLD_SPACE.add('hiddenPlaces');
 
 Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS, MAINHALL_BUILDERS);
 WORLD_SPACE.add('gardenTrees');
