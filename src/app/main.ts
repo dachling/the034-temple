@@ -16,6 +16,9 @@ import { LOTS, type Lot } from '../temples/the034/fortunes';
 import { LEGENDS, LEGEND_DICTS } from '../temples/the034/legends';
 import { Pets } from '../engine/pets';
 import { PET_DEFS, PET_DICTS } from '../temples/the034/pets';
+import { LittleLotus } from '../engine/lotus';
+import { LOTUS_DICTS, LOTUS_ETIQUETTE } from '../temples/the034/lotus';
+for (const [l, d] of Object.entries(LOTUS_DICTS)) registerLanguage(l as Lang, d);
 for (const [l, d] of Object.entries(PET_DICTS)) registerLanguage(l as Lang, d);
 
 const CFG = THE034;
@@ -46,6 +49,8 @@ function stamp(key: string) {
 }
 /** Runner ids that are open-ended (no target): they earn a seal after this many seconds. */
 const OPEN_ENDED_SECONDS = 8;
+/** 'off' once the visitor sent Little Lotus home on this device */
+const LOTUS_KEY = 't034.lotus';
 const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', palms: '', kneel: '', greet: '', bow: '', chant: '', offer: '' };
 
 // ---------------------------------------------------------------------------
@@ -54,6 +59,7 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 /** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
 interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; background?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true };
 const prefs: Prefs = (() => {
   try {
@@ -224,6 +230,9 @@ class App {
   nearPet = -1;
   private petMet = new Map<number, number>();
   private petFed = new Map<number, number>();
+  /** 小莲 Little Lotus, the floating guide; guide.tips is what the panel can say here, guide.i the one shown */
+  lotus!: LittleLotus;
+  guide = { on: false, i: 0, hello: false, tips: [] as { kind: string; text: string; go?: string }[] };
 
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
@@ -290,6 +299,8 @@ class App {
     this.pets = new Pets(PET_DEFS, { quality: q, groundY: (x, z) => this.world.groundY(x, z) });
     this.pets.onSound = (k, p) => this.sound[k]({ x: p.x, y: p.y + 0.3, z: p.z });
     this.world.scene.add(this.pets.group);
+    this.lotus = new LittleLotus();
+    this.world.scene.add(this.lotus.group);
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
     this.camera.updateMatrixWorld();
@@ -310,6 +321,7 @@ class App {
     $('entry').hidden = true; $('entry-loading').hidden = true; $('hud').hidden = false;
     setTimeout(() => $('hint').style.opacity = '0', 9000);
     this.maybeOrient();
+    this.setupGuide();
     this.renderer.setAnimationLoop(() => this.frame());
     (window as any).__t034 = this;
   }
@@ -320,6 +332,7 @@ class App {
     this.renderActions();
     this.renderActivity();
     this.renderRooms();
+    if (this.guide.on) this.renderGuide();
   }
 
   // ------------------------------------------------------------------ NPCs
@@ -484,6 +497,7 @@ class App {
     }
     this.updateNpcs(dt, now);
     this.updatePets(dt, now);
+    this.lotus.update(dt, now, c.pos, c.yaw, this.camera.position);
     this.world.update(now, dt, this.camera.position, c.pos);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
     this.updateZone();
@@ -513,6 +527,7 @@ class App {
         clearTimeout((b as any)._t); (b as any)._t = setTimeout(() => b.classList.remove('show'), 3000);
       }
       this.renderActions();
+      if (this.guide.on) { this.guide.i = 0; this.renderGuide(); }
     }
   }
 
@@ -588,7 +603,7 @@ class App {
   // ------------------------------------------------------------------ actions
   renderActions() {
     const bar = $('actions');
-    const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['more', '⋯']];
+    const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['guide', '🌸'], ['more', '⋯']];
     const zoneActs = this.zone?.actions ?? [];
     const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
@@ -692,6 +707,7 @@ class App {
       case 'ask': return this.openAsk();
       case 'passport': return this.openPassport();
       case 'legend': return this.openLegend();
+      case 'guide': return this.summonGuide();
     }
   }
 
@@ -1289,12 +1305,15 @@ class App {
     this.modal(`<h2>${t('help.title')}</h2>
       <h3>${t('help.controls')}</h3><p class="small">${t('help.controlsText')}</p>
       <p><button id="help-orient" class="ghost">${t('orient.again')}</button></p>
+      <h3>🌸 ${t('help.guide')}</h3><p class="small">${t('help.guideText')}</p>
+      <p><button id="help-guide" class="ghost">${t('help.guideBtn')}</button></p>
       <h3>${t('help.etiquette')}</h3><p class="small">${t('help.etiquetteText')}</p>
       <h3>${t('help.respect')}</h3><p class="small">${t('help.respectText')}</p>
       <h3>${t('help.privacy')}</h3><p class="small">${t('help.privacyText')} <a href="/privacy.html" target="_blank" rel="noopener">${t('privacy.link')}</a></p>
       <h3>${t('help.credits')}</h3><p class="small">${t('help.creditsText')}</p>
       <p class="tiny muted">FPS ${Math.round(this.fps)} · ${this.renderer.info.render.calls} draw calls · ${prefs.quality}${this.boot.reason !== 'chosen' ? ` (auto: ${this.boot.reason})` : ''}</p>`);
     $('help-orient').onclick = () => { this.closeModal(); this.showOrientation(); };
+    $('help-guide').onclick = () => { this.closeModal(); this.summonGuide(); };
   }
 
   // ------------------------------------------------------------------ first-visit orientation
@@ -1330,6 +1349,77 @@ class App {
     $('orient').hidden = true;
     document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
     localStorage.setItem('t034.oriented', '1');
+    // the guide waits until the welcome tour is over, so the two never talk at once
+    if (this.lotus && !this.guide.on && localStorage.getItem(LOTUS_KEY) !== 'off') this.summonGuide(false);
+  }
+
+  // ------------------------------------------------------------------ 小莲 Little Lotus guide
+  setupGuide() {
+    const follow = () => { this.lotus.reduced = reducedMotion.matches; document.body.classList.toggle('reduced-motion', reducedMotion.matches); };
+    follow(); reducedMotion.addEventListener?.('change', follow);
+    $('lotus-next').onclick = () => { if (this.guide.hello) this.guide.hello = false; else this.guide.i++; this.renderGuide(); };
+    $('lotus-close').onclick = () => this.dismissGuide();
+    $('lotus-go').onclick = () => { const z = CFG.zones.find((zz) => zz.id === this.guide.tips[this.guide.i % this.guide.tips.length]?.go); if (z) this.travelTo(z); };
+    // on by default for every visitor until they send it home; first-time visitors meet it after the tour
+    if (localStorage.getItem(LOTUS_KEY) !== 'off' && $('orient').hidden) this.summonGuide(false);
+  }
+  /** Bring Little Lotus out (again). focus: move keyboard focus to the panel, as when a visitor asked for it. */
+  summonGuide(focus = true) {
+    const first = !this.guide.on;
+    this.guide.on = true; this.guide.i = 0;
+    try { localStorage.setItem(LOTUS_KEY, 'on'); } catch { /* storage disabled */ }
+    this.lotus.show(true);
+    $('lotus').hidden = false;
+    this.guide.hello = first && !localStorage.getItem(LOTUS_KEY + '.met');
+    this.renderGuide();
+    try { localStorage.setItem(LOTUS_KEY + '.met', '1'); } catch { /* storage disabled */ }
+    if (focus) $('lotus-next').focus({ preventScroll: true });
+  }
+  dismissGuide() {
+    const hadFocus = $('lotus').contains(document.activeElement);
+    this.guide.on = false;
+    try { localStorage.setItem(LOTUS_KEY, 'off'); } catch { /* storage disabled */ }
+    this.lotus.show(false);
+    $('lotus').hidden = true;
+    toast(t('lotus.bye'));
+    if (hadFocus) $('actions').querySelector<HTMLButtonElement>('[data-a="guide"]')?.focus({ preventScroll: true });
+  }
+  /** The rule-based tips for where the visitor stands now: place (and its story), actions, etiquette, next unvisited place. */
+  guideTips() {
+    const z = this.zone, tips: { kind: string; text: string; go?: string }[] = [];
+    if (z) {
+      const lg = LEGENDS[z.id];
+      tips.push({ kind: 'where', text: t('lotus.where', { zone: L(z.name) }) + (lg && z.actions.includes('legend') ? ' ' + t('lotus.story', { title: L(lg.title) }) : '') });
+      const acts = z.actions.filter((a) => a !== 'legend');
+      if (acts.length) tips.push({ kind: 'do', text: t('lotus.do', { list: acts.map((a) => t('action.' + a)).join(t('lotus.sep')) }) });
+    } else tips.push({ kind: 'where', text: t('lotus.grounds') });
+    tips.push({ kind: 'etiquette', text: t('lotus.et.' + (LOTUS_ETIQUETTE[z?.id ?? ''] ?? 'monks')) });
+    // the nearest place without a passport seal, and which way it lies from where the visitor faces
+    const p = this.controls.pos;
+    let best: ZoneDef | null = null, bd = Infinity;
+    for (const zz of CFG.zones) {
+      if (passport.seals['zone:' + zz.id] || zz.id === z?.id) continue;
+      const d = Math.hypot(zz.center[0] - p.x, zz.center[1] - p.z); if (d < bd) { bd = d; best = zz; }
+    }
+    if (best) {
+      let rel = Math.atan2(best.center[0] - p.x, best.center[1] - p.z) - this.controls.yaw;
+      rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      // facing +z, +x lies to the left (the visitor's right is -x)
+      const dir = Math.abs(rel) < Math.PI / 4 ? 'ahead' : Math.abs(rel) > (Math.PI * 3) / 4 ? 'behind' : rel > 0 ? 'left' : 'right';
+      tips.push({ kind: 'next', text: t('lotus.next', { zone: L(best.name), dist: Math.max(1, Math.round(bd)), dir: t('lotus.dir.' + dir) }), go: best.id });
+    } else tips.push({ kind: 'next', text: t('lotus.allSeen') });
+    return tips;
+  }
+  renderGuide() {
+    if (!this.guide.on) return;
+    const hello = this.guide.hello;
+    this.guide.tips = this.guideTips();
+    const tip = this.guide.tips[this.guide.i % this.guide.tips.length];
+    const el = $('lotus-tip');
+    el.dataset.kind = hello ? 'hello' : tip.kind;
+    el.textContent = hello ? t('lotus.hello') + ' ' + tip.text : tip.text;
+    $('lotus-go').hidden = !tip.go;
+    $('lotus-count').textContent = `${(this.guide.i % this.guide.tips.length) + 1} / ${this.guide.tips.length}`;
   }
 
   private modalReturn: HTMLElement | null = null;

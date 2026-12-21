@@ -641,6 +641,68 @@ try {
   const oAgain = await T(A.page, () => document.querySelector('#orient').hidden);
   check('Welcome tour: three steps point at the controls, then it is remembered', o1.shown && o1.step === '1' && o1.text.length > 20 && o2.step === '2' && o2.pulse && o3.step === '3' && o3.pulse === 2 && /explor/i.test(o3.btn) && oEnd.hidden && oEnd.seen === '1' && oEnd.pulse === 0 && oAgain, JSON.stringify({ o1, o2, o3, oEnd, oAgain }));
 
+  // ------------------------------------------------------------------ 小莲 Little Lotus guide (Phase 4)
+  {
+    const G = await visitor('Lotus Tester');
+    const gs = (p) => T(p, () => { const a = window.__t034; const tip = document.querySelector('#lotus-tip'); return { on: a.guide.on, shown: !document.querySelector('#lotus').hidden, model: a.lotus.group.visible, kind: tip.dataset.kind, text: tip.textContent, live: tip.getAttribute('aria-live'), saved: localStorage.getItem('t034.lotus'), focus: document.activeElement?.id || document.activeElement?.dataset?.a || '' }; });
+    const g0 = await gs(G.page);
+    check('Little Lotus: appears by default with a hello, in a polite live region, as a small floating model', g0.on && g0.shown && g0.model && g0.kind === 'hello' && /Little Lotus/.test(g0.text) && g0.live === 'polite', JSON.stringify(g0));
+    // the tip follows the zone: where you are, what you can do, etiquette, what is nearby and unvisited
+    const zoneTips = {};
+    for (const z of ['pagoda', 'mahavira']) {
+      await teleport(G.page, z);
+      await until(async () => (await state(G.page)).zone === z, 8000);
+      await G.page.waitForTimeout(400);
+      zoneTips[z] = await T(G.page, () => ({ shown: document.querySelector('#lotus-tip').textContent, tips: window.__t034.guideTips() }));
+    }
+    const kinds = (z) => zoneTips[z].tips.map((x) => x.kind).join(',');
+    const tipOf = (z, k) => zoneTips[z].tips.find((x) => x.kind === k)?.text ?? '';
+    check('Little Lotus: the tip changes with the zone (place, actions, etiquette, next unvisited place)',
+      /Seven-Storey Pagoda/.test(zoneTips.pagoda.shown) && /Main Buddha Hall/.test(zoneTips.mahavira.shown) && zoneTips.pagoda.shown !== zoneTips.mahavira.shown
+      && kinds('pagoda') === 'where,do,etiquette,next' && /clockwise/.test(tipOf('pagoda', 'etiquette')) && /bow/i.test(tipOf('mahavira', 'etiquette'))
+      && /Walk around the pagoda/.test(tipOf('pagoda', 'do')) && /The three Buddhas/.test(tipOf('mahavira', 'where')) && /Not visited yet: .+ about \d+ m/.test(tipOf('mahavira', 'next')),
+      JSON.stringify({ pagoda: zoneTips.pagoda.tips.map((x) => x.text.slice(0, 50)), mahavira: tipOf('mahavira', 'next') }));
+    // keyboard: Next tip cycles, × sends it home and hands focus to the action bar button
+    await G.page.focus('#lotus-next'); await G.page.keyboard.press('Enter'); await G.page.keyboard.press('Enter');
+    const kNext = await gs(G.page);
+    await G.page.focus('#lotus-close'); await G.page.keyboard.press('Enter');
+    const kOff = await gs(G.page);
+    check('Little Lotus: keyboard can step through tips and dismiss it; focus returns to the action bar', kNext.kind === 'do' && kOff.on === false && !kOff.shown && !kOff.model && kOff.saved === 'off' && kOff.focus === 'guide', JSON.stringify({ kNext: kNext.kind, kOff }));
+    // dismissal is remembered on this device
+    await G.page.reload();
+    await G.page.evaluate(() => document.querySelector('#entry-go').click());
+    await G.page.waitForFunction(() => window.__t034?.lotus && document.querySelector('#actions button[data-a="guide"]'), null, { timeout: 90000 }); await G.page.waitForTimeout(1500);
+    const gR = await gs(G.page);
+    await G.page.click('#actions button[data-a="guide"]');
+    const gS = await gs(G.page);
+    await G.page.click('#lotus-close');
+    await G.page.click('#btn-help'); await until(() => G.page.isVisible('#help-guide'), 5000);
+    await G.page.click('#help-guide');
+    const gH = await gs(G.page);
+    check('Little Lotus: stays home after a reload once dismissed; summoned again from the action bar and from Help', !gR.on && !gR.shown && !gR.model && gS.on && gS.shown && gS.model && gS.saved === 'on' && gS.focus === 'lotus-next' && gH.on && gH.shown, JSON.stringify({ gR, gS: [gS.on, gS.focus], gH: gH.on }));
+    // six languages
+    const names = {};
+    for (const l of ['zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja', 'en']) {
+      await G.page.selectOption('#hud-lang', l); await G.page.waitForTimeout(200);
+      names[l] = await T(G.page, () => [document.querySelector('#lotus-name').textContent, document.querySelector('#lotus-next').textContent, document.querySelector('#lotus-tip').textContent, window.__t034.guideTips().map((x) => x.text).join(' ')]);
+    }
+    const expect = { en: 'Little Lotus', 'zh-Hans': '小莲', 'zh-Hant': '小蓮', ms: 'Teratai Kecil', ko: '꼬마 연꽃', ja: 'こはす' };
+    const langsOk = Object.entries(expect).every(([l, n]) => names[l][0].includes(n)) && new Set(Object.values(names).map((v) => v[1])).size === 6 && new Set(Object.values(names).map((v) => v[3])).size === 6
+      && Object.entries(names).every(([l, v]) => l === 'en' || !/[{}]|lotus\.|Not visited|You are at/.test(v[3]));
+    check('Little Lotus: name, buttons and every tip are translated into all 6 languages', langsOk, JSON.stringify(Object.fromEntries(Object.entries(names).map(([l, v]) => [l, v[0] + ' | ' + v[2].slice(0, 30)]))));
+    // reduced motion: no bobbing or swaying
+    await G.page.emulateMedia({ reducedMotion: 'reduce' }); await G.page.waitForTimeout(600);
+    const rm = await T(G.page, async () => { const a = window.__t034; const s = []; for (let i = 0; i < 3; i++) { s.push([a.lotus.mesh.position.y, a.lotus.mesh.rotation.z]); await new Promise((r) => setTimeout(r, 300)); } return { reduced: a.lotus.reduced, s }; });
+    check('Little Lotus: respects reduced motion (no bobbing or swaying)', rm.reduced && rm.s.every(([y, r]) => y === 0 && r === 0), JSON.stringify(rm));
+    await G.page.emulateMedia({ reducedMotion: 'no-preference' });
+    // draw-call cost in the current view: guide shown vs hidden
+    const cost = await T(G.page, () => { const a = window.__t034; const r = () => { a.renderer.render(a.world.scene, a.camera); return [a.renderer.info.render.calls, a.renderer.info.render.triangles]; }; const on = r(); a.lotus.group.visible = false; const off = r(); a.lotus.group.visible = true; return { calls: on[0] - off[0], tris: on[1] - off[1], total: on[0], model: a.lotus.triangles }; });
+    check('Little Lotus: cheap to draw (at most 3 draw calls and 6,000 triangles)', cost.calls >= 1 && cost.calls <= 3 && cost.tris <= 6000 && cost.total < 1000, JSON.stringify(cost));
+    await snap(G.page, `${SHOTS}/little-lotus.png`);
+    check('No JavaScript errors with Little Lotus', G.errors.length === 0, G.errors.join(' | '));
+    await G.ctx.close();
+  }
+
   // ------------------------------------------------------------------ accessibility basics (PL-07)
   const looks = await T(A.page, () => [...document.querySelectorAll('#entry-looks .look')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]));
   await A.page.focus('#btn-help'); await A.page.keyboard.press('Enter');

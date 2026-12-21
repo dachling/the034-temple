@@ -28,7 +28,7 @@ export type ActionId =
   | 'greet' | 'palms' | 'bow' | 'prostrate108' | 'beads108' | 'woodfish' | 'meditate'
   | 'sit' | 'chant' | 'bell' | 'incense' | 'candle' | 'lantern' | 'lotus' | 'scripture'
   | 'circumambulate' | 'tea' | 'plaque' | 'memorial' | 'gratitude' | 'journal' | 'kneel'
-  | 'fortune' | 'koi' | 'ask' | 'passport' | 'legend' | 'pet' | 'feedPet';
+  | 'fortune' | 'koi' | 'ask' | 'passport' | 'legend' | 'pet' | 'feedPet' | 'guide';
 
 export interface ZoneDef {
   id: string;

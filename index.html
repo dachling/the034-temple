@@ -77,6 +77,11 @@
       <p id="orient-text"></p>
       <div class="row gap orient-btns"><button id="orient-skip" class="ghost" data-i18n="orient.skip">Skip</button><button id="orient-next" class="primary" data-i18n="orient.next">Next</button></div>
     </div>
+    <aside id="lotus" class="lotus-guide" aria-labelledby="lotus-name" hidden>
+      <div class="lotus-head"><span class="lotus-face" aria-hidden="true">🌸</span><div><strong id="lotus-name" data-i18n="lotus.name">Little Lotus</strong><div class="tiny muted" data-i18n="lotus.role">Your guide · written tips, not AI</div></div><button id="lotus-close" class="icon-btn lotus-x" data-i18n-title="lotus.close">×</button></div>
+      <p id="lotus-tip" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="row gap lotus-btns"><span id="lotus-count" class="tiny muted" aria-hidden="true"></span><button id="lotus-go" class="ghost" data-i18n="lotus.go" hidden>Take me there</button><button id="lotus-next" class="primary" data-i18n="lotus.nextTip">Next tip</button></div>
+    </aside>
     <div id="session-banner" class="session-banner" hidden></div>
     <div id="activity" class="activity" hidden>
       <div class="activity-head"><strong id="act-title"></strong><span id="act-count"></span></div>
