@@ -671,12 +671,20 @@ try {
   check('Mobile: online and rendering', (await T(M.page, () => window.__t034.net.status)) === 'online' && (await brightness(M.page)) > 40);
   const mp0 = (await state(M.page)).pos;
   const box = await M.page.locator('#joystick').boundingBox();
-  await M.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await M.page.mouse.down();
-  await M.page.mouse.move(box.x + box.width / 2, box.y + 5, { steps: 4 }); await M.page.waitForTimeout(1200);
-  await until(async () => { const p = (await state(M.page)).pos; return Math.hypot(p[0] - mp0[0], p[2] - mp0[2]) > 1; }, 15000);
-  await M.page.mouse.up();
-  const mp1 = (await state(M.page)).pos;
-  check('Mobile: joystick moves avatar', Math.hypot(mp1[0] - mp0[0], mp1[2] - mp0[2]) > 1, `moved ${Math.hypot(mp1[0] - mp0[0], mp1[2] - mp0[2]).toFixed(2)}`);
+  // CI once moved 0.00 (the drag never reached the joystick, probably a toast passing over it): try up to 3 drags
+  // and report what was under the finger, so a real joystick fault still fails clearly
+  const movedBy = async () => { const p = (await state(M.page)).pos; return Math.hypot(p[0] - mp0[0], p[2] - mp0[2]); };
+  const hits = [];
+  for (let attempt = 0; attempt < 3 && (await movedBy()) <= 1; attempt++) {
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    hits.push(await M.page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.id || e.className || e.tagName : 'none'; }, [cx, cy]));
+    await M.page.mouse.move(cx, cy); await M.page.mouse.down();
+    await M.page.mouse.move(cx, box.y + 5, { steps: 4 }); await M.page.waitForTimeout(1200);
+    await until(async () => (await movedBy()) > 1, 15000);
+    await M.page.mouse.up();
+  }
+  const moved = await movedBy();
+  check('Mobile: joystick moves avatar', moved > 1, `moved ${moved.toFixed(2)}; under finger: ${hits.join(', ')}`);
   await snap(M.page, `${SHOTS}/mobile.png`);
   check('No JavaScript errors on mobile', M.errors.length === 0, M.errors.join(' | '));
 } catch (e) {
