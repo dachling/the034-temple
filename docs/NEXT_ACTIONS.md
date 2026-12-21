@@ -25,8 +25,7 @@ KNOWN_ISSUES.md.
 | 36729e9 | Loading progress bar with named steps; temple built in slices; shaders pre-compiled; automatic graphics choice (software GPU / touch / ≤4 cores or ≤4 GB → light), corrected if a visit runs slow; 3-step first-visit welcome tour, re-openable from Help (6 languages) | 119/119 e2e incl. 4 new checks; screenshots; live 2026-12-21 |
 | 1161b79, f5d4526 | EN-04 context-loss test; accessibility first pass (PL-07) | 121/121 e2e |
 | (merge commit) | Owner approved merging (2026-12-21). Merged `phase2-main-hall`, `phase3-animals`, `phase4-weather` into `main` with no conflicts; gold hall roofs now take winter snow; **fixed the white line in the 大悲殿** (owner screenshot): the dragon's mane drew 236 strands from a 232-slot buffer, and the 4 unfilled strands stretched to the floor at the origin; new check that no instanced model draws past its capacity | 147/147 e2e (146 + the new capacity check); draw-call sweep of every zone × 8 headings: worst 902 (medium) / 921 (high), both in the 大雄宝殿 |
-
-| (next commit) | CI fixes after 5b8dbdd failed 4 checks: reconnect identity lost after 2 min online (server bug, fixed); weather fades slow below 1 fps (fixed); candle and walking checks wait for the result instead of fixed times | see DEVELOPMENT_LOG 2026-12-21 |
+| 6317aca | **Live 2026-12-21 18:00 MYT** (bundle index-DHolrpOZ.js; both halls screenshotted on the live site). CI fixes after 5b8dbdd failed 4 checks: reconnect identity lost after 2 min online (server bug, fixed); weather fades slow below 1 fps (fixed); candle and walking checks wait for the result instead of fixed times | see DEVELOPMENT_LOG 2026-12-21 |
 
 **Owner decision 2026-12-21:** the 大悲殿 Great Compassion Hall (thousand-arm Guanyin, two attendants, altar) is to be improved, never removed or replaced.
 
