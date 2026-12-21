@@ -494,6 +494,16 @@ try {
   const oAgain = await T(A.page, () => document.querySelector('#orient').hidden);
   check('Welcome tour: three steps point at the controls, then it is remembered', o1.shown && o1.step === '1' && o1.text.length > 20 && o2.step === '2' && o2.pulse && o3.step === '3' && o3.pulse === 2 && /explor/i.test(o3.btn) && oEnd.hidden && oEnd.seen === '1' && oEnd.pulse === 0 && oAgain, JSON.stringify({ o1, o2, o3, oEnd, oAgain }));
 
+  // ------------------------------------------------------------------ accessibility basics (PL-07)
+  const looks = await T(A.page, () => [...document.querySelectorAll('#entry-looks .look')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]));
+  await A.page.focus('#btn-help'); await A.page.keyboard.press('Enter');
+  await until(() => A.page.isVisible('#modal'), 5000);
+  const inModal = await T(A.page, () => document.querySelector('#modal').contains(document.activeElement));
+  await A.page.keyboard.press('Escape');
+  const back = await T(A.page, () => ({ closed: document.querySelector('#modal').hidden, focus: document.activeElement?.id }));
+  const unnamed = await T(A.page, () => [...document.querySelectorAll('#hud button, #entry button')].filter((b) => !(b.getAttribute('aria-label') || b.textContent.trim())).map((b) => b.id || b.className));
+  check('Accessibility: named controls, robe choice announced, dialogs take and return keyboard focus', looks.length > 0 && looks.every(([l, p]) => l && (p === 'true' || p === 'false')) && looks.filter(([, p]) => p === 'true').length === 1 && inModal && back.closed && back.focus === 'btn-help' && unnamed.length === 0, JSON.stringify({ looks: looks.length, inModal, back, unnamed }));
+
   // ------------------------------------------------------------------ graphics lost mid-visit (EN-04): A's last 3D check
   await T(A.page, () => { window.__lose = window.__t034.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose?.loseContext(); });
   const lostBtn = await A.page.waitForSelector('.context-lost', { timeout: 15000 }).then(() => true, () => false);

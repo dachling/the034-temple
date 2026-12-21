@@ -90,5 +90,5 @@ on aspiration alone.
 | PL-04 | SEO: robots, sitemap, real 404s, EN/ZH landing pages, Search Console verified | F | "SEO: …" check; GSC verified 2026-12-20 |
 | PL-05 | Privacy notice | P | Page served; contact details still placeholders (KI-14) |
 | PL-06 | Auto-deploy from `main` after green CI | F | Verified live 2026-12-20 13:01 MYT |
-| PL-07 | Accessibility (WCAG 2.2 AA audit, font size, reduced motion, captions) | U | Not audited |
+| PL-07 | Accessibility (WCAG 2.2 AA audit, font size, reduced motion, captions) | P | First pass 2026-12-21: focus rings, named controls, aria-pressed robes, dialog focus management, 12 px minimum, reduced motion. e2e: "Accessibility" check. Not yet: screen-reader test on a device, captions for chanting |
 | PL-08 | Performance budgets on reference devices | U | Only draw calls (~500 of 1000) and CI timings measured |

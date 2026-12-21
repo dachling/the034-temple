@@ -110,7 +110,9 @@ ROBES.forEach((r, i) => {
   b.style.background = '#' + r.robe.toString(16).padStart(6, '0');
   b.style.setProperty('--sash', '#' + r.sash.toString(16).padStart(6, '0'));
   b.title = r.kind === 'monk' ? t('entry.monk') : t('entry.visitor');
-  b.onclick = () => { prefs.look = i; looksEl.querySelectorAll('.look').forEach((x, k) => x.classList.toggle('sel', k === i)); };
+  // screen readers hear "Monk's robe 2, selected" instead of an unnamed coloured circle
+  b.setAttribute('aria-label', `${b.title} ${i + 1}`); b.setAttribute('aria-pressed', String(i === prefs.look));
+  b.onclick = () => { prefs.look = i; looksEl.querySelectorAll('.look').forEach((x, k) => { x.classList.toggle('sel', k === i); x.setAttribute('aria-pressed', String(k === i)); }); };
   looksEl.appendChild(b);
 });
 
@@ -1258,10 +1260,19 @@ class App {
     localStorage.setItem('t034.oriented', '1');
   }
 
-  modal(html: string) { $('modal-body').innerHTML = html; $('modal').hidden = false; }
+  private modalReturn: HTMLElement | null = null;
+  modal(html: string) {
+    // keyboard and screen-reader users land inside the dialog, and return to where they were on close
+    if ($('modal').hidden) this.modalReturn = document.activeElement as HTMLElement | null;
+    $('modal-body').innerHTML = html; $('modal').hidden = false;
+    // focus the card itself, not the × button, so Space keeps working for rituals shown in a dialog
+    const card = $('modal').querySelector<HTMLElement>('.modal-card');
+    if (card && !card.contains(document.activeElement)) { card.tabIndex = -1; card.focus({ preventScroll: true }); }
+  }
   closeModal() {
     if ($('modal').hidden) return;
     $('modal').hidden = true;
+    this.modalReturn?.focus?.({ preventScroll: true }); this.modalReturn = null;
     if (this.runner.spec?.id === 'read') this.runner.stop(true);
   }
 }
