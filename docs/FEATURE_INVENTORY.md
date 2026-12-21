@@ -45,7 +45,8 @@ on aspiration alone.
 | LW-03 | White dragon flying a low route around the grounds | F | 2 "Legends: dragon / moving" checks, mane check |
 | LW-04 | Animal pairs (incl. foxes, red pandas) that blink | F | "Animals: every pair blinks" |
 | LW-05 | Koi that gather at food, shared over the network | F | 5 "Koi: …" checks |
-| LW-06 | Brief's 108-animal population, cats/puppies, behaviours, petting | M | Planned for Phase 3 |
+| LW-06 | Temple cats (4) and puppies (3): named in 6 languages, 4 personalities (sleepy, curious, shy, playful), short routes on the shared server clock, Pet / Feed with purr, wag, hearts and sound, shared with other visitors, feeding seal in the passport; distance LOD (full / ~110-triangle silhouette / hidden) | I | 9 "Animals: …" checks + 1 "Security: … petting" check (new 2026-12-21). 3.0–3.4k triangles per animal, 22k for all 7; +12–17 draw calls when on screen |
+| LW-08 | Brief's wider 108-animal population with behaviours | M | Phase 3 next part; reuse `src/engine/pets.ts` (shared clock, LOD); move to instanced meshes per species once the count passes ~20 |
 
 ## 4. Spiritual and cultural activities
 

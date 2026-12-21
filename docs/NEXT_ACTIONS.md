@@ -35,7 +35,7 @@ KNOWN_ISSUES.md.
 
 **Phase 2: visual transformation**: 大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail.
 
-**Phase 3: animal kingdom**: cats and puppies with personalities and petting/feeding, then the wider 108-animal population with LOD and culling.
+**Phase 3: animal kingdom**: ~~cats and puppies with personalities and petting/feeding~~ built on branch `phase3-animals` (2026-12-21: 7 animals, Pet / Feed shared over the network, passport seal, LOD; 129/129 e2e locally, not yet merged or run in CI). Next: the wider 108-animal population with LOD and culling (LW-08). Watch draw calls: the Mountain Gate view is already ~855 of the 1000 limit before the animals.
 
 **Phase 4 onwards**: weather/season polish, hidden locations, 小莲 Little Lotus guide, Explorer's Journal, family rooms, festivals.
 

@@ -130,6 +130,16 @@ function onMessage(c: Client, raw: string) {
           broadcast(r, { t: 'act', id: c.id, k, d: [Math.round(x * 100) / 100, Math.round(z * 100) / 100] }, c.id);
           break;
         }
+        case 'pet': {
+          // petting (0) or feeding (1) temple cat/puppy number i at [x, z]: the animal must be beside the visitor
+          if (!Array.isArray(d) || d.length !== 4) break;
+          const i = d[0], mode = d[1];
+          if (!Number.isInteger(i) || i < 0 || i >= 64 || (mode !== 0 && mode !== 1)) break;
+          if (Math.hypot(num(d[2], 400) - c.p[0], num(d[3], 400) - c.p[2]) > 6) break;
+          if (mode === 1) store.bump(c.temple, 'pets');
+          broadcast(r, { t: 'act', id: c.id, k, d: [i, mode] }, c.id);
+          break;
+        }
         case 'offering': {
           const it = store.get(clean(d?.id, 40));
           if (it && !it.hidden) for (const room of roomsOf(c.temple).values()) broadcast(room, { t: 'act', id: c.id, k, d: publicItem(it) }, c.id);

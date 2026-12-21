@@ -347,6 +347,67 @@ try {
   const koiN = await T(B.page, () => window.__koiN);
   check('Security: server relays nearby koi food but rejects far or malformed', koiN === 1, `relayed=${koiN} (expected 1 of 3)`);
 
+  // ------------------------------------------------------------------ Phase 3: temple cats and puppies
+  const petInfo = await T(A.page, () => { const P = window.__t034.pets; return { list: P.info(), names: P.list.map((p) => p.def.name), tris: P.triangles() }; });
+  const kinds = { cat: petInfo.list.filter((p) => p.kind === 'cat').length, puppy: petInfo.list.filter((p) => p.kind === 'puppy').length };
+  const personalities = [...new Set(petInfo.list.map((p) => p.personality))];
+  const named = petInfo.names.every((n) => ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja'].every((l) => n[l]));
+  check('Animals: temple cats and puppies, named in 6 languages, with 4 personalities', kinds.cat >= 3 && kinds.puppy >= 2 && named && personalities.length === 4, JSON.stringify({ ...kinds, personalities, named }));
+  check('Animals: cats and puppies stay within the triangle budget', petInfo.tris.total < 40000 && Math.max(...petInfo.tris.perAnimal) < 4000, JSON.stringify(petInfo.tris));
+  const ts = await T(A.page, () => Math.floor(window.__t034.net.serverNow() / 1000) + 7);
+  const routeAt = (v) => T(v.page, (ts) => window.__t034.pets.list.map((_, i) => { const q = window.__t034.pets.placeAt(i, ts); return [+q.x.toFixed(2), +q.z.toFixed(2)]; }), ts);
+  const [ra, rb] = [await routeAt(A), await routeAt(B)];
+  const clocks = await Promise.all([A, B].map((v) => T(v.page, () => window.__t034.net.serverNow())));
+  check('Animals: every visitor sees them in the same place (shared clock)', JSON.stringify(ra) === JSON.stringify(rb) && Math.abs(clocks[0] - clocks[1]) < 2000, JSON.stringify({ same: JSON.stringify(ra) === JSON.stringify(rb), clockGap: Math.round(clocks[0] - clocks[1]) }));
+  const pondPet = petInfo.list.findIndex((p) => p.id === 'fufu');
+  // the animal wanders, so step beside it until the Pet button appears (slow CI renders few frames)
+  const besidePet = (v, i) => until(async () => {
+    await T(v.page, (i) => { const a = window.__t034, q = a.pets.list[i].pos; a.controls.teleport(q.x + 1.2, q.z, -Math.PI / 2); }, i);
+    await v.page.waitForTimeout(500);
+    return v.page.isVisible('#actions button[data-a="pet"]');
+  }, 25000, 200);
+  const lods = await T(A.page, () => window.__t034.pets.info().map((p) => p.lod));
+  check('Animals: near ones in full detail, far ones culled', lods[pondPet] !== 'hidden' && lods.filter((l) => l === 'hidden').length >= 3, lods.join(','));
+  const shown = await besidePet(A, pondPet);
+  const petLabel = shown ? await A.page.textContent('#actions button[data-a="pet"]') : '';
+  check('Animals: a Pet button with the animal\'s name appears beside it', shown && /Pet Lucky/.test(petLabel), petLabel);
+  await logToasts(B.page);
+  // record reactions inside each page: a slow CI machine may poll after a 4-second reaction has ended
+  const watchPets = (v) => T(v.page, () => {
+    const a = window.__t034, P = a.pets; window.__petLog = { reacts: [], hearts: 0, kneel: false };
+    const react = P.react.bind(P); P.react = (i, k, f) => { window.__petLog.reacts.push(`${i}:${k}`); react(i, k, f); };
+    const upd = P.update.bind(P); P.update = (...args) => { upd(...args); const L = window.__petLog; L.hearts = Math.max(L.hearts, P.hearts()); L.kneel ||= a.me.pose === 'kneel' && a.runner.spec?.id === 'pet'; };
+  });
+  await watchPets(A); await watchPets(B);
+  await clickAction(A.page, 'pet');
+  await until(async () => (await T(A.page, () => window.__petLog.hearts)) > 0, 10000);
+  const petA = await T(A.page, () => window.__petLog);
+  check('Animals: petting makes it react with hearts', petA.reacts.includes(`${pondPet}:pet`) && petA.hearts > 0 && petA.kneel, JSON.stringify(petA));
+  await until(async () => (await T(B.page, () => window.__petLog.reacts)).includes(`${pondPet}:pet`), 10000);
+  const petB = await T(B.page, () => window.__petLog.reacts);
+  await until(async () => (await toastsSeen(B.page)).includes('Tester A is petting Lucky'), 6000);
+  check('Animals: another visitor sees the petting', petB.includes(`${pondPet}:pet`) && (await toastsSeen(B.page)).includes('Tester A is petting Lucky'), `${petB} | ${(await toastsSeen(B.page)).slice(0, 160)}`);
+  await snap(A.page, `${SHOTS}/pet-petting.png`);
+  await until(async () => (await state(A.page)).act === null, 15000);
+  await besidePet(A, pondPet);
+  await clickAction(A.page, 'feedPet');
+  const fedB = await until(async () => (await T(B.page, () => window.__petLog.reacts)).includes(`${pondPet}:feed`), 10000);
+  await snap(A.page, `${SHOTS}/pet-feeding.png`);
+  const sealed = await until(() => T(A.page, () => !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:feedPet']), 25000, 500);
+  check('Animals: feeding is shared and earns a passport seal', fedB && sealed, JSON.stringify({ fedB, sealed }));
+  await T(B.page, () => { const a = window.__t034; window.__petN = 0; const orig = a.onPeerAct.bind(a); a.onPeerAct = (id, k, d) => { if (k === 'pet') window.__petN++; orig(id, k, d); }; });
+  await A.page.waitForTimeout(1100);
+  await T(A.page, (i) => { const a = window.__t034, q = a.controls.pos; a.net.send({ t: 'act', k: 'pet', d: [i, 0, q.x + 40, q.z] }); a.net.send({ t: 'act', k: 'pet', d: 'x' }); a.net.send({ t: 'act', k: 'pet', d: [1.5, 3, q.x, q.z] }); a.net.send({ t: 'act', k: 'pet', d: [i, 0, q.x - 1, q.z] }); }, pondPet);
+  await until(async () => (await T(B.page, () => window.__petN)) > 0, 4000);
+  await B.page.waitForTimeout(500);
+  const petN = await T(B.page, () => window.__petN);
+  check('Security: server relays petting beside the visitor but rejects far or malformed', petN === 1, `relayed=${petN} (expected 1 of 4)`);
+  await A.page.selectOption('#hud-lang', 'zh-Hans');
+  await besidePet(A, pondPet);
+  const zhLabel = await A.page.textContent('#actions button[data-a="pet"]').catch(() => '');
+  check('Animals: names and actions translated (Chinese)', zhLabel.includes('抚摸福福'), zhLabel);
+  await A.page.selectOption('#hud-lang', 'en');
+
   // ask a monk
   await A.page.click('#actions button[data-a="more"]'); await A.page.click('#modal-body [data-a="ask"]');
   const askMenu = await T(A.page, () => document.querySelectorAll('#modal-body [data-q]').length);
