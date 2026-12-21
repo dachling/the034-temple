@@ -67,3 +67,9 @@
   - **Real bug, reconnect:** the server's resume ticket was issued at join with a 120 s life and never renewed, and the 3 s sweep deleted it. Anyone online for more than 2 minutes who lost connection came back as a new visitor. CI hit it because it runs ~5× slower. Fixed: the ticket is re-issued at disconnect. Proven with a probe that stayed online 130 s, dropped and resumed with the same id.
   - **Real bug, weather:** fades were capped at 1 s per frame, so below 1 fps they ran slow (CI: 60 s gave ~28 s of drying). The cap is now 10 s, so fades follow the clock as designed.
   - **Test timing:** the two candle checks used a fixed 5.5 s wait (now wait for the flames, up to 30 s). The walk-around-the-hall check allowed 150 s; walking is frame-stepped, so at ~2 fps it needs longer (now 300 s). A CPU-throttled local repro (10 fps) arrived in 34 s on the expected route.
+- The owner sent 7 reference photos of 三宝佛 statues and asked for the 大雄宝殿 Buddhas to be replaced. Rebuilt in `src/engine/mainhall.ts`. The red-and-gold mandorla version (photo 7) is the main model. Changes:
+  - canvas-textured gold openwork and lapis hair curls (seeded, so every visitor sees the same carving);
+  - a robe shell with a V opening that widens towards the collar bones (custom lathe with a height-dependent gap);
+  - lotus petals bent from a flat outline into cupped, pointed shapes with red-lacquer rims;
+  - flame tongues placed along the mandorla outline's outward normal.
+- Matching the photos also meant moving the centre Buddha's gesture: the raised blessing hand replaces earth-touching, and it is now on his right (the old model had the gesture hand on his left). The legend was updated in all 6 languages.

@@ -62,7 +62,7 @@ const structures: StructureDef[] = [
   { type: 'path', pos: [0, 0], params: { points: [[-15, -23.5], [15, -23.5]], width: 3 } },
   // 大雄宝殿 Main Buddha Hall: the grandest hall, on a raised white-stone terrace with golden roof tiles, two tiers of
   // dougong brackets and ridge ornaments. Inside, the three Buddhas on a lotus dais: Amitabha (west), Shakyamuni
-  // (centre, touching the earth) and the Medicine Buddha (east), with an offering table and kneeling cushions.
+  // (centre, right hand raised in blessing) and the Medicine Buddha (east), with an offering table and kneeling cushions.
   { type: 'hall', pos: [0, -36], params: { y: 0, w: 24, d: 16, h: 7.2, base: 0.9, double: true, grand: true, lift: 2.6, roofH: 3.8, roofTint: 'gold', balustrade: true, plaque: '大雄寶殿', interior: 'mahavira' } },
   { type: 'buddhaTriad', pos: [0, -39.85], params: { y: 0.9, id: 'buddhaTriad', cushionZ: 3.9 } },
   { type: 'altar', pos: [0, -38.6], params: { y: 0.9, w: 6.5, id: 'mahaviraAltar' } },
