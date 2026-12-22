@@ -70,7 +70,7 @@ on aspiration alone.
 | MP-03 | Invite links (?room=) | F | 2 "Invite: …" checks |
 | MP-04 | Community offerings with moderation, edit and delete of own items | F | 5 "Community / Moderation / Security" checks |
 | MP-05 | AI monks, clearly labelled; Ask a monk (scripted answers) | F | 6 "AI monks / Ask a monk" checks |
-| MP-06 | Family / private / quiet rooms, block / mute | M | Phase 5 |
+| MP-06 | Family / private / quiet rooms (unlisted, server-made 12-character codes, cap 12, rate-limited), mute / block kept on the device | F | 15 "Private rooms / Mute / Block / Quiet room" checks (`tests/rooms.e2e.mjs`) |
 
 ## 6. Personal
 

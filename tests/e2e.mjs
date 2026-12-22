@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
+import { roomsChecks } from './rooms.e2e.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
@@ -969,6 +970,9 @@ try {
 
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));
+
+  // ------------------------------------------------------------------ private rooms, mute & block (MP-06)
+  await roomsChecks({ visitor, check, until, T, BASE });
 
   // ------------------------------------------------------------------ mobile
   // no saved quality: the phone must choose light graphics by itself
