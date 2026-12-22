@@ -318,6 +318,7 @@ class App {
     progress(0.97, 'load.lanterns'); await breathe();
     this.net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     this.setupNet();
+    this.world.faunaClock = () => this.net.serverNow() / 1000; // every visitor sees the same animals
     this.setupHud();
     this.loadCommunity();
     addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
@@ -505,6 +506,9 @@ class App {
     this.updateNpcs(dt, now);
     this.updatePets(dt, now);
     this.lotus.update(dt, now, c.pos, c.yaw, this.camera.position);
+    // animals react to every visitor nearby, not just this one
+    const vis = this.world.visitors; vis.length = 0; vis.push(c.pos);
+    for (const p of this.peers.values()) vis.push(p.av.root.position);
     this.world.update(now, dt, this.camera.position, c.pos, this.camera);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
     this.updateZone();

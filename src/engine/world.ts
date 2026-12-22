@@ -77,6 +77,10 @@ export class World {
   private leaves?: THREE.Points;
   /** the wider animal population (LW-08): birds, koi, butterflies, deer... in a few instanced draw calls */
   fauna?: Fauna;
+  /** shared clock in seconds for the animals (set by the app from the server's time) */
+  faunaClock?: () => number;
+  /** where the visitors stand this frame (self and others), so animals can react to them */
+  visitors: { x: number; z: number }[] = [];
   night = 0;
   private sunDir = new THREE.Vector3(0, 1, 0);
   rain = 0;
@@ -388,7 +392,9 @@ export class World {
     // shadow camera follows the viewer so shadows stay crisp
     this.sun.target.position.set(camPos.x, 0, camPos.z);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.sunDir, 150);
-    if (this.fauna && cam) this.fauna.update(t, cam, this.night, this.rain);
+    // animals follow the shared server clock when the app provides one (so every visitor sees the same
+    // animals in the same places), wrapped to one day to keep the GPU's 32-bit time precise
+    if (this.fauna && cam) this.fauna.update(this.faunaClock ? this.faunaClock() % 86400 : t, cam, this.night, this.rain, this.visitors);
     for (const c of this.clouds) { c.position.x += dt * (1.5 + this.windLevel * 3); if (c.position.x > 800) c.position.x = -800; }
     if (this.fx) {
       // weather fades: refresh the sky and fog ~10 times a second while a change is under way

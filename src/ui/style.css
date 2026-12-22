@@ -103,6 +103,10 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 
 .toasts { position: fixed; bottom: 110px; right: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 40; max-width: min(340px, calc(100vw - 28px)); }
 .toast { background: var(--glass-dark); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 14px; box-shadow: var(--shadow); animation: fadein .3s; }
+/* toasts are text only: let touches pass through to the joystick and the world below, and on phones keep them
+   clear of the joystick (left 22 px + 120 px wide) so a passing message never blocks walking */
+.toasts, .toast { pointer-events: none; }
+@media (max-width: 600px) { .toasts { max-width: calc(100vw - 164px); } }
 @keyframes fadein { from { opacity: 0; transform: translateY(6px); } }
 
 @media (max-width: 480px) {

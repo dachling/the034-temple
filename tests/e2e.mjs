@@ -593,6 +593,17 @@ try {
     return { swallow: +d(F.where(i('swallow'), 100), F.where(i('swallow'), 102)).toFixed(2), koi: +d(F.where(i('koi'), 100), F.where(i('koi'), 104)).toFixed(2), deer: +d(F.where(i('deer'), 100), F.where(i('deer'), 160)).toFixed(2) };
   });
   check('Living world: swallows fly, koi swim and deer wander', moves.swallow > 1 && moves.koi > 0.2 && moves.deer > 0.5, JSON.stringify(moves));
+  // every visitor's animals run on the server's shared clock
+  const faunaClocks = await Promise.all([A, B].map((v) => T(v.page, () => window.__t034.world.faunaClock() % 86400)));
+  check('Living world: animals follow the shared server clock (two visitors agree)', Math.abs(faunaClocks[0] - faunaClocks[1]) < 3, JSON.stringify(faunaClocks.map((c) => +c.toFixed(2))));
+  // walk up to a deer: it moves away, then settles back once the visitor leaves
+  const deer = await T(A.page, () => { const F = window.__t034.world.fauna, i = F.animals.findIndex((a) => a.sp === 'deer'); const p = F.where(i, window.__t034.world.faunaClock() % 86400); window.__t034.controls.teleport(p[0] + 2, p[2] + 2, 0); return { i, p }; });
+  let near = null;
+  await until(async () => { near = await T(A.page, (i) => window.__t034.world.fauna.reacting().find((r) => r.i === i) ?? null, deer.i); return near && near.st > 0.5; }, 15000);
+  await T(A.page, () => window.__t034.controls.teleport(0, 60, Math.PI));
+  await A.page.waitForTimeout(2500);
+  const after = await T(A.page, (i) => window.__t034.world.fauna.animals[i].st, deer.i);
+  check('Living world: a deer moves away from a visitor who comes close, then settles back', !!near && near.st > 0.5 && after < near.st, JSON.stringify({ near, after: +after.toFixed(2) }));
   await snap(A.page, `${SHOTS}/fauna-pond.png`);
 
   // ask a monk
@@ -874,6 +885,14 @@ try {
   }
   const moved = await movedBy();
   check('Mobile: joystick moves avatar', moved > 1, `moved ${moved.toFixed(2)}; under finger: ${hits.join(', ')}`);
+  // a message (toast) passing by must never block the joystick: it was the cause of the earlier misses
+  const toastBlock = await T(M.page, () => {
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = 'test message '.repeat(12); document.querySelector('#toasts').appendChild(t);
+    const j = document.querySelector('#joystick').getBoundingClientRect(), b = t.getBoundingClientRect();
+    const r = { overlap: !(b.right < j.left || b.left > j.right || b.bottom < j.top || b.top > j.bottom), hit: document.elementFromPoint(j.left + j.width / 2, j.top + j.height / 2)?.closest('#joystick') !== null, pe: getComputedStyle(t).pointerEvents };
+    t.remove(); return r;
+  });
+  check('Mobile: messages never cover or block the joystick', !toastBlock.overlap && toastBlock.hit && toastBlock.pe === 'none', JSON.stringify(toastBlock));
   await snap(M.page, `${SHOTS}/mobile.png`);
   check('No JavaScript errors on mobile', M.errors.length === 0, M.errors.join(' | '));
 } catch (e) {

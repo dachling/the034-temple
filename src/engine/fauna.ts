@@ -216,7 +216,19 @@ interface Animal {
   w: number; d: number;
   lod: 'near' | 'far' | 'hidden';
   dist: number;
+  /** reaction to a nearby visitor, 0..1 (eases in fast, fades slowly), and the direction it moves */
+  st: number; ax: number; az: number;
 }
+
+/** How each species reacts to a visitor within `r` metres: birds take off, small walkers and deer run, koi come closer. */
+const REACT: Partial<Record<FaunaSpecies, { r: number; kind: 'fly' | 'run' | 'come'; far: number; up?: number }>> = {
+  sparrow: { r: 3.5, kind: 'fly', far: 6, up: 4 },
+  dove: { r: 4, kind: 'fly', far: 7, up: 5 },
+  egret: { r: 6, kind: 'fly', far: 10, up: 6 },
+  squirrel: { r: 4, kind: 'run', far: 5 },
+  deer: { r: 8, kind: 'run', far: 6 },
+  koi: { r: 5, kind: 'come', far: 1.2 },
+};
 
 function rng(seed: number) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 const sstep = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -262,7 +274,7 @@ export class Fauna {
       const s = SPECS[g.sp], k = FAUNA_SPECIES.indexOf(g.sp);
       for (let i = 0; i < g.n; i++) {
         const a: Animal = { k, sp: g.sp, s, home: new THREE.Vector3(), r: g.r ?? 3, ph: R(), speed: 0.8 + R() * 0.4, scale: s.scale[0] + R() * (s.scale[1] - s.scale[0]),
-          tint: s.tints ? new THREE.Color(s.tints[i % s.tints.length]) : null, pts: [], ground: false, w: g.w ?? 0, d: g.d ?? 0, lod: 'hidden', dist: 0 };
+          tint: s.tints ? new THREE.Color(s.tints[i % s.tints.length]) : null, pts: [], ground: false, w: g.w ?? 0, d: g.d ?? 0, lod: 'hidden', dist: 0, st: 0, ax: 0, az: 1 };
         const [cx, cz] = g.at ?? [0, 0];
         if (g.where === 'roofs' || g.where === 'trees') {
           // fall back to roofs when the trees are bare (winter) or a roof has no room left
@@ -415,10 +427,52 @@ export class Fauna {
     return (s.day && night > 0.6) || (s.dry && rain > 0.5) || (s.warm && this.env.season === 'winter');
   }
 
+  /** Animals currently reacting to a visitor (for tests and the HUD). */
+  reacting() { return this.animals.map((a, i) => ({ i, sp: a.sp, st: +a.st.toFixed(2) })).filter((x) => x.st > 0); }
+
+  private lastT = NaN;
+
+  /**
+   * Shift a posed animal away from (or, for koi, towards) the nearest visitor. The path itself stays a pure
+   * function of the shared clock, so every visitor sees the same animals; only the reaction is local.
+   */
+  private react(a: Animal, dt: number, visitors: readonly { x: number; z: number }[], act: number): number {
+    const R = REACT[a.sp];
+    if (!R) return act;
+    const p = this.v;
+    let best = Infinity, vx = 0, vz = 0;
+    for (const v of visitors) { const d = Math.hypot(p.x - v.x, p.z - v.z); if (d < best) { best = d; vx = v.x; vz = v.z; } }
+    if (best < R.r) {
+      a.st = Math.min(1, a.st + dt * 4);
+      const dx = p.x - vx, dz = p.z - vz, l = Math.hypot(dx, dz) || 1;
+      a.ax = dx / l; a.az = dz / l;
+    } else a.st = Math.max(0, a.st - dt * 0.25);
+    if (a.st <= 0) return act;
+    const k = sstep(a.st);
+    if (R.kind === 'come') {
+      // koi drift towards a visitor at the pool edge, but stay in the water
+      const pull = Math.min(R.far, Math.max(0, best - 0.9)) * k;
+      p.x -= a.ax * pull; p.z -= a.az * pull;
+      this.q.setFromEuler(this.e.set(0, Math.atan2(-a.ax, -a.az), 0, 'YXZ'));
+      return 1;
+    }
+    p.x += a.ax * R.far * k; p.z += a.az * R.far * k;
+    if (R.kind === 'fly') {
+      p.y += (R.up ?? 4) * k;
+      this.q.setFromEuler(this.e.set(-0.35 * k, Math.atan2(a.ax, a.az), 0, 'YXZ'));
+      return 1;
+    }
+    p.y = this.env.groundY(p.x, p.z);
+    this.q.setFromEuler(this.e.set(0, Math.atan2(a.ax, a.az), 0, 'YXZ'));
+    return a.st > 0.05 && a.st < 1 ? 0 : act;
+  }
+
   /** Place this frame's animals. Only those in range and in view get any pose maths. */
-  update(t: number, cam: THREE.Camera, night: number, rain: number) {
+  update(t: number, cam: THREE.Camera, night: number, rain: number, visitors: readonly { x: number; z: number }[] = []) {
     const t0 = performance.now();
     timeU.value = t;
+    const dt = Number.isFinite(this.lastT) ? Math.min(0.25, Math.max(0, t - this.lastT)) : 0;
+    this.lastT = t;
     cam.updateMatrixWorld();
     this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.pm);
@@ -432,9 +486,9 @@ export class Fauna {
       // 1. distance cull against the animal's whole range, before any pose maths
       const dh = Math.hypot(a.home.x - cp.x, a.home.z - cp.z);
       a.dist = dh;
-      if (this.hidden(s, night, rain)) continue;
-      if (dh - a.r > s.cull * this.mul) { L.culledDistance++; continue; }
-      const act = this.pose(a, t);
+      if (this.hidden(s, night, rain)) { a.st = 0; continue; }
+      if (dh - a.r > s.cull * this.mul) { a.st = Math.max(0, a.st - dt * 0.25); L.culledDistance++; continue; }
+      const act = this.react(a, dt, visitors, this.pose(a, t));
       const p = this.v;
       a.dist = p.distanceTo(cp);
       if (a.dist > s.cull * this.mul) { L.culledDistance++; continue; }
