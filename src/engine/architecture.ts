@@ -1059,13 +1059,17 @@ function lanternString(p: P): Built {
   const pts: [number, number][] = p.points;
   const colors = [0xe85d4a, 0xf2a03d, 0xf6d06b, 0xe87aa0, 0x9cd08a, 0xf7f1e3];
   const g = new THREE.Group();
-  const lanterns: THREE.Mesh[] = [];
   const geo = new THREE.SphereGeometry(0.34, 12, 10); geo.scale(1, 1.15, 1);
   const mats = colors.map((c) => std({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.6 }));
   const lines: THREE.Vector3[] = [];
+  // Draw calls: the string stays live (lanterns sway, glow at night), so nothing here is merged by the world.
+  // Lanterns are one InstancedMesh per colour, poles and cords one merged mesh each: ~9 draw calls per
+  // string instead of one per lantern and cord (~34).
+  const poles: THREE.BufferGeometry[] = [], cords: THREE.BufferGeometry[] = [];
+  const spots: { x: number; y: number; z: number; c: number; ph: number }[] = [];
   for (let i = 0; i < pts.length; i++) {
     const [x, z] = pts[i];
-    g.add(cyl(0.12, 0.14, 5.8, M.wood, x, 2.9, z, 8));
+    poles.push(new THREE.CylinderGeometry(0.12, 0.14, 5.8, 8).translate(x, 2.9, z));
     if (i === 0) continue;
     const [px, pz] = pts[i - 1];
     const seg = Math.max(3, Math.round(Math.hypot(x - px, z - pz) / 1.2));
@@ -1075,19 +1079,33 @@ function lanternString(p: P): Built {
       const v = new THREE.Vector3(px + (x - px) * t, y, pz + (z - pz) * t);
       lines.push(v);
       if (k > 0 && k < seg) {
-        const L = new THREE.Mesh(geo, mats[(i * 7 + k) % mats.length]);
-        L.position.set(v.x, y - 0.55, v.z);
-        L.userData.dynamic = true; L.userData.ph = Math.random() * 6;
-        g.add(L); lanterns.push(L);
-        g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.2, 3), M.bark).translateX(v.x).translateY(y - 0.1).translateZ(v.z));
+        spots.push({ x: v.x, y: y - 0.55, z: v.z, c: (i * 7 + k) % mats.length, ph: Math.random() * 6 });
+        cords.push(new THREE.CylinderGeometry(0.005, 0.005, 0.2, 3).translate(v.x, y - 0.1, v.z));
       }
     }
   }
+  g.add(mesh(mergeGeometries(poles)!, M.wood));
+  g.add(new THREE.Mesh(mergeGeometries(cords)!, M.bark));
+  const sets = mats.map((m, c) => {
+    const own = spots.filter((s) => s.c === c);
+    const im = new THREE.InstancedMesh(geo, m, Math.max(1, own.length)); im.count = own.length;
+    im.userData.dynamic = true; g.add(im);
+    return { im, own };
+  }).filter((s) => s.own.length);
+  const tm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
+  const sway = (t: number) => {
+    for (const { im, own } of sets) {
+      own.forEach((s, j) => { q.setFromEuler(e.set(0, 0, Math.sin(t * 1.4 + s.ph) * 0.06)); im.setMatrixAt(j, tm.compose(at.set(s.x, s.y, s.z), q, one)); });
+      im.instanceMatrix.needsUpdate = true;
+    }
+  };
+  sway(0);
+  for (const { im } of sets) im.computeBoundingSphere();
   g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lines), new THREE.LineBasicMaterial({ color: 0x2a1d14 })));
   return {
     group: g, colliders: pts.map(([x, z]) => ({ x, z, r: 0.3 })),
     update: (t, _dt, night) => {
-      for (const L of lanterns) L.rotation.z = Math.sin(t * 1.4 + L.userData.ph) * 0.06;
+      sway(t);
       for (const m of mats) m.emissiveIntensity = 0.25 + night * 1.6;
     },
   };

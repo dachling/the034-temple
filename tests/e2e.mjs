@@ -39,6 +39,8 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   return { ctx, page, errors };
 }
 const T = (page, fn, arg) => page.evaluate(fn, arg);
+// the 2D tour is light, but on CI it shares a software renderer with the open 3D pages: wait for its content, longer
+const TOUR_NAV = { waitUntil: 'domcontentloaded', timeout: 90000 };
 // screenshots are evidence for people, not checks: a slow CI frame must not abort the whole run
 const snap = (page, path) => page.screenshot({ path, timeout: 90000 }).catch((e) => console.log(`(screenshot skipped: ${path}: ${e.message.split('\n')[0]})`));
 const brightness = (page) => T(page, () => {
@@ -1016,7 +1018,7 @@ try {
     const tErr = []; p.on('pageerror', (e) => tErr.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) tErr.push(m.text()); });
     const perLang = {}; const tourAxe = {};
     for (const [l, path] of Object.entries(PATHS)) {
-      const r = await p.goto(BASE + path);
+      const r = await p.goto(BASE + path, TOUR_NAV);
       const info = await p.evaluate(() => ({ lang: document.documentElement.lang, places: [...document.querySelectorAll('article.place')].map((a) => [a.dataset.zone, a.querySelector('h2').textContent]), legends: document.querySelectorAll('details.legend').length, alt: document.querySelectorAll('link[rel=alternate][hreflang]').length, imgs: document.querySelectorAll('article.place img').length, imgsAlt: [...document.querySelectorAll('article.place img')].every((i) => i.alt.length > 3) }));
       const names = zones.every((z) => info.places.some(([id, h]) => id === z.id && h.startsWith(z.name[l] ?? z.name.en)));
       perLang[l] = { status: r.status(), ok: r.status() === 200 && info.lang === l && info.places.length === zones.length && names && info.legends === zones.filter((z) => z.legend).length && info.alt === 7 && info.imgs >= 20 && info.imgsAlt, n: info.places.length, imgs: info.imgs };
@@ -1033,7 +1035,7 @@ try {
     check('Tour: listed in sitemap.xml with hreflang, pictures served as WebP, unknown tour paths are real 404s', inMap && img.status === 200 && img.headers.get('content-type') === 'image/webp' && nf.status === 404, JSON.stringify({ inMap, img: img.status, type: img.headers.get('content-type'), nf: nf.status }));
 
     // practices, keyboard only where it matters
-    await p.goto(`${BASE}/tour/?medSeconds=2`);
+    await p.goto(`${BASE}/tour/?medSeconds=2`, TOUR_NAV);
     await p.evaluate(() => localStorage.removeItem('t034.passport'));
     await p.reload();
     await p.focus('#p-guanyin button[data-do="candle"]'); await p.keyboard.press('Enter');
@@ -1074,7 +1076,7 @@ try {
 
     // seals are shared with the 3D temple: the tour shows A's 3D seals, and a seal earned on the tour reaches A's open 3D passport
     const tp = await A.ctx.newPage();
-    await tp.goto(`${BASE}/tour/`);
+    await tp.goto(`${BASE}/tour/`, TOUR_NAV);
     const before = await tp.evaluate(() => ({ count: window.__tour.count(), stored: Object.keys(JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals ?? {}).length, lanterns: !document.querySelector('#p-lanterns .sealed').hidden }));
     const fresh = await tp.evaluate(() => ['do:koi', 'do:tea', 'do:candle', 'do:bell'].find((k) => !JSON.parse(localStorage.getItem('t034.passport')).seals[k]) ?? null);
     if (fresh) await tp.evaluate((k) => window.__tour.stamp(k), fresh);
@@ -1089,7 +1091,7 @@ try {
     {
       const mctx = await browser.newContext({ ...devices['iPhone 13'] });
       const mp = await mctx.newPage();
-      await mp.goto(`${BASE}/tour/ko/`);
+      await mp.goto(`${BASE}/tour/ko/`, TOUR_NAV);
       await mp.evaluate(() => { document.querySelector('#p-mainHall details.legend').open = true; document.querySelector('#p-mainHall h2').scrollIntoView({ block: 'center', behavior: 'instant' }); });
       const tall = await mp.evaluate(() => document.querySelector('#p-mainHall').offsetHeight / innerHeight);
       // a busy test machine runs the 1.5 s dwell timer late: allow time, and say where the heading was if it fails

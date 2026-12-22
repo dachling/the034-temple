@@ -180,6 +180,7 @@ export class World {
         this.inventory[name] = inv;
       }
       if (b.api) this.apis[key] = b.api;
+      if (!b.group.name) b.group.name = key; // lets draw-call profiles name what they count
       // static parts are merged; anything with update/api stays live
       if (b.update || b.api) {
         this.scene.add(b.group);
