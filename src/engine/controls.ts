@@ -73,6 +73,8 @@ export class Controls {
 
   /** Programmatic walk (rituals, map): does not count as the user taking control. */
   walkTo(x: number, z: number) { this.route(x, z); this.autoPath = null; }
+  /** True while a click-to-move or scripted walk is still under way. */
+  moving() { return this.target !== null; }
 
   /** Plan a route around obstacles to (x, z); falls back to a straight line. */
   private route(x: number, z: number) {

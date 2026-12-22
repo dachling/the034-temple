@@ -101,7 +101,7 @@ function leave(c: Client) {
 const clean = (s: unknown, max: number) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
 const num = (n: unknown, lim = 1000) => { const x = Number(n); return Number.isFinite(x) ? Math.max(-lim, Math.min(lim, x)) : 0; };
 const POSES = new Set(['idle', 'walk', 'sit', 'kneel', 'bow', 'prostrate', 'palms', 'meditate', 'incense', 'beads', 'tea', 'bell', 'woodfish', 'greet', 'read']);
-const ALTARS = new Set(['mainAltar', 'guanyinAltar', 'memorialAltar']);
+const ALTARS = new Set(['mainAltar', 'guanyinAltar', 'memorialAltar', 'ksitigarbhaAltar', 'medicineAltar']);
 
 function onMessage(c: Client, raw: string) {
   if (++c.msgs > 40) return; // per-second budget, reset by interval
@@ -119,7 +119,7 @@ function onMessage(c: Client, raw: string) {
       const k = clean(m.k, 16); const d = m.d;
       switch (k) {
         case 'greet': if (Number.isInteger(d) && d >= 1 && d <= 6) broadcast(r, { t: 'act', id: c.id, k, d }, c.id); break;
-        case 'woodfish': broadcast(r, { t: 'act', id: c.id, k }, c.id); break;
+        case 'woodfish': case 'drum': broadcast(r, { t: 'act', id: c.id, k }, c.id); break;
         case 'bell': store.bump(c.temple, 'bells'); broadcast(r, { t: 'act', id: c.id, k }, c.id); break;
         case 'incense': store.bump(c.temple, 'incense'); for (const room of roomsOf(c.temple).values()) broadcast(room, { t: 'act', id: c.id, k }, c.id); break;
         case 'candle': if (ALTARS.has(d)) broadcast(r, { t: 'act', id: c.id, k, d }, c.id); break;

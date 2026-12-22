@@ -187,6 +187,22 @@ export class SoundEngine {
     }
   }
 
+  /** Great temple drum (法鼓): a deep pitched thump with a short boom and a slap of the hide. */
+  drum(pos?: { x: number; y: number; z: number }) {
+    if (!this.ctx) return;
+    const ctx = this.ctx; const t = ctx.currentTime; const out = this.out('bell', pos);
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.5);
+    const g = ctx.createGain(); this.env(g, t, 0.004, 0.95, 1.4);
+    const o2 = ctx.createOscillator(); o2.frequency.setValueAtTime(150, t); o2.frequency.exponentialRampToValueAtTime(96, t + 0.25);
+    const g2 = ctx.createGain(); this.env(g2, t, 0.003, 0.35, 0.5);
+    const n = ctx.createBufferSource(); n.buffer = this.noise!;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const ng = ctx.createGain(); this.env(ng, t, 0.001, 0.45, 0.12);
+    o.connect(g).connect(out); o2.connect(g2).connect(out); n.connect(lp).connect(ng).connect(out);
+    o.start(t); o.stop(t + 1.8); o2.start(t); o2.stop(t + 0.7); n.start(t, Math.random()); n.stop(t + 0.2);
+  }
+
   /** Small singing bowl / hand bell, used for meditation start/end. */
   bowl() {
     if (!this.ctx) return;

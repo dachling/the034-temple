@@ -22,12 +22,17 @@ import { LOTUS_DICTS, LOTUS_ETIQUETTE } from '../temples/the034/lotus';
 for (const [l, d] of Object.entries(LOTUS_DICTS)) registerLanguage(l as Lang, d);
 for (const [l, d] of Object.entries(PET_DICTS)) registerLanguage(l as Lang, d);
 import { HIDDEN, HIDDEN_DICTS } from '../temples/the034/hidden';
+import { HALL_DICTS, HALL_ETIQUETTE, HALL_LEGENDS, HALL_STAMPS } from '../temples/the034/halls';
 for (const [l, d] of Object.entries(HIDDEN_DICTS)) registerLanguage(l as Lang, d);
 
 const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
 for (const [l, d] of Object.entries(FEATURE_DICTS)) registerLanguage(l as Lang, d);
 for (const [l, d] of Object.entries(LEGEND_DICTS)) registerLanguage(l as Lang, d);
+// WD-05 halls: their strings, stories, Little Lotus notes and passport stamps (before SEAL_KEYS is built below)
+for (const [l, d] of Object.entries(HALL_DICTS)) registerLanguage(l as Lang, d);
+Object.assign(LEGENDS, HALL_LEGENDS); Object.assign(LOTUS_ETIQUETTE, HALL_ETIQUETTE);
+RITUAL_STAMPS.push(...HALL_STAMPS);
 
 // ---------------------------------------------------------------------------
 // Temple passport: seals for places visited and practices tried (this device only)
@@ -442,6 +447,7 @@ class App {
     const now = this.clock.elapsedTime;
     if (k === 'greet' && p && p.av.root.visible) p.av.say(t(`greet.${d}`), now);
     if (k === 'bell') { this.world.apis.bell?.ring(); this.sound.bell(this.bellPos()); }
+    if (k === 'drum') { this.world.apis.drum?.strike(); this.sound.drum(this.drumPos()); }
     if (k === 'woodfish' && pos && pos.distanceTo(this.controls.pos) < 25) { p!.av.pulse(); this.sound.woodfish(pos); }
     if (k === 'incense') this.world.apis.burner?.addStick();
     if (k === 'candle' && typeof d === 'string') this.world.apis[d]?.light();
@@ -468,6 +474,7 @@ class App {
   }
 
   bellPos() { const b = CFG.structures.find((s) => s.type === 'bellTower')!; return { x: b.pos[0], y: 6, z: b.pos[1] }; }
+  drumPos() { const b = CFG.structures.find((s) => s.type === 'drum'); return { x: b?.pos[0] ?? 0, y: 2.5, z: b?.pos[1] ?? 0 }; }
 
   // ------------------------------------------------------------------ main loop
   frame() {
@@ -632,7 +639,7 @@ class App {
     const bar = $('actions');
     const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['guide', '🌸'], ['more', '⋯']];
     const zoneActs = this.zone?.actions ?? [];
-    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖' };
+    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖', drum: '🥁', arhats: '🙏', meal: '🍚' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
     html = this.petButtons() + html;
@@ -705,7 +712,8 @@ class App {
         onEnd: (done) => { if (done) toast(t('done.incense')); },
       }); }
       case 'candle': {
-        const altar = z?.id === 'guanyin' ? 'guanyinAltar' : z?.id === 'memorial' ? 'memorialAltar' : z?.id === 'mahavira' ? 'mahaviraAltar' : 'mainAltar';
+        const altar = z?.id === 'guanyin' ? 'guanyinAltar' : z?.id === 'memorial' ? 'memorialAltar' : z?.id === 'mahavira' ? 'mahaviraAltar'
+          : z && this.world.apis[z.id + 'Altar'] ? z.id + 'Altar' : 'mainAltar';
         return R.start({
           id: 'candle', title: t('action.candle'), pose: 'kneel', duration: 4, stand: zoneStand, face: zoneFace,
           onEnd: (done) => { if (done) { this.world.apis[altar]?.light(); this.net.send({ t: 'act', k: 'candle', d: altar }); toast(t('done.candle')); } },
@@ -735,6 +743,42 @@ class App {
       case 'passport': return this.openPassport();
       case 'legend': return this.openLegend();
       case 'guide': return this.summonGuide();
+      // WD-05 halls
+      case 'drum': {
+        const dp = this.drumPos();
+        return R.start({
+          id: 'drum', title: t('action.drum'), pose: 'bell', interval: 3, target: 3, stand: zoneStand, face: zoneFace,
+          onStart: () => R.advance(),
+          onTick: () => { pulse(); setTimeout(() => { this.world.apis.drum?.strike(); S.drum(dp); this.net.send({ t: 'act', k: 'drum' }); }, 250); },
+          status: () => t('act.drumHint'),
+          onEnd: (done) => { if (done) setTimeout(() => toast(t('done.drum')), 600); },
+        });
+      }
+      case 'arhats': {
+        // walk along the rows: each arhat in turn lights up, the visitor steps in front of it, faces it and bows
+        const api = this.world.apis.arhats;
+        const total = (api?.count() as number | undefined) ?? 18;
+        const go = (i: number) => { api?.highlight(i); const p = api?.spot(i, 1.7) as [number, number] | undefined; if (p) this.controls.walkTo(p[0], p[1]); };
+        return R.start({
+          id: 'arhats', title: t('action.arhats'), pose: 'palms', interval: 3.2, target: total, stand: zoneStand, face: zoneFace,
+          poseAt: (f) => (f > 0.62 && f < 0.92 ? 'bow' : 'palms'),
+          onStart: () => go(0),
+          onTick: (n) => { if (n < total) go(n); },
+          onFrame: () => {
+            const p = api?.spot(Math.max(0, (api.lit() as number)), 0) as [number, number] | undefined;
+            if (p && !this.controls.moving()) this.controls.yaw = Math.atan2(p[0] - this.controls.pos.x, p[1] - this.controls.pos.z);
+          },
+          status: () => t('act.arhatsHint', { n: Math.min(total, R.count + 1), total }),
+          onEnd: (done) => { api?.highlight(-1); if (done) toast(t('done.arhats')); },
+        });
+      }
+      case 'meal': return R.start({
+        id: 'meal', title: t('action.meal'), pose: 'sit', interval: 5, target: 5, stand: zoneStand, face: zoneFace,
+        onStart: () => S.bowl(),
+        onTick: (n) => { if (n < 5) pulse(); },
+        status: () => t('meal.c' + Math.min(5, R.count + 1)),
+        onEnd: (done) => { if (done) { S.bowl(); toast(t('done.meal')); } },
+      });
     }
   }
 
