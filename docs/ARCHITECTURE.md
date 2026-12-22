@@ -91,3 +91,6 @@ Bandwidth per visitor in a full room of 50 that is constantly moving: about 18 K
 - Strict CSP, HSTS, nosniff, frame-ancestors, permissions policy. No third-party scripts or analytics.
 - WebSocket origin allow-list in production (`ALLOWED_ORIGINS`).
 - Journal never leaves the device.
+- Private rooms (MP-06): the room id is a server-made code (9 random bytes, base64url, 72 bits), never listed in room lists, `counts` or `/metrics` (which shows only a count). Joining needs the exact code; failed look-ups are counted per IP (20 per 10 min, then every look-up fails). Creation: 3 per connection, 10 per IP per 10 min, 2,000 per temple; cap 12; an empty private room is dropped after 24 h. All in memory, nothing on disk.
+- Quiet rooms: the server does not relay greetings, gifts, bell, wooden fish, koi or pet actions to others; clients also draw others faintly.
+- Mute / block are client-only (`localStorage` `t034.muted` / `t034.blocked`); the server never learns who muted or blocked whom. The block key is the public author id (`sha256('pub:' + owner)[0:12]`), now also sent as `au` in presence, so one block hides a visitor's avatar, greetings and offerings. The owner token is hashed on arrival and never kept or relayed.

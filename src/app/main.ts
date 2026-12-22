@@ -3,12 +3,13 @@ import { World, dayFraction } from '../engine/world';
 import { Controls } from '../engine/controls';
 import { Avatar, ROBES } from '../engine/avatar';
 import { SoundEngine, CHANNELS, DEFAULT_AUDIO, type AudioPrefs, type Channel } from '../engine/audio';
-import { Net, type GroupSession, type PeerState, type RoomInfo } from '../engine/net';
+import { Net, type GroupSession, type PeerState, type RoomInfo, type RoomHere, type RoomKind } from '../engine/net';
 import { ActivityRunner, type ActivitySpec } from '../engine/activity';
 import { gpuName, pickQuality, type QualityReason } from '../engine/quality';
 import { t, L, setLang, lang, detectLang, translateDom, registerLanguage, onLangChange } from '../engine/i18n';
 import { LANGS, type ActionId, type AvatarLook, type Lang, type PoseId, type Quality, type Season, type TimeMode, type Weather, type ZoneDef } from '../engine/types';
-import { Community, Journal, block, blocked, unblock, type Item, type Kind } from './community';
+import { Community, Journal, block, blocked, unblock, ownerToken, type Item, type Kind } from './community';
+import { ROOMS_DICTS, inviteFromUrl, isBlocked, isMuted, isPrivate, peerKey, setFaint, toggleMute } from './rooms';
 import { THE034 } from '../temples/the034/config';
 import { DICTS, LANG_NAMES } from '../temples/the034/i18n';
 import { FEATURE_DICTS, MONK_QUESTIONS, RITUAL_STAMPS } from '../temples/the034/features';
@@ -28,6 +29,7 @@ const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
 for (const [l, d] of Object.entries(FEATURE_DICTS)) registerLanguage(l as Lang, d);
 for (const [l, d] of Object.entries(LEGEND_DICTS)) registerLanguage(l as Lang, d);
+for (const [l, d] of Object.entries(ROOMS_DICTS)) registerLanguage(l as Lang, d);
 
 // ---------------------------------------------------------------------------
 // Temple passport: seals for places visited and practices tried (this device only)
@@ -221,6 +223,11 @@ class App {
   community = new Community(CFG.id);
   zone: ZoneDef | null = null;
   rooms: RoomInfo[] = [];
+  /** the room this visitor is in, as the server describes it (private rooms are unlisted: their id is the invite code) */
+  here: RoomHere | null = null;
+  /** set while a private room this visitor asked for is being made; roomError is the last refusal (for the tests) */
+  private madeRoom = false;
+  roomError = '';
   total = 1;
   session: GroupSession | null = null;
   clock = new THREE.Clock();
@@ -401,9 +408,10 @@ class App {
         case 'welcome':
           for (const p of this.peers.values()) p.av.dispose();
           this.peers.clear();
+          this.here = m.here ?? null;
           m.peers.forEach((p) => this.addPeer(p));
           this.rooms = m.rooms; this.total = m.total; this.session = m.session ?? null;
-          this.renderRooms(); this.renderSession();
+          this.renderRooms(); this.renderSession(); this.onRoomJoined();
           break;
         case 'join': this.addPeer(m.peer); break;
         case 'leave': { const p = this.peers.get(m.id); if (p) { p.av.dispose(); this.peers.delete(m.id); } break; }
@@ -413,16 +421,18 @@ class App {
             p.tgt.set(x, y, z); p.yaw = yaw; p.av.setPose(a); p.av.speed = v;
           }
           break;
-        case 'counts': this.rooms = m.rooms; this.total = m.total; this.renderRooms(); break;
+        case 'counts': this.rooms = m.rooms; this.total = m.total; if (m.here) this.here = m.here; this.renderRooms(); break;
+        case 'error': this.onRoomError(m.msg); break;
         case 'session': this.session = m.session; this.renderSession(); break;
         case 'act': this.onPeerAct(m.id, m.k, m.d); break;
       }
     });
     // static preview builds have no server: run as a quiet solo visit without retry noise
     if (import.meta.env.VITE_OFFLINE === '1') { this.net.onStatus?.('offline'); return; }
-    // an invite link (?room=N) puts friends in the same room
-    const invited = new URLSearchParams(location.search).get('room')?.replace(/\D/g, '').slice(0, 3) || undefined;
-    this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: ROBES[prefs.look] ?? ROBES[0], room: invited });
+    // an invite link (?room=N, or a private room's code) puts friends in the same room
+    const invited = inviteFromUrl(location.search);
+    // the board owner token is sent only so the server can derive the same public pseudonym the board shows (a block then covers both)
+    this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: ROBES[prefs.look] ?? ROBES[0], room: invited, owner: ownerToken() });
     setInterval(() => this.net.send({ t: 'ping', c: Date.now() }), 20000);
   }
 
@@ -430,8 +440,8 @@ class App {
     if (s.id === this.net.id || this.peers.has(s.id)) return;
     const av = new Avatar(s.look, s.name);
     av.root.position.set(...s.p); av.root.rotation.y = s.y; av.setPose(s.a);
-    const hidden = blocked().includes('peer:' + s.name);
-    av.root.visible = !hidden;
+    av.root.visible = !isBlocked(s);
+    if (this.here?.quiet) setFaint(av.root, true);
     this.world.scene.add(av.root);
     this.peers.set(s.id, { av, tgt: new THREE.Vector3(...s.p), yaw: s.y, state: s });
   }
@@ -440,8 +450,14 @@ class App {
     const p = this.peers.get(id);
     const pos = p?.av.root.position;
     const now = this.clock.elapsedTime;
+    // a blocked visitor is hidden entirely: only their changes to the shared temple (incense sticks, altar candles) still show
+    if (p && isBlocked(p.state) && k !== 'incense' && k !== 'candle') return;
+    if (k === 'offering' && d && blocked().includes((d as Item).author)) return;
+    // a muted visitor (or anyone, in a quiet room) brings no greetings, gifts or ritual sounds
+    const hush = !!p && (isMuted(p.state) || !!this.here?.quiet);
+    if (hush && (k === 'greet' || k === 'gift' || k === 'woodfish')) return;
     if (k === 'greet' && p && p.av.root.visible) p.av.say(t(`greet.${d}`), now);
-    if (k === 'bell') { this.world.apis.bell?.ring(); this.sound.bell(this.bellPos()); }
+    if (k === 'bell') { this.world.apis.bell?.ring(); if (!hush) this.sound.bell(this.bellPos()); }
     if (k === 'woodfish' && pos && pos.distanceTo(this.controls.pos) < 25) { p!.av.pulse(); this.sound.woodfish(pos); }
     if (k === 'incense') this.world.apis.burner?.addStick();
     if (k === 'candle' && typeof d === 'string') this.world.apis[d]?.light();
@@ -606,9 +622,12 @@ class App {
     j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end);
   }
 
+  /** The room's name for people: "Room 2", or "Family room 🔒" (a private room's code is not a name). */
+  roomName() { return isPrivate(this.here) ? `${t('rooms.kind.' + this.here!.kind)} 🔒` : t('hud.room', { room: this.net.room }); }
+
   renderRooms() {
-    const n = this.net?.status === 'online' ? (this.rooms.find((r) => r.id === this.net.room)?.n ?? 1) : 1;
-    $('room-label').textContent = this.net?.status === 'online' ? t('hud.room', { room: this.net.room }) : t('hud.solo');
+    const n = this.net?.status === 'online' ? (this.here?.n ?? this.rooms.find((r) => r.id === this.net.room)?.n ?? 1) : 1;
+    $('room-label').textContent = this.net?.status === 'online' ? this.roomName() : t('hud.solo');
     $('visitor-count').textContent = this.net?.status === 'online' ? `${n} · ${t('hud.online', { n: this.total })}` : '1';
   }
 
@@ -1120,13 +1139,15 @@ class App {
       <div class="list">
         <div class="card"><strong>${esc(prefs.name)}</strong> <span class="muted small">(${t('visitors.you')})</span></div>
         ${near.map(({ id, p, d }) => {
-          const isBlocked = bl.includes('peer:' + p.state.name);
+          const blockedHere = isBlocked(p.state, bl), mutedHere = isMuted(p.state);
           return `<div class="card"><strong>${esc(p.state.name)}</strong> <span class="muted small">${Math.round(d)} m</span>
           <div class="meta"><span>${t('visitors.human')}</span><span>
             <button data-gift="${id}" data-item="tea">${t('gift.offerTea')}</button>
             <button data-gift="${id}" data-item="coffee">${t('gift.offerCoffee')}</button>
-            <button data-block="${esc(p.state.name)}">${isBlocked ? t('mod.unblock') : t('mod.block')}</button></span></div></div>`;
+            <button data-mute="${esc(id)}" aria-pressed="${mutedHere}">${mutedHere ? t('mod.unmute') : t('mod.mute')}</button>
+            <button data-block="${esc(id)}" aria-pressed="${blockedHere}">${blockedHere ? t('mod.unblock') : t('mod.block')}</button></span></div></div>`;
         }).join('')}
+        ${near.length ? `<p class="muted small">${t('mod.peerNote')}</p>` : ''}
         ${this.npcs.map((n) => `<div class="card"><strong>${esc(L(n.def.name))}</strong><span class="badge">AI</span><div class="meta"><span>${t('visitors.ai')}</span><span><button data-ask="1">${t('action.ask')}</button></span></div></div>`).join('')}
       </div>`);
     const body = $('modal-body');
@@ -1139,21 +1160,76 @@ class App {
       const to = this.peers.get(b.dataset.gift!)?.state.name ?? '';
       this.shareCard(t('share.giftTitle'), [t('share.giftLine', { from: prefs.name, item: t('gift.' + b.dataset.item), to })], b.dataset.item === 'tea' ? '🍵' : '☕');
     }));
+    // mute and block are kept on this device only; nothing about them is sent to the server
+    body.querySelectorAll<HTMLButtonElement>('[data-mute]').forEach((b) => (b.onclick = () => {
+      const p = this.peers.get(b.dataset.mute!); if (!p) return;
+      if (toggleMute(p.state)) toast(t('mod.mutedPeer'));
+      this.openVisitors();
+    }));
     body.querySelectorAll<HTMLButtonElement>('[data-block]').forEach((b) => (b.onclick = () => {
-      const key = 'peer:' + b.dataset.block;
-      if (blocked().includes(key)) unblock(key); else block(key);
-      for (const p of this.peers.values()) p.av.root.visible = !blocked().includes('peer:' + p.state.name);
+      const p = this.peers.get(b.dataset.block!); if (!p) return;
+      if (isBlocked(p.state)) { unblock(peerKey(p.state)); unblock('peer:' + p.state.name); } else { block(peerKey(p.state)); toast(t('mod.blockedPeer')); }
+      for (const q of this.peers.values()) q.av.root.visible = !isBlocked(q.state);
       this.openVisitors();
     }));
   }
 
   openRooms() {
     if (this.net.status !== 'online') { toast(t('visitors.offline')); return; }
-    this.modal(`<h2>${t('rooms.title')}</h2><p class="muted small">${t('rooms.note')}</p><div class="list">${this.rooms.map((r) =>
+    const h = this.here, priv = isPrivate(h);
+    this.modal(`<h2>${t('rooms.title')}</h2>
+      ${priv ? `<div class="card"><strong>${this.roomName()}</strong> <span class="muted small">${h!.n}/${h!.cap}</span>
+        <p class="small">${t('rooms.code')}: <code id="room-code">${esc(h!.id)}</code></p>
+        <button class="ghost" id="invite-btn">🔗 ${t('rooms.copy')}</button> <button class="ghost" id="room-leave">${t('rooms.leave')}</button></div>` : ''}
+      <p class="muted small">${t('rooms.note')}</p><div class="list">${this.rooms.map((r) =>
       `<button class="ghost" data-r="${r.id}" ${r.n >= r.cap && r.id !== this.net.room ? 'disabled' : ''}>${t('hud.room', { room: r.id })} · ${r.n}/${r.cap}${r.id === this.net.room ? ' ✓' : ''}</button>`).join('')}</div>
-      <p><button class="ghost" id="invite-btn">🔗 ${t('invite.button')}</button></p>`);
+      ${priv ? '' : `<p><button class="ghost" id="invite-btn">🔗 ${t('invite.button')}</button></p>`}
+      <h3 id="private-rooms-h">${t('rooms.private')}</h3>
+      <p class="muted small">${t('rooms.privateNote', { cap: 12 })}</p>
+      <div class="list" role="group" aria-labelledby="private-rooms-h">${(['family', 'private', 'quiet'] as const).map((k) => `<button class="ghost" data-mk="${k}">${t('rooms.make.' + k)}</button>`).join('')}</div>
+      <p class="muted small">${t('rooms.quietNote')}</p>`);
     $('invite-btn').onclick = () => this.invite();
+    $('modal-body').querySelector<HTMLButtonElement>('#room-leave')?.addEventListener('click', () => this.leavePrivateRoom());
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => { this.closeModal(); this.net.switchRoom(b.dataset.r!); }));
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-mk]').forEach((b) => (b.onclick = () => this.makeRoom(b.dataset.mk as Exclude<RoomKind, 'public'>)));
+  }
+
+  /** Ask the server for a private room; it answers with a welcome into the new room (or a refusal). */
+  makeRoom(kind: Exclude<RoomKind, 'public'>) {
+    this.madeRoom = true; this.roomError = '';
+    this.net.send({ t: 'mkroom', kind });
+  }
+
+  leavePrivateRoom() {
+    this.closeModal();
+    this.net.switchRoom((this.rooms.find((r) => r.n < r.cap) ?? { id: '1' }).id);
+  }
+
+  onRoomJoined() {
+    // an invite link that no longer names this room (left it, or it was refused) must not pull a reload back there
+    const u = new URL(location.href);
+    if (u.searchParams.has('room') && u.searchParams.get('room') !== this.net.room) { u.searchParams.delete('room'); history.replaceState(history.state, '', u); }
+    if (this.madeRoom && isPrivate(this.here)) { this.madeRoom = false; this.openRoomMade(); }
+    if (this.here?.quiet) toast(t('rooms.quietOn'), 6000);
+  }
+
+  onRoomError(msg: string) {
+    this.madeRoom = false; this.roomError = msg;
+    // switchRoom() names the new room before the server agrees: a refusal keeps the visitor (and later reconnects) where they are
+    if (this.here) this.net.room = this.here.id;
+    toast(t(msg === 'room-full' ? 'rooms.full' : msg === 'room-rate' ? 'rooms.rate' : 'rooms.invalid'), 6000);
+  }
+
+  /** The new private room's link, to copy and share. */
+  openRoomMade() {
+    const url = `${location.origin}/?room=${encodeURIComponent(this.net.room)}`;
+    this.modal(`<h2>${t('rooms.made', { kind: t('rooms.kind.' + this.here!.kind) })}</h2>
+      <p class="muted small">${t('rooms.madeNote')}</p>
+      <label class="small" for="room-link">${t('rooms.code')}: <code>${esc(this.net.room)}</code></label>
+      <input id="room-link" type="text" readonly value="${esc(url)}" style="width:100%">
+      <p><button class="ghost" id="invite-btn">🔗 ${t('rooms.copy')}</button></p>
+      ${this.here!.quiet ? `<p class="muted small">${t('rooms.quietNote')}</p>` : ''}`);
+    $('invite-btn').onclick = () => this.invite();
   }
 
   // ------------------------------------------------------------------ community

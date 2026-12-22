@@ -28,6 +28,8 @@
     <tr><th>Data</th><th>Why</th><th>How long</th></tr>
     <tr><td>Display name and robe colour</td><td>Shown to other visitors in your room</td><td>Only while you are connected; your name is also saved on offerings you post</td></tr>
     <tr><td>Position, pose and actions in the temple</td><td>So visitors can see and greet each other</td><td>Not stored; relayed live and discarded</td></tr>
+    <tr><td>A public visitor ID: a one-way hash of the owner key in your browser (the same ID your offerings carry)</td><td>Shown to visitors in your room so they can mute or block you on their own device, and have that also hide your offerings</td><td>Not stored for your visit; it stays on offerings you post</td></tr>
+    <tr><td>Private, family and quiet rooms you create: a random room code and the room type</td><td>Letting only people with the link join</td><td>In server memory only, until a day after the room empties; not written to disk</td></tr>
     <tr><td>Offerings you post (lanterns, plaques, lotus lamps, gratitude and memorial messages): text, display name, colour, date</td><td>Shown publicly in the temple</td><td>Until you delete them, or a moderator removes them</td></tr>
     <tr><td>A one-way hash (fingerprint) of your IP address, attached to offerings and reports</td><td>Preventing spam and abuse</td><td>As long as the offering or report is kept</td></tr>
     <tr><td>IP address (in server memory)</td><td>Rate limits against flooding</td><td>Minutes; not written to disk</td></tr>
@@ -35,7 +37,7 @@
   </table>
 
   <h2>Kept only on your device</h2>
-  <p>Your private journal, temple passport, saved fortune verses, settings and an owner key that lets you edit or delete your own offerings are stored in your browser (<code>localStorage</code>). They never leave your device unless you choose to share a keepsake card. Clearing your browser data removes them.</p>
+  <p>Your private journal, temple passport, saved fortune verses, settings, the visitors you have muted or blocked, and an owner key that lets you edit or delete your own offerings are stored in your browser (<code>localStorage</code>). They never leave your device unless you choose to share a keepsake card, except the owner key: it is sent to the server to prove an offering is yours and to make your public visitor ID, and the server keeps only one-way hashes of it. Nobody is told when you mute or block them. Clearing your browser data removes all of this.</p>
 
   <h2>Who can see it</h2>
   <p>Display names and offerings are public to anyone visiting the temple. Server data is held on our virtual server operated by Hostinger and backed up daily on that server. We do not sell or share personal data. We may disclose information if required by law.</p>
@@ -53,14 +55,14 @@
   <section id="ms">
   <h2>Notis privasi (Bahasa Malaysia)</h2>
   <p>Anda boleh melawat tanpa akaun. Kami mengumpul data seminimum mungkin: nama paparan yang anda pilih, kandungan yang anda siarkan secara terbuka, dan data teknikal jangka pendek untuk mengendalikan kuil dengan selamat. Tiada iklan, analitik atau penjejak pihak ketiga.</p>
-  <p>Kedudukan dan aksi anda dalam kuil dihantar secara langsung dan tidak disimpan. Persembahan yang anda siarkan (teks, nama paparan, warna, tarikh) dipaparkan secara terbuka sehingga anda memadamnya atau moderator mengeluarkannya. Cincangan sehala alamat IP disimpan bersama persembahan dan laporan untuk mencegah spam. Jurnal peribadi, pasport kuil dan tetapan anda disimpan dalam pelayar anda sahaja.</p>
+  <p>Kedudukan dan aksi anda dalam kuil dihantar secara langsung dan tidak disimpan. Persembahan yang anda siarkan (teks, nama paparan, warna, tarikh) dipaparkan secara terbuka sehingga anda memadamnya atau moderator mengeluarkannya. Cincangan sehala alamat IP disimpan bersama persembahan dan laporan untuk mencegah spam. Jurnal peribadi, pasport kuil, tetapan anda dan senarai pengunjung yang anda senyapkan atau sekat disimpan dalam pelayar anda sahaja; tiada sesiapa diberitahu. Pengunjung sebilik melihat ID pengunjung awam anda (cincangan sehala kunci pemilik dalam pelayar anda, sama dengan ID pada persembahan anda). Kod bilik peribadi, keluarga dan senyap disimpan dalam memori pelayan sahaja sehingga sehari selepas bilik kosong.</p>
   <p>Data pelayan disimpan pada pelayan maya kami (Hostinger) dengan sandaran harian. Kami tidak menjual atau berkongsi data peribadi. Hubungi <strong>[e-mel hubungan]</strong> untuk sebarang pertanyaan. Data peribadi diproses selaras dengan Akta Perlindungan Data Peribadi 2010 setakat mana ia terpakai.</p>
   </section>
 
   <section id="zh">
   <h2>隐私声明（中文）</h2>
   <p>无需注册即可参访。我们尽量少收集数据：你选择的显示名称、你公开发布的内容，以及安全运行寺院所需的短期技术数据。本站没有广告、没有统计分析、没有第三方追踪。</p>
-  <p>你在寺中的位置和动作只会实时转发，不会保存。你发布的供奉（文字、显示名称、颜色、日期）会公开显示，直到你自行删除或被管理员移除。为防止垃圾内容，供奉和举报会附带 IP 地址的单向哈希值。你的私人日记、寺院护照和设置只保存在你的浏览器中。</p>
+  <p>你在寺中的位置和动作只会实时转发，不会保存。你发布的供奉（文字、显示名称、颜色、日期）会公开显示，直到你自行删除或被管理员移除。为防止垃圾内容，供奉和举报会附带 IP 地址的单向哈希值。你的私人日记、寺院护照、设置以及你静音或屏蔽的访客名单只保存在你的浏览器中，不会通知任何人。同房间的访客会看到你的公开访客 ID（浏览器中所有者密钥的单向哈希，与你的供奉所带的 ID 相同）。私人、家庭和静修房间的代码只保存在服务器内存中，房间清空一天后删除。</p>
   <p>服务器数据存放在我们的虚拟服务器（Hostinger）上，每日备份。我们不会出售或分享个人数据。如有疑问，请联系 <strong>[联系邮箱]</strong>。个人数据在适用范围内依照马来西亚《2010年个人数据保护法》处理。</p>
   </section>
 </main></body>

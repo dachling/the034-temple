@@ -16,6 +16,14 @@ const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').filter(Boolean);
 const TEMPLES = new Set((process.env.TEMPLES ?? 'the034').split(','));
 const store = new Store(process.env.DATA_FILE ?? 'data/store.json');
+// Private rooms (family / private / quiet, MP-06): unlisted, joined only with a server-made code.
+const PRIVATE_CAP = Number(process.env.PRIVATE_ROOM_CAP ?? 12);
+const ROOM_MAKE_PER_CONN = Number(process.env.ROOM_MAKE_PER_CONN ?? 3);   // per connection
+const ROOM_MAKE_PER_IP = Number(process.env.ROOM_MAKE_PER_IP ?? 10);      // per IP per 10 minutes
+const MAX_PRIVATE_ROOMS = Number(process.env.MAX_PRIVATE_ROOMS ?? 2000); // per temple
+const PRIVATE_ROOM_TTL = 24 * 3600e3;                                    // an empty private room is kept a day
+const BAD_CODES_PER_IP = 20;                                             // failed code look-ups per IP per 10 minutes
+const CODE_RE = /^[A-Za-z0-9_-]{12}$/;                                   // 9 random bytes, base64url: 72 bits
 
 // ---------------------------------------------------------------------------
 // Presence
@@ -26,9 +34,15 @@ interface Client {
   ws: WebSocket; id: string; token: string; name: string; look: Look; temple: string; room?: Room;
   p: [number, number, number]; y: number; a: Pose; v: number; dirty: boolean;
   msgs: number; acts: number; ip: string;
+  /** public pseudonym, the same as the board's author id (a hash of the device's owner token), so one block covers both */
+  au: string; made: number;
 }
 interface Session { kind: 'meditate' | 'chant'; startedAt: number; duration: number; host: string }
-interface Room { id: string; temple: string; clients: Map<string, Client>; session: Session | null; lastSessionKey: string; emptySince: number }
+type RoomKind = 'public' | 'private' | 'family' | 'quiet';
+interface Room { id: string; temple: string; clients: Map<string, Client>; session: Session | null; lastSessionKey: string; emptySince: number; kind: RoomKind; cap: number }
+const newRoom = (id: string, temple: string, kind: RoomKind = 'public'): Room => ({ id, temple, clients: new Map(), session: null, lastSessionKey: '', emptySince: 0, kind, cap: kind === 'public' ? ROOM_CAP : PRIVATE_CAP });
+/** quiet rooms do not relay these to others: greetings, gifts and ritual sounds */
+const QUIET_MUTED = new Set(['greet', 'gift', 'woodfish', 'bell', 'koi', 'pet']);
 
 const temples = new Map<string, Map<string, Room>>();
 const resume = new Map<string, { id: string; room: string; expires: number }>();
@@ -43,24 +57,39 @@ function roomsOf(temple: string) {
 function allocate(temple: string, preferred?: string): Room {
   const rooms = roomsOf(temple);
   const pref = preferred ? rooms.get(preferred) : undefined;
-  if (pref && pref.clients.size < ROOM_CAP) return pref;
+  if (pref && pref.kind === 'public' && pref.clients.size < pref.cap) return pref;
   let best: Room | undefined;
-  for (const r of rooms.values()) if (r.clients.size < ROOM_CAP && (!best || r.clients.size > best.clients.size)) best = r;
+  // private rooms are never filled with strangers
+  for (const r of rooms.values()) if (r.kind === 'public' && r.clients.size < r.cap && (!best || r.clients.size > best.clients.size)) best = r;
   if (best) return best;
   let n = 1; while (rooms.has(String(n))) n++;
-  const r: Room = { id: String(n), temple, clients: new Map(), session: null, lastSessionKey: '', emptySince: 0 };
+  const r = newRoom(String(n), temple);
   rooms.set(r.id, r);
   return r;
 }
 
+/** Public rooms are numbers (made on demand); a private room exists only if the server made its code. */
 function getRoom(temple: string, id: string) {
   const rooms = roomsOf(temple);
-  if (!rooms.has(id) && /^[0-9]{1,3}$/.test(id)) rooms.set(id, { id, temple, clients: new Map(), session: null, lastSessionKey: '', emptySince: 0 });
-  return rooms.get(id);
+  if (!rooms.has(id) && /^[0-9]{1,3}$/.test(id)) rooms.set(id, newRoom(id, temple));
+  const r = rooms.get(id);
+  return r?.kind === 'public' ? r : undefined;
 }
 
+/** Look up a private room code. Failed look-ups are counted per IP; past the limit every look-up fails for a while. */
+function privateRoom(temple: string, code: string, ip: string): Room | undefined {
+  if (!CODE_RE.test(code) || hits('badroom:' + ip, 600e3) >= BAD_CODES_PER_IP) return undefined;
+  const r = roomsOf(temple).get(code);
+  if (r && r.kind !== 'public') return r;
+  rateOk('badroom:' + ip, Infinity, 600e3);
+  return undefined;
+}
+
+/** What a visitor is told about the room they are in (a private room's code is only ever sent to its own members). */
+const here = (r: Room) => ({ id: r.id, n: r.clients.size, cap: r.cap, kind: r.kind, quiet: r.kind === 'quiet' });
+
 function roomInfo(temple: string) {
-  const rooms = [...roomsOf(temple).values()].map((r) => ({ id: r.id, n: r.clients.size, cap: ROOM_CAP })).sort((a, b) => Number(a.id) - Number(b.id));
+  const rooms = [...roomsOf(temple).values()].filter((r) => r.kind === 'public').map((r) => ({ id: r.id, n: r.clients.size, cap: r.cap })).sort((a, b) => Number(a.id) - Number(b.id));
   if (!rooms.length) rooms.push({ id: '1', n: 0, cap: ROOM_CAP });
   return { rooms, total: rooms.reduce((s, r) => s + r.n, 0) };
 }
@@ -75,7 +104,7 @@ function currentSession(r: Room): Session | null {
   return null;
 }
 
-const peerState = (c: Client) => ({ id: c.id, name: c.name, look: c.look, p: c.p, y: c.y, a: c.a, v: c.v });
+const peerState = (c: Client) => ({ id: c.id, name: c.name, au: c.au, look: c.look, p: c.p, y: c.y, a: c.a, v: c.v });
 const send = (c: Client, m: unknown) => { if (c.ws.readyState === 1) c.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
 const broadcast = (r: Room, m: unknown, except?: string) => { const s = JSON.stringify(m); for (const c of r.clients.values()) if (c.id !== except) send(c, s); };
 
@@ -84,7 +113,7 @@ function join(c: Client, r: Room) {
   c.room = r; r.clients.set(c.id, c); r.emptySince = 0;
   resume.set(c.token, { id: c.id, room: r.id, expires: Date.now() + 120e3 });
   const { rooms, total } = roomInfo(c.temple);
-  send(c, { t: 'welcome', id: c.id, token: c.token, room: r.id, peers: [...r.clients.values()].filter((x) => x.id !== c.id).map(peerState), rooms, total, session: currentSession(r), serverTime: Date.now() });
+  send(c, { t: 'welcome', id: c.id, token: c.token, room: r.id, peers: [...r.clients.values()].filter((x) => x.id !== c.id).map(peerState), rooms, total, here: here(r), session: currentSession(r), serverTime: Date.now() });
   broadcast(r, { t: 'join', peer: peerState(c) }, c.id);
 }
 
@@ -113,23 +142,45 @@ function onMessage(c: Client, raw: string) {
       c.p = [num(m.p[0], 400), num(m.p[1], 200), num(m.p[2], 400)]; c.y = num(m.y, 10); c.a = POSES.has(m.a) ? m.a : 'idle'; c.v = num(m.v, 20); c.dirty = true;
       return;
     case 'ping': send(c, { t: 'pong', c: num(m.c, 1e15), s: Date.now() }); return;
-    case 'room': { const target = getRoom(c.temple, clean(m.room, 3)); if (target && target !== r && target.clients.size < ROOM_CAP) join(c, target); return; }
+    case 'room': {
+      const want = clean(m.room, 12);
+      const target = CODE_RE.test(want) ? privateRoom(c.temple, want, c.ip) : getRoom(c.temple, want);
+      if (!target) { send(c, { t: 'error', msg: 'room-invalid' }); return; }
+      if (target === r) return;
+      if (target.clients.size >= target.cap) { send(c, { t: 'error', msg: 'room-full' }); return; }
+      join(c, target);
+      return;
+    }
+    case 'mkroom': {
+      const kind: RoomKind = m.kind === 'family' || m.kind === 'quiet' ? m.kind : 'private';
+      const rooms = roomsOf(c.temple);
+      let privateCount = 0; for (const x of rooms.values()) if (x.kind !== 'public') privateCount++;
+      if (c.made >= ROOM_MAKE_PER_CONN || privateCount >= MAX_PRIVATE_ROOMS || !rateOk('mkroom:' + c.ip, ROOM_MAKE_PER_IP, 600e3)) { send(c, { t: 'error', msg: 'room-rate' }); return; }
+      c.made++;
+      let code: string; do code = crypto.randomBytes(9).toString('base64url'); while (rooms.has(code));
+      const nr = newRoom(code, c.temple, kind);
+      rooms.set(code, nr);
+      join(c, nr);
+      return;
+    }
     case 'act': {
       if (!r || ++c.acts > 4) return;
       const k = clean(m.k, 16); const d = m.d;
+      // in a quiet room greetings, gifts and ritual sounds stay with the one who made them
+      const relay = (msg: unknown) => { if (r.kind !== 'quiet' || !QUIET_MUTED.has(k)) broadcast(r, msg, c.id); };
       switch (k) {
-        case 'greet': if (Number.isInteger(d) && d >= 1 && d <= 6) broadcast(r, { t: 'act', id: c.id, k, d }, c.id); break;
-        case 'woodfish': broadcast(r, { t: 'act', id: c.id, k }, c.id); break;
-        case 'bell': store.bump(c.temple, 'bells'); broadcast(r, { t: 'act', id: c.id, k }, c.id); break;
+        case 'greet': if (Number.isInteger(d) && d >= 1 && d <= 6) relay({ t: 'act', id: c.id, k, d }); break;
+        case 'woodfish': relay({ t: 'act', id: c.id, k }); break;
+        case 'bell': store.bump(c.temple, 'bells'); relay({ t: 'act', id: c.id, k }); break;
         case 'incense': store.bump(c.temple, 'incense'); for (const room of roomsOf(c.temple).values()) broadcast(room, { t: 'act', id: c.id, k }, c.id); break;
-        case 'candle': if (ALTARS.has(d)) broadcast(r, { t: 'act', id: c.id, k, d }, c.id); break;
+        case 'candle': if (ALTARS.has(d)) relay({ t: 'act', id: c.id, k, d }); break;
         case 'koi': {
           // fish food tossed into the pond: [x, z] in world metres, near the visitor and the pond
           if (!Array.isArray(d) || d.length !== 2) break;
           const x = num(d[0], 400), z = num(d[1], 400);
           if (Math.hypot(x - c.p[0], z - c.p[2]) > 15) break;
           store.bump(c.temple, 'koi');
-          broadcast(r, { t: 'act', id: c.id, k, d: [Math.round(x * 100) / 100, Math.round(z * 100) / 100] }, c.id);
+          relay({ t: 'act', id: c.id, k, d: [Math.round(x * 100) / 100, Math.round(z * 100) / 100] });
           break;
         }
         case 'pet': {
@@ -139,7 +190,7 @@ function onMessage(c: Client, raw: string) {
           if (!Number.isInteger(i) || i < 0 || i >= 64 || (mode !== 0 && mode !== 1)) break;
           if (Math.hypot(num(d[2], 400) - c.p[0], num(d[3], 400) - c.p[2]) > 6) break;
           if (mode === 1) store.bump(c.temple, 'pets');
-          broadcast(r, { t: 'act', id: c.id, k, d: [i, mode] }, c.id);
+          relay({ t: 'act', id: c.id, k, d: [i, mode] });
           break;
         }
         case 'offering': {
@@ -147,7 +198,7 @@ function onMessage(c: Client, raw: string) {
           if (it && !it.hidden) for (const room of roomsOf(c.temple).values()) broadcast(room, { t: 'act', id: c.id, k, d: publicItem(it) }, c.id);
           break;
         }
-        case 'gift': if (r.clients.has(clean(d?.to, 20)) && (d.item === 'tea' || d.item === 'coffee')) broadcast(r, { t: 'act', id: c.id, k, d: { to: d.to, item: d.item } }, c.id); break;
+        case 'gift': if (r.clients.has(clean(d?.to, 20)) && (d.item === 'tea' || d.item === 'coffee')) relay({ t: 'act', id: c.id, k, d: { to: d.to, item: d.item } }); break;
         case 'session': {
           if (r.session && Date.now() < r.session.startedAt + r.session.duration * 1000) break;
           const duration = Math.max(60, Math.min(1800, Math.round(num(d?.duration, 1800))));
@@ -166,6 +217,7 @@ function onMessage(c: Client, raw: string) {
 // HTTP: API + static
 // ---------------------------------------------------------------------------
 const postLimiter = new Map<string, number[]>();
+function hits(key: string, windowMs: number) { const now = Date.now(); return (postLimiter.get(key) ?? []).filter((t) => now - t < windowMs).length; }
 function rateOk(key: string, max: number, windowMs: number) {
   const now = Date.now(); const arr = (postLimiter.get(key) ?? []).filter((t) => now - t < windowMs);
   if (arr.length >= max) { postLimiter.set(key, arr); return false; }
@@ -241,7 +293,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/healthz') return json(res, 200, { ok: true, uptime: process.uptime() });
     if (p === '/metrics') {
       const per = [...temples.entries()].map(([t, rs]) => ({ temple: t, ...roomInfo(t) }));
-      return json(res, 200, { connections: totalConnections, temples: per, memMB: Math.round(process.memoryUsage().rss / 1048576), items: store.count() });
+      // private rooms are counted, never listed: their ids are the invite codes
+      let privateRooms = 0; for (const rs of temples.values()) for (const r of rs.values()) if (r.kind !== 'public') privateRooms++;
+      return json(res, 200, { connections: totalConnections, temples: per, privateRooms, memMB: Math.round(process.memoryUsage().rss / 1048576), items: store.count() });
     }
     if (p === '/api/stats') return json(res, 200, store.stats(clean(url.searchParams.get('temple'), 32)));
     if (p === '/api/community' && req.method === 'GET') {
@@ -312,6 +366,9 @@ wss.on('connection', (ws, req) => {
       const prev = typeof m.token === 'string' ? resume.get(m.token) : undefined;
       const valid = prev && prev.expires > Date.now();
       const token = valid ? m.token : crypto.randomBytes(18).toString('base64url');
+      // the device's board owner token is only hashed (never kept); without one the pseudonym lasts this connection
+      const owner = typeof m.owner === 'string' && m.owner.length >= 16 && m.owner.length <= 64 ? m.owner : '';
+      const au = owner ? hash('pub:' + owner).slice(0, 12) : 'x' + crypto.randomBytes(6).toString('hex').slice(0, 11);
       const id = valid ? prev!.id : (nextId++).toString(36) + crypto.randomBytes(2).toString('hex');
       // a resumed session replaces any stale socket with the same id
       for (const r of roomsOf(m.temple).values()) { const old = r.clients.get(id); if (old) { leave(old); old.ws.terminate(); } }
@@ -319,9 +376,15 @@ wss.on('connection', (ws, req) => {
       c = {
         ws, id, token, ip, temple: m.temple, name: clean(m.name, 20) || 'Visitor',
         look: { robe: num(look.robe, 0xffffff), sash: num(look.sash, 0xffffff), skin: num(look.skin, 0xffffff), hair: num(look.hair, 0xffffff), kind: look.kind === 'monk' ? 'monk' : 'visitor' },
-        p: [0, 0, 97], y: Math.PI, a: 'idle', v: 0, dirty: true, msgs: 0, acts: 0,
+        p: [0, 0, 97], y: Math.PI, a: 'idle', v: 0, dirty: true, msgs: 0, acts: 0, au, made: 0,
       };
-      join(c, allocate(m.temple, valid ? prev!.room : clean(m.room, 3) || undefined));
+      // the room asked for (an invite on first load, the current room on reconnects) wins over the resume ticket's
+      const want = clean(m.room, 12) || (valid ? prev!.room : '');
+      // an invite code must name a private room that exists and has space; otherwise the visitor is told and placed as usual
+      const priv = CODE_RE.test(want) ? privateRoom(m.temple, want, ip) : undefined;
+      const target = priv && priv.clients.size < priv.cap ? priv : allocate(m.temple, CODE_RE.test(want) ? undefined : want || undefined);
+      join(c, target);
+      if (CODE_RE.test(want) && target !== priv) send(c, { t: 'error', msg: priv ? 'room-full' : 'room-invalid' });
       return;
     }
     onMessage(c, raw);
@@ -375,10 +438,10 @@ setInterval(() => {
   for (const [temple, rooms] of temples) {
     const info = roomInfo(temple);
     for (const r of rooms.values()) {
-      broadcast(r, { t: 'counts', ...info });
+      broadcast(r, { t: 'counts', ...info, here: here(r) });
       const s = currentSession(r); const key = s ? `${s.kind}${s.startedAt}` : '';
       if (key !== r.lastSessionKey) { r.lastSessionKey = key; broadcast(r, { t: 'session', session: s }); }
-      if (!r.clients.size && r.emptySince && now - r.emptySince > 120e3 && r.id !== '1') rooms.delete(r.id);
+      if (!r.clients.size && r.emptySince && now - r.emptySince > (r.kind === 'public' ? 120e3 : PRIVATE_ROOM_TTL) && r.id !== '1') rooms.delete(r.id);
     }
   }
   for (const [k, v] of resume) if (v.expires < now) resume.delete(k);

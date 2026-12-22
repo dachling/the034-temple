@@ -128,6 +128,10 @@ Optional, later: Cloudflare (free) as CDN and DDoS shield. It requires moving th
 |---|---|---|
 | `PORT` | 8787 | HTTP/WS port |
 | `ROOM_CAP` | 50 | Visitors per room |
+| `PRIVATE_ROOM_CAP` | 12 | Visitors per private / family / quiet room |
+| `ROOM_MAKE_PER_CONN` | 3 | Private rooms one connection may create |
+| `ROOM_MAKE_PER_IP` | 10 | Private rooms one IP may create per 10 minutes |
+| `MAX_PRIVATE_ROOMS` | 2000 | Private rooms held at once per temple |
 | `ADMIN_TOKEN` | — | Bearer token for `/api/admin/*` (moderation) |
 | `ALLOWED_ORIGINS` | — | Comma list; WebSocket origin allow-list |
 | `TRUST_PROXY` | — | `1` behind Caddy or Cloudflare (use X-Forwarded-For) |

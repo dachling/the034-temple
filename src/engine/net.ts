@@ -2,27 +2,31 @@ import type { AvatarLook, PoseId } from './types';
 
 // Wire protocol (JSON). Kept tiny: positions are rounded to 2 decimals.
 export type ClientMsg =
-  | { t: 'hello'; temple: string; name: string; look: AvatarLook; token?: string; room?: string }
+  | { t: 'hello'; temple: string; name: string; look: AvatarLook; token?: string; room?: string; owner?: string }
   | { t: 's'; p: [number, number, number]; y: number; a: PoseId; v: number }
   | { t: 'act'; k: string; d?: unknown }
   | { t: 'room'; room: string }
+  | { t: 'mkroom'; kind: Exclude<RoomKind, 'public'> }
   | { t: 'ping'; c: number };
 
-export interface PeerState { id: string; name: string; look: AvatarLook; p: [number, number, number]; y: number; a: PoseId; v: number }
+export interface PeerState { id: string; name: string; /** public pseudonym (same as the board's author id) */ au?: string; look: AvatarLook; p: [number, number, number]; y: number; a: PoseId; v: number }
 
 export type ServerMsg =
-  | { t: 'welcome'; id: string; token: string; room: string; peers: PeerState[]; rooms: RoomInfo[]; total: number; session?: GroupSession | null; serverTime: number }
+  | { t: 'welcome'; id: string; token: string; room: string; peers: PeerState[]; rooms: RoomInfo[]; total: number; here?: RoomHere; session?: GroupSession | null; serverTime: number }
   | { t: 'join'; peer: PeerState }
   | { t: 'leave'; id: string }
   | { t: 'snap'; s: [string, number, number, number, number, PoseId, number][] }
   | { t: 'act'; id: string; k: string; d?: unknown }
-  | { t: 'counts'; rooms: RoomInfo[]; total: number }
+  | { t: 'counts'; rooms: RoomInfo[]; total: number; here?: RoomHere }
   | { t: 'session'; session: GroupSession | null }
   | { t: 'community'; item: unknown }
   | { t: 'pong'; c: number; s: number }
   | { t: 'error'; msg: string };
 
 export interface RoomInfo { id: string; n: number; cap: number }
+/** Private rooms (MP-06) are unlisted; their id is the invite code. A quiet room mutes others for meditation. */
+export type RoomKind = 'public' | 'private' | 'family' | 'quiet';
+export interface RoomHere { id: string; n: number; cap: number; kind: RoomKind; quiet: boolean }
 export interface GroupSession { kind: 'meditate' | 'chant'; startedAt: number; duration: number; host: string }
 
 type Handler = (m: ServerMsg) => void;
