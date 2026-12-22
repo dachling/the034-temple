@@ -53,15 +53,20 @@ function fallShrine(g: THREE.Group): Collider[] {
   return [{ x: 0, z: 0, r: 0.65 }];
 }
 
-/** Vertical red inscription 南无阿弥陀佛 for the carved rock (one small canvas texture). */
+/**
+ * Vertical red inscription 南无阿弥陀佛 for the carved rock. The six characters are a baked image
+ * (public/tex/namo-amituofo.png, drawn once in Noto Serif SC, SIL OFL), so devices without a Chinese
+ * font still see them (KI-21). Until it loads the face shows the plain stone colour.
+ */
+export const INSCRIPTION_URL = `${import.meta.env.BASE_URL}tex/namo-amituofo.png`;
 function inscription() {
-  const c = document.createElement('canvas'); c.width = 96; c.height = 384;
-  const x = c.getContext('2d')!;
-  x.fillStyle = '#9d988e'; x.fillRect(0, 0, 96, 384);
-  x.fillStyle = '#9b2d20'; x.font = 'bold 56px "Noto Serif SC", "Songti SC", "SimSun", serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  [...'南无阿弥陀佛'].forEach((ch, i) => x.fillText(ch, 48, 34 + i * 63));
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map: t, roughness: 1 });
+  const m = new THREE.MeshStandardMaterial({ color: 0x9d988e, roughness: 1 });
+  m.name = 'inscription';
+  new THREE.TextureLoader().load(INSCRIPTION_URL, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    m.map = t; m.color.set(0xffffff); m.needsUpdate = true;
+  });
+  return m;
 }
 
 /** A boulder beside the mountain steps with Amitabha's name cut into its face. */

@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="/src/ui/style.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main" data-i18n="skip.temple">Skip to the temple</a>
+  <main id="main" tabindex="-1">
   <canvas id="scene" aria-label="3D temple"></canvas>
 
   <!-- Entry -->
@@ -37,6 +39,7 @@
       <label class="field"><span data-i18n="settings.language">Language</span><select id="entry-lang" class="lang-select"></select></label>
       <button id="entry-go" class="primary" data-i18n="entry.enter">Enter the temple</button>
       <p class="tiny muted" data-i18n="entry.note">No sign-up needed. Please keep the temple peaceful.</p>
+      <p class="entry-alt"><a id="entry-no3d" href="/tour/" data-i18n="entry.no3d">Visit without 3D</a></p>
       <div id="entry-loading" class="entry-loading" hidden>
         <p class="tiny muted" data-i18n="entry.loading">Preparing the temple grounds…</p>
         <div id="entry-progress" class="bar load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-title="entry.loading"><i id="entry-bar"></i></div>
@@ -45,7 +48,7 @@
       <div id="entry-fail" class="entry-fail" role="alert" hidden>
         <p id="entry-fail-msg"></p>
         <button id="entry-retry" class="primary" data-i18n="entry.retryLow">Try again with light graphics</button>
-        <p class="tiny"><a href="/guide/" id="entry-tour" data-i18n="entry.tour">Read about the temple without 3D</a></p>
+        <p class="tiny"><a href="/tour/" id="entry-tour" data-i18n="entry.no3d">Visit without 3D</a></p>
         <p class="tiny muted" data-i18n="entry.failTip">Tip: turn on hardware acceleration (graphics acceleration) in your browser settings, or try another up-to-date browser.</p>
       </div>
       <p class="tiny muted entry-links"><a id="entry-about" href="/guide/" data-i18n="entry.about">About the online temple</a><span id="entry-zh"> · <a href="/zh/" lang="zh-Hans">中文介绍</a></span> · <a href="/privacy.html" data-i18n="entry.privacy">Privacy</a></p>
@@ -103,6 +106,7 @@
     <div class="modal-card"><button class="modal-x icon-btn" aria-label="Close">×</button><div id="modal-body"></div></div>
   </div>
   <div id="toasts" class="toasts" aria-live="polite"></div>
+  </main>
   <script type="module" src="/src/app/main.ts"></script>
 </body>
 </html>
