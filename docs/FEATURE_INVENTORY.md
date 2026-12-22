@@ -81,6 +81,7 @@ on aspiration alone.
 | PE-03 | Keepsake card image made on the device | F | "Keepsake card" check |
 | PE-04 | Background sound setting | F | 2 "Settings: background sound" checks |
 | PE-05 | Explorer's Journal, personal sanctuary, companions | M | Phases 5–6 |
+| PE-06 | 小莲 Little Lotus guide: floating lotus sprite with rule-based, zone-aware tips (place, actions, etiquette, next unvisited place); dismiss remembered; 6 languages; not AI | F | 7 “Little Lotus: …” checks + no-errors check (branch `phase4-little-lotus`) |
 
 ## 7. Platform
 
