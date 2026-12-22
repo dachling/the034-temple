@@ -16,7 +16,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 
-async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, height: 800 } }, lang = 'en', query = '') {
+async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, height: 800 } }, lang = 'en', query = '', storage = {}) {
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();
   const errors = [];
@@ -26,10 +26,12 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   await page.goto(`${BASE}/?lang=${lang}${query}`);
   // Visitors default to medium graphics so the checks cover shadows etc.; pass quality: undefined to let the device decide.
   // The welcome tour is marked as seen (it is tested on its own below) so it never covers buttons the tests click.
-  await page.evaluate(([n, p]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', quality: 'medium', ...p })); localStorage.setItem('t034.lang', 'en'); localStorage.setItem('t034.oriented', '1'); }, [name, prefs]);
+  await page.evaluate(([n, p, s]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', quality: 'medium', ...p })); localStorage.setItem('t034.lang', 'en'); localStorage.setItem('t034.oriented', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, [name, prefs, storage]);
   await page.reload();
   await page.fill('#entry-name', name);
   await page.evaluate(() => document.querySelector('#entry-go').click());
+  // the temple must have finished building before a test touches it (slow or busy machines take a while)
+  await page.waitForFunction(() => window.__t034?.controls, null, { timeout: 120000 }).catch(() => {});
   await page.waitForFunction(() => window.__t034?.net?.status === 'online', null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(1500);
   return { ctx, page, errors };
@@ -757,7 +759,7 @@ try {
 
   // ------------------------------------------------------------------ 小莲 Little Lotus guide (Phase 4)
   {
-    const G = await visitor('Lotus Tester');
+    let G = await visitor('Lotus Tester');
     const gs = (p) => T(p, () => { const a = window.__t034; const tip = document.querySelector('#lotus-tip'); return { on: a.guide.on, shown: !document.querySelector('#lotus').hidden, model: a.lotus.group.visible, kind: tip.dataset.kind, text: tip.textContent, live: tip.getAttribute('aria-live'), saved: localStorage.getItem('t034.lotus'), focus: document.activeElement?.id || document.activeElement?.dataset?.a || '' }; });
     const g0 = await gs(G.page);
     check('Little Lotus: appears by default with a hello, in a polite live region, as a small floating model', g0.on && g0.shown && g0.model && g0.kind === 'hello' && /Little Lotus/.test(g0.text) && g0.live === 'polite', JSON.stringify(g0));
@@ -782,7 +784,14 @@ try {
     await G.page.focus('#lotus-close'); await G.page.keyboard.press('Enter');
     const kOff = await gs(G.page);
     check('Little Lotus: keyboard can step through tips and dismiss it; focus returns to the action bar', kNext.kind === 'do' && kOff.on === false && !kOff.shown && !kOff.model && kOff.saved === 'off' && kOff.focus === 'guide', JSON.stringify({ kNext: kNext.kind, kOff }));
-    // dismissal is remembered on this device
+    // dismissal is remembered on this device: come back as a new visit on the same device (the dismissal saved).
+    // Reloading the heavy medium-quality page froze CI's software renderer for over a minute twice (runs #42, #45:
+    // the old scene's GPU memory is not freed before the new one is built), so close it and open a light visit.
+    const savedOff = await T(G.page, () => localStorage.getItem('t034.lotus'));
+    const earlierErrors = G.errors;
+    await G.ctx.close();
+    G = await visitor('Lotus Tester', { quality: 'low' }, undefined, 'en', '', { 't034.lotus': savedOff });
+    G.errors.unshift(...earlierErrors);
     // On CI's software GPU the page can run below 1 fps, and Playwright's click waits for two equal animation
     // frames; click in the page instead, with a time limit and a note of what the page was doing if it fails.
     let crashed = false; G.page.on('crash', () => { crashed = true; });
@@ -793,8 +802,6 @@ try {
       ]);
       if (r !== 'ok') throw new Error(`Little Lotus click ${sel}: ${r}`);
     };
-    await G.page.reload();
-    await G.page.evaluate(() => document.querySelector('#entry-go').click());
     await G.page.waitForFunction(() => window.__t034?.lotus && window.__t034.net?.status === 'online' && document.querySelector('#actions button[data-a="guide"]'), null, { timeout: 120000 }); await G.page.waitForTimeout(1500);
     const gR = await gs(G.page);
     await clickIn('#actions button[data-a="guide"]');
