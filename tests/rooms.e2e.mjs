@@ -5,7 +5,7 @@ export async function roomsChecks({ visitor, check, until, T, BASE }) {
   const sprites = (page, name) => T(page, (n) => { const p = [...(window.__t034?.peers?.values() ?? [])].find((p) => p.state.name === n); return p ? p.av.root.children.filter((c) => c.isSprite).length : -1; }, name);
   const peerOf = (page, name) => T(page, (n) => { const p = [...(window.__t034?.peers?.values() ?? [])].find((p) => p.state.name === n); return p ? { id: p.state.id, au: p.state.au, visible: p.av.root.visible } : null; }, name);
   // in-page clicks with a time limit: on CI the page can run below 1 fps right after a load
-  const tap = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); if (el) el.click(); return !!el; }, sel);
+  const tap = (page, sel) => Promise.race([page.evaluate((s) => { const el = document.querySelector(s); if (el) el.click(); return !!el; }, sel), new Promise((res) => setTimeout(() => res(false), 30000))]);
   const greet = (page) => T(page, () => window.__t034.net.send({ t: 'act', k: 'greet', d: 1 }));
 
   const P = await visitor('Room Host', low, small);
@@ -23,7 +23,7 @@ export async function roomsChecks({ visitor, check, until, T, BASE }) {
   await P.page.keyboard.press('Escape');
 
   // ---- a friend joins with the link
-  const Q = await visitor('Room Friend', low, small, 'en', `&room=${code}`);
+  let Q = await visitor('Room Friend', low, small, 'en', `&room=${code}`);
   let qSees = null, pSees = null;
   await until(async () => { qSees = await peerOf(Q.page, 'Room Host'); pSees = await peerOf(P.page, 'Room Friend'); return qSees && pSees; }, 90000, 500);
   check('Private rooms: a second visitor joins through the link and they see each other', (await T(Q.page, () => window.__t034.net.room)) === code && qSees && pSees, JSON.stringify({ qSees, pSees }));
@@ -61,9 +61,13 @@ export async function roomsChecks({ visitor, check, until, T, BASE }) {
   check('Block: hides the visitor\'s avatar and is saved on this device only', !(await peerOf(Q.page, 'Room Host')).visible && blk.includes(qSees.au), JSON.stringify(blk));
   const pAuthor = await T(P.page, async () => { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pub:' + localStorage.getItem('t034.owner')))); return [...d].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12); });
   check('Block: the key is the visitor\'s public board author id, so their offerings are hidden too', pAuthor === qSees.au, `${pAuthor} vs ${qSees.au}`);
-  await Q.page.reload();
-  // the entry button, clicked in the page with a time limit (CI pages can run below 1 fps right after a load)
-  await Promise.race([tap(Q.page, '#entry-go'), new Promise((res) => setTimeout(res, 60000))]);
+  // "after a reload" = a fresh page carrying this device's storage. No page.reload(): on CI's software renderer a reload can
+  // freeze for over a minute while the old scene's GPU memory is still held.
+  const storage = await Q.ctx.storageState();
+  const qErrors = Q.errors;
+  await Q.ctx.close().catch(() => {});
+  Q = await visitor('Room Friend', low, { ...small, storageState: storage }, 'en', `&room=${code}`);
+  Q.errors.unshift(...qErrors);
   await until(async () => !!(await T(Q.page, () => window.__t034?.net?.status === 'online' && [...(window.__t034.peers?.values() ?? [])].some((p) => p.state.name === 'Room Host'))), 90000, 500);
   const after = await peerOf(Q.page, 'Room Host');
   check('Block: still hidden after a reload', after && !after.visible && (await T(Q.page, () => window.__t034.net.room)) === code, JSON.stringify(after));
