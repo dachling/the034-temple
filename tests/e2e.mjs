@@ -770,15 +770,25 @@ try {
     const kOff = await gs(G.page);
     check('Little Lotus: keyboard can step through tips and dismiss it; focus returns to the action bar', kNext.kind === 'do' && kOff.on === false && !kOff.shown && !kOff.model && kOff.saved === 'off' && kOff.focus === 'guide', JSON.stringify({ kNext: kNext.kind, kOff }));
     // dismissal is remembered on this device
+    // On CI's software GPU the page can run below 1 fps, and Playwright's click waits for two equal animation
+    // frames; click in the page instead, with a time limit and a note of what the page was doing if it fails.
+    let crashed = false; G.page.on('crash', () => { crashed = true; });
+    const clickIn = async (sel) => {
+      const r = await Promise.race([
+        G.page.evaluate((s) => { const el = document.querySelector(s); if (!el) return 'missing: ' + s + ' (action bar has ' + (document.querySelector('#actions')?.childElementCount ?? 'no bar') + ' buttons)'; el.click(); return 'ok'; }, sel),
+        new Promise((res) => setTimeout(() => res('page did not answer in 60 s' + (crashed ? ' (page crashed)' : '')), 60000)),
+      ]);
+      if (r !== 'ok') throw new Error(`Little Lotus click ${sel}: ${r}`);
+    };
     await G.page.reload();
     await G.page.evaluate(() => document.querySelector('#entry-go').click());
-    await G.page.waitForFunction(() => window.__t034?.lotus && document.querySelector('#actions button[data-a="guide"]'), null, { timeout: 90000 }); await G.page.waitForTimeout(1500);
+    await G.page.waitForFunction(() => window.__t034?.lotus && window.__t034.net?.status === 'online' && document.querySelector('#actions button[data-a="guide"]'), null, { timeout: 120000 }); await G.page.waitForTimeout(1500);
     const gR = await gs(G.page);
-    await G.page.click('#actions button[data-a="guide"]');
+    await clickIn('#actions button[data-a="guide"]');
     const gS = await gs(G.page);
-    await G.page.click('#lotus-close');
-    await G.page.click('#btn-help'); await until(() => G.page.isVisible('#help-guide'), 5000);
-    await G.page.click('#help-guide');
+    await clickIn('#lotus-close');
+    await clickIn('#btn-help'); await until(() => G.page.isVisible('#help-guide'), 15000);
+    await clickIn('#help-guide');
     const gH = await gs(G.page);
     check('Little Lotus: stays home after a reload once dismissed; summoned again from the action bar and from Help', !gR.on && !gR.shown && !gR.model && gS.on && gS.shown && gS.model && gS.saved === 'on' && gS.focus === 'lotus-next' && gH.on && gH.shown, JSON.stringify({ gR, gS: [gS.on, gS.focus], gH: gH.on }));
     // six languages
@@ -792,7 +802,9 @@ try {
       && Object.entries(names).every(([l, v]) => l === 'en' || !/[{}]|lotus\.|Not visited|You are at/.test(v[3]));
     check('Little Lotus: name, buttons and every tip are translated into all 6 languages', langsOk, JSON.stringify(Object.fromEntries(Object.entries(names).map(([l, v]) => [l, v[0] + ' | ' + v[2].slice(0, 30)]))));
     // reduced motion: no bobbing or swaying
-    await G.page.emulateMedia({ reducedMotion: 'reduce' }); await G.page.waitForTimeout(600);
+    // wait for the media-query change to reach the app (slow frames can delay it past a fixed pause)
+    await G.page.emulateMedia({ reducedMotion: 'reduce' });
+    await G.page.waitForFunction(() => window.__t034.lotus.reduced, null, { timeout: 15000 }).catch(() => {}); await G.page.waitForTimeout(300);
     const rm = await T(G.page, async () => { const a = window.__t034; const s = []; for (let i = 0; i < 3; i++) { s.push([a.lotus.mesh.position.y, a.lotus.mesh.rotation.z]); await new Promise((r) => setTimeout(r, 300)); } return { reduced: a.lotus.reduced, s }; });
     check('Little Lotus: respects reduced motion (no bobbing or swaying)', rm.reduced && rm.s.every(([y, r]) => y === 0 && r === 0), JSON.stringify(rm));
     await G.page.emulateMedia({ reducedMotion: 'no-preference' });
