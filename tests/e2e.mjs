@@ -428,6 +428,44 @@ try {
   await snap(A.page, `${SHOTS}/passport.png`);
   await A.page.keyboard.press('Escape');
 
+  // ------------------------------------------------------------------ hidden places & Explorer's Journal (Phase 4)
+  const hid = await T(A.page, () => { const w = window.__t034.world; const [x, z] = w.collide(9, -64); return { inv: w.inventory.hiddenPlaces, pushed: Math.hypot(x - 9, z + 64) }; });
+  await A.page.click('#btn-explore'); await until(() => A.page.isVisible('#modal-body .explorer'), 5000);
+  const ej0 = await T(A.page, () => ({ finds: document.querySelectorAll('#modal-body .find').length, on: document.querySelectorAll('#modal-body .find.on').length, hints: [...document.querySelectorAll('#modal-body .find:not(.on) p')].map((p) => p.textContent) }));
+  await A.page.keyboard.press('Escape');
+  check('Hidden places: 6–8 small finds are built (solid) and listed as hints, not spoilers', hid.inv && hid.inv.tris > 500 && hid.inv.tris < 12000 && hid.pushed > 0.5 && ej0.finds >= 6 && ej0.finds <= 8 && ej0.on === 0 && ej0.hints.length === ej0.finds && ej0.hints.every((h) => /^Hint: /.test(h)), JSON.stringify({ tris: hid.inv?.tris, pushed: +hid.pushed.toFixed(2), ...ej0, hints: ej0.hints.length }));
+  // walk (with the path-finder) up to the old well behind the monastery quarters
+  await T(A.page, () => { window.__hidToasts = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__hidToasts.push(n.textContent)))).observe(document.getElementById('toasts'), { childList: true }); });
+  await T(A.page, () => { const c = window.__t034.controls; c.teleport(4, -62, Math.PI / 2); c.walkTo(9, -64); });
+  const foundWell = await until(() => T(A.page, () => !!JSON.parse(localStorage.getItem('t034.passport')).seals['find:oldWell']), 90000, 500);
+  const wellToasts = await until(() => T(A.page, () => window.__hidToasts.join(' | ')).then((s) => (/Hidden place found/.test(s) ? s : '')), 8000, 250);
+  check('Hidden places: walking to one records a passport seal (New seal … n/total) and a journal note', foundWell && /New seal: The Old Well\s+\(\d+\/\d+\)/.test(wellToasts) && /Hidden place found: The Old Well \(1 of \d\)/.test(wellToasts), wellToasts);
+  // keyboard: the HUD button opens it with Enter, focus moves in, Escape closes and returns focus; J toggles it
+  await A.page.focus('#btn-explore'); await A.page.keyboard.press('Enter');
+  await until(() => A.page.isVisible('#modal-body .explorer'), 5000);
+  const ej1 = await T(A.page, () => ({ inModal: document.querySelector('#modal').contains(document.activeElement), label: document.querySelector('#modal').getAttribute('aria-labelledby'), title: document.getElementById(document.querySelector('#modal').getAttribute('aria-labelledby') ?? '')?.textContent, well: document.querySelector('#modal-body .find.on[data-find="oldWell"]')?.textContent ?? '', btn: document.querySelector('#btn-explore').getAttribute('aria-label'), sr: document.querySelectorAll('#modal-body .zones-visited .sr-only').length }));
+  await snap(A.page, `${SHOTS}/explorer-journal.png`);
+  await A.page.keyboard.press('Escape');
+  const ej2 = await T(A.page, () => ({ closed: document.querySelector('#modal').hidden, focus: document.activeElement?.id }));
+  await T(A.page, () => document.activeElement?.blur());
+  await A.page.keyboard.press('j');
+  const jOpen = await until(() => A.page.isVisible('#modal-body .explorer'), 5000);
+  await A.page.keyboard.press('j');
+  const jClosed = await T(A.page, () => document.querySelector('#modal').hidden);
+  check('Explorer\'s Journal: opens and closes by keyboard, announced by its title, found place described', ej1.inModal && /Explorer/.test(ej1.title ?? '') && /Explorer/.test(ej1.btn ?? '') && /The Old Well/.test(ej1.well) && /Found /.test(ej1.well) && ej1.sr > 10 && ej2.closed && ej2.focus === 'btn-explore' && jOpen && jClosed, JSON.stringify({ ...ej1, well: ej1.well.slice(0, 40), ...ej2, jOpen, jClosed }));
+  // the journal's text in all 6 languages (no untranslated keys, English not shown in other languages)
+  const ejTitles = { en: 'Explorer\u2019s Journal', 'zh-Hans': '探索日志', 'zh-Hant': '探索日誌', ms: 'Jurnal Penjelajah', ko: '탐험 일지', ja: '探検日誌' };
+  const ejLang = {};
+  for (const [lg, title] of Object.entries(ejTitles)) {
+    await A.page.selectOption('#hud-lang', lg);
+    await A.page.click('#btn-explore'); await until(() => A.page.isVisible('#modal-body .explorer'), 5000);
+    const txt = await A.page.textContent('#modal-body');
+    ejLang[lg] = txt.includes(title) && !/\b(find|explore|passport)\.[a-z]/i.test(txt) && (lg === 'en' || !txt.includes('Not yet found')) && (await A.page.getAttribute('#btn-explore', 'aria-label')) === title;
+    await A.page.keyboard.press('Escape');
+  }
+  await A.page.selectOption('#hud-lang', 'en');
+  check('Explorer\'s Journal: text in all 6 languages', Object.values(ejLang).length === 6 && Object.values(ejLang).every(Boolean), JSON.stringify(ejLang));
+
   // feeding the koi together
   // toasts fade after 4 s: record every one as it appears (slow CI machines check later)
   const logToasts = (page) => T(page, () => { window.__toastLog = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__toastLog.push(n.textContent)))).observe(document.getElementById('toasts'), { childList: true }); });
@@ -781,6 +819,20 @@ try {
   const lostBtn = await A.page.waitForSelector('.context-lost', { timeout: 15000 }).then(() => true, () => false);
   const lostTxt = lostBtn ? await A.page.textContent('.context-lost') : '';
   check('Graphics lost mid-visit: a clear reload button appears', lostBtn && /reload/i.test(lostTxt), lostTxt);
+
+  // hidden-place finds are kept on the device: a fresh page in A's browser (same storage) still lists the old well
+  {
+    const p = await A.ctx.newPage();
+    const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto(`${BASE}/?lang=en`);
+    await p.evaluate(() => document.querySelector('#entry-go').click());
+    await p.waitForFunction(() => window.__t034?.world && !document.querySelector('#hud').hidden, null, { timeout: 150000 }).catch(() => {});
+    await p.keyboard.press('j');
+    await p.waitForSelector('#modal-body .explorer', { timeout: 15000 }).catch(() => {});
+    const kept = await p.evaluate(() => ({ well: !!document.querySelector('#modal-body .find.on[data-find="oldWell"]'), n: document.querySelector('#explore-n')?.textContent ?? '' }));
+    check('Explorer\'s Journal: finds survive a reload (saved on the device)', kept.well && /found: [1-9]/.test(kept.n) && errs.length === 0, JSON.stringify({ ...kept, errs }));
+    await p.close();
+  }
 
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));
   check('No JavaScript errors in visitor B', B.errors.length === 0, B.errors.join(' | '));
