@@ -3,6 +3,7 @@
 // Writes tests/results.json and screenshots to tests/screenshots/.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { HKO, KNOWN } from './lunar-dates.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 import { roomsChecks } from './rooms.e2e.mjs';
@@ -1126,6 +1127,111 @@ try {
     const kept = await p.evaluate(() => ({ well: !!document.querySelector('#modal-body .find.on[data-find="oldWell"]'), n: document.querySelector('#explore-n')?.textContent ?? '' }));
     check('Explorer\'s Journal: finds survive a reload (saved on the device)', kept.well && /found: [1-9]/.test(kept.n) && errs.length === 0, JSON.stringify({ ...kept, errs }));
     await p.close();
+  }
+
+  // ------------------------------------------------------------------ festivals (Phase 7): forced dates, decorations, practice, seal, .ics
+  {
+    const F = await visitor('Festival', {}, undefined, 'en', '&date=2027-05-20');
+    const fi = () => T(F.page, () => window.__t034.fest.info());
+    // CI's software renderer can run under 1 fps: click through the DOM with a time limit (not page.click), wait for frames (not fixed sleeps)
+    const jsClick = (sel, ms = 8000) => Promise.race([T(F.page, (s) => { const el = document.querySelector(s); if (!el) return false; el.click(); return true; }, sel), new Promise((res) => setTimeout(() => res(false), ms))]);
+    const frames = (n = 2) => T(F.page, (k) => new Promise((res) => { let i = 0; const tick = () => (++i >= k ? res(true) : requestAnimationFrame(tick)); requestAnimationFrame(tick); setTimeout(() => res(false), 5000); }), n);
+    // the lunar calendar against the Hong Kong Observatory tables and published festival dates
+    const lunar = await T(F.page, ([hko, known]) => {
+      const L = window.__t034.fest.lunar, key = (g) => g && `${g.y}-${String(g.m).padStart(2, '0')}-${String(g.d).padStart(2, '0')}`, bad = []; let n = 0;
+      for (const [y, rows] of Object.entries(hko)) for (const [m, date, leap] of rows) {
+        n++; const got = key(L.lunarToSolar(+y, m, 1, !!leap)); const [gy, gm, gd] = date.split('-').map(Number); const back = L.solarToLunar({ y: gy, m: gm, d: gd });
+        if (got !== date || back.m !== m || back.d !== 1 || back.leap !== !!leap) bad.push(`${y}/${leap ? 'L' : ''}${m} ${got}≠${date}`);
+      }
+      for (const [date, y, m, d] of known) { n++; const got = key(L.lunarToSolar(y, m, d)); if (got !== date) bad.push(`${y}/${m}/${d} ${got}≠${date}`); }
+      // Malaysia's Wesak rule: lunar 4/15 counting a leap month (2023 had a leap 2nd month: 3/15 = 4 May)
+      const wesak = { 2023: '2023-05-04', 2026: '2026-05-31', 2027: '2027-05-20', 2028: '2028-05-09', 2031: '2031-05-06' };
+      for (const [y, date] of Object.entries(wesak)) { n++; const got = key(L.wesakDate(+y)?.date); if (got !== date) bad.push(`wesak ${y} ${got}≠${date}`); }
+      return { n, bad };
+    }, [HKO, KNOWN]);
+    check('Festivals: lunar calendar matches the HKO tables and known dates', lunar.bad.length === 0 && lunar.n > 200, `${lunar.n - lunar.bad.length}/${lunar.n} ${lunar.bad.slice(0, 4).join(', ')}`);
+    // festival list for the forced date
+    const f0 = await fi();
+    const wantNext = [['vesak', '2027-05-20'], ['guanyinEnlight', '2027-07-22'], ['ullambana', '2027-08-16'], ['midAutumn', '2027-09-15'], ['guanyinRenounce', '2027-10-18'], ['medicine', '2027-10-28'], ['amitabha', '2027-12-14'], ['laba', '2028-01-04'], ['newYear', '2028-01-26'], ['lantern', '2028-02-09'], ['guanyinBirth', '2028-03-14']];
+    check('Festivals: ?date= forces the day and the next festivals are listed in order with the right dates',
+      f0.forced && f0.today === '2027-05-20' && f0.active === 'vesak' && JSON.stringify(f0.upcoming.map((u) => [u.id, u.date])) === JSON.stringify(wantNext), JSON.stringify(f0.upcoming.slice(0, 4)));
+    await until(async () => (await T(F.page, () => document.querySelector('#toasts').textContent)).includes('Wesak'), 8000);
+    check('Festivals: greeting toast on the festival day', (await T(F.page, () => document.querySelector('#toasts').textContent)).includes('Happy Wesak'));
+    // decorations only for the festival (and its lead-up), and only one set at a time
+    const decorAt = async (d) => { await T(F.page, (x) => window.__t034.fest.setDate(x), d); return T(F.page, () => { const a = window.__t034; const sets = a.world.scene.children.filter((o) => o.name.startsWith('festDecor:')).map((o) => o.name); return { ...a.fest.info(), sets, button: !!document.querySelector('#actions [data-a="festival"]') }; }); };
+    const plain = await decorAt('2027-06-10'), lead = await decorAt('2027-05-18'), cny = await decorAt('2027-02-06'), lant = await decorAt('2027-02-20'), tail = await decorAt('2027-02-14');
+    check('Festivals: no decorations on an ordinary day', plain.decor === null && plain.sets.length === 0 && !plain.button, JSON.stringify(plain.sets));
+    check('Festivals: decorations go up in the lead-up, but the practice waits for the day', lead.decorKind === 'vesak' && lead.status === 'lead' && !lead.button && lead.sets.length === 1, JSON.stringify({ k: lead.decorKind, s: lead.status, b: lead.button }));
+    check('Festivals: Chinese New Year has lanterns and couplets; New Year lanterns stay until the Lantern Festival takes over',
+      cny.active === 'newYear' && cny.counts.lanterns >= 16 && cny.sets.includes('festDecor:newYear') && cny.sets.length === 1 && tail.decorKind === 'newYear' && tail.status === 'after' && lant.active === 'lantern' && lant.decorKind === 'lanterns',
+      JSON.stringify({ cny: cny.counts, tail: tail.status, lant: lant.active }));
+    const couplets = await T(F.page, () => { let n = 0; window.__t034.world.scene.traverse((o) => { if (o.name === 'couplets') n++; }); return n; });
+    // the practice: bathe the infant Buddha on Wesak, then the seal is in the passport
+    await decorAt('2027-05-20');
+    await T(F.page, () => { const a = window.__t034; a.controls.teleport(-4.5, 25.6, Math.PI); });
+    await until(() => T(F.page, () => !!document.querySelector('#actions button[data-a="festival"]')), 8000);
+    await jsClick('#actions button[data-a="festival"]');
+    await until(async () => (await state(F.page)).st === 'running', 8000);
+    const pv = await state(F.page);
+    // the first pour shows the stream of water; the third completes the practice
+    await T(F.page, () => window.__t034.runner.advance());
+    const poured = await T(F.page, () => { let v = false; window.__t034.world.scene.traverse((o) => { if (o.name === 'pour' && o.visible) v = true; }); return v; });
+    for (let i = 0; i < 2; i++) { await T(F.page, () => window.__t034.runner.advance()); }
+    await until(async () => (await state(F.page)).act === null, 5000);
+    const seal = await T(F.page, () => JSON.parse(localStorage.getItem('t034.passport')).seals['fest:vesak']);
+    check('Festivals: the Wesak practice (bathing the infant Buddha) runs and stamps the festival seal', pv.act === 'fest:vesak' && pv.pose === 'incense' && poured && !!seal, JSON.stringify({ act: pv.act, pose: pv.pose, poured, seal: !!seal }));
+    // a regular seal can land a moment after the practice; reopen the passport until its total settles
+    const readPP = () => { const seals = Object.keys(JSON.parse(localStorage.getItem('t034.passport')).seals); return { on: !!document.querySelector('.fest-seals [data-seal="fest:vesak"].on'), n: document.querySelectorAll('.fest-seals .seal').length, count: document.querySelector('#passport-n').textContent, regular: seals.filter((k) => !k.startsWith('fest:')).length }; };
+    let pp = null;
+    await until(async () => { if (pp) await F.page.keyboard.press('Escape'); await jsClick('#btn-passport'); await until(() => T(F.page, () => !!document.querySelector('.fest-seals')), 4000); pp = await T(F.page, readPP); return Number(pp.count.match(/\d+/)?.[0]) === pp.regular; }, 10000, 500);
+    // festival seals are listed on their own and not counted in the passport's total
+    check('Festivals: the passport shows festival seals apart from the regular seals', pp.on && pp.n === 11 && Number(pp.count.match(/\d+/)?.[0]) === pp.regular, JSON.stringify(pp));
+    // two more practices change the scene: seven lamps for the Medicine Buddha, a lantern on the pond at Ullambana
+    await decorAt('2027-10-28'); await teleport(F.page, 'mahavira');
+    await T(F.page, () => window.__t034.fest.startPractice());
+    await until(async () => (await state(F.page)).st === 'running', 8000);
+    for (let i = 0; i < 7; i++) await T(F.page, () => window.__t034.runner.advance());
+    const lamps = (await fi()).counts.flames;
+    await decorAt('2027-08-16'); const before = (await fi()).counts.riverLanterns;
+    await T(F.page, () => window.__t034.controls.teleport(-52, 36, 0));
+    await T(F.page, () => window.__t034.fest.startPractice());
+    await until(async () => (await state(F.page)).act === null, 20000);
+    const after = (await fi()).counts.riverLanterns;
+    const seals2 = await T(F.page, () => Object.keys(JSON.parse(localStorage.getItem('t034.passport')).seals).filter((k) => k.startsWith('fest:')));
+    check('Festivals: Medicine Buddha lamps light one by one; an Ullambana lantern is set on the pond', lamps === 7 && after === before + 1 && seals2.includes('fest:medicine') && seals2.includes('fest:ullambana') && couplets === 1, JSON.stringify({ lamps, before, after, seals2, couplets }));
+    // the panel and an .ics generated on the device
+    await decorAt('2027-05-20');
+    await T(F.page, () => window.__t034.fest.openPanel());
+    const panel = await T(F.page, () => ({ items: [...document.querySelectorAll('.fest-item')].map((li) => li.dataset.fest), first: document.querySelector('.fest-date')?.dataset.date, join: !!document.querySelector('[data-join="vesak"]'), src: document.querySelector('.fest-sources')?.textContent ?? '' }));
+    check('Festivals: panel lists all 11 festivals, today first, with the practice and the date sources', panel.items.length === 11 && panel.items[0] === 'vesak' && panel.first === '2027-05-20' && panel.join && /Hong Kong Observatory/.test(panel.src) && /Holidays Act 1951/.test(panel.src), JSON.stringify({ n: panel.items.length, first: panel.first }));
+    const [dl] = await Promise.all([F.page.waitForEvent('download', { timeout: 10000 }), jsClick('[data-ics="vesak"]')]);
+    const ics = fs.readFileSync(await dl.path(), 'utf8');
+    const ny = await T(F.page, () => window.__t034.fest.ics('newYear').text);
+    check('Festivals: "Add to my calendar" downloads an .ics with the right all-day DTSTART',
+      dl.suggestedFilename() === 'vesak-2027-05-20.ics' && ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.includes('\r\nDTSTART;VALUE=DATE:20270520\r\n') && ics.includes('\r\nDTEND;VALUE=DATE:20270521\r\n') && ics.includes('SUMMARY:Wesak Day') && ny.includes('DTSTART;VALUE=DATE:20280126') && ny.includes('DTEND;VALUE=DATE:20280129') && ics.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75),
+      ics.split('\r\n').filter((l) => l.startsWith('DT')).join(' '));
+    // six languages: names, localised dates and lunar dates, no raw keys
+    const langs = {};
+    for (const lg of ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja']) {
+      await F.page.selectOption('#hud-lang', lg); await T(F.page, () => window.__t034.fest.openPanel());
+      langs[lg] = await T(F.page, () => { const m = document.querySelector('#modal-body'); return { raw: /fest\.[a-zA-Z]/.test(m.textContent), name: m.querySelector('.fest-item b').textContent, date: m.querySelector('.fest-date').textContent, title: m.querySelector('h2').textContent }; });
+    }
+    await F.page.selectOption('#hud-lang', 'en'); await F.page.keyboard.press('Escape');
+    const L6 = langs, okLang = Object.values(L6).every((v) => !v.raw) && new Set(Object.values(L6).map((v) => v.name)).size === 6
+      && L6['zh-Hans'].date.includes('农历四月十五') && L6['zh-Hant'].date.includes('農曆四月十五') && L6.ja.date.includes('旧暦4月15日') && L6.ko.date.includes('음력 4월 15일') && L6.ms.date.includes('Mei') && L6.en.date.includes('May');
+    check('Festivals: panel in all 6 languages with local Gregorian and lunar dates', okLang, Object.entries(L6).map(([k, v]) => `${k}: ${v.name} | ${v.date.slice(0, 40)}`).join(' ; '));
+    // draw calls stay under budget on every festival day, at the decorated place and the busiest view (spawn)
+    const calls = {};
+    const where = { '2027-02-06': 'entrance', '2027-02-20': 'lanterns', '2027-03-26': 'guanyin', '2027-05-20': 'incense', '2027-08-16': 'pond', '2027-09-15': 'tea', '2027-10-28': 'mahavira', '2027-12-14': 'reflection', '2028-01-04': 'incense' };
+    for (const [d, z] of Object.entries(where)) {
+      await decorAt(d);
+      for (const zz of [z, 'entrance']) { await teleport(F.page, zz); await frames(); calls[`${d}@${zz}`] = await T(F.page, () => { const a = window.__t034; a.renderer.render(a.world.scene, a.camera); return a.renderer.info.render.calls; }); }
+    }
+    const worst = Math.max(...Object.values(calls));
+    check('Festivals: draw calls under 1000 on every festival day', worst < 1000, `worst ${worst}: ${JSON.stringify(calls).slice(0, 220)}`);
+    await snap(F.page, `${SHOTS}/festival.png`);
+    check('No JavaScript errors in the festival visitor', F.errors.length === 0, F.errors.join(' | '));
+    await F.ctx.close();
   }
 
   check('No JavaScript errors in visitor A', A.errors.length === 0, A.errors.join(' | '));

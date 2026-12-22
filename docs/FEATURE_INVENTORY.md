@@ -60,6 +60,7 @@ on aspiration alone.
 | SP-05 | Tea at the pavilion | F | "Ritual: drinking tea" |
 | SP-06 | Real human chanting recordings | M | Synthesised only (KI-3) |
 | SP-07 | Expert / native review of texts and translations | M | KI-4, KI-15 |
+| SP-08 | Festival days (Phase 7): 11 festivals on a Malaysia-time calendar computed on the device (Chinese New Year, Lantern Festival, Guanyin's three days, Wesak by Malaysia's public-holiday rule, Ullambana, Mid-Autumn, Medicine Buddha, Amitabha, Laba). On the day: decorations for that festival only (lanterns and couplets, lotus lanterns and bunting, river lanterns, mooncake table, seven lamps, porridge pot), a greeting, a practice in the activity runner (ring in the New Year, light a lantern, offer flowers to Guanyin, bathe the infant Buddha, float a lantern for ancestors, tea under the full moon, light seven lamps, recite Amitabha's name, offer Laba porridge) and a festival seal (`fest:<id>`, listed apart from the passport total). Big festivals decorate 3 days ahead; New Year lanterns stay until the Lantern Festival. Festivals panel (Help, Passport, More) with Gregorian and lunar dates in 6 languages and an "Add to my calendar" .ics made on the device. Test hook `?date=` (automated browsers and localhost only) or `__t034.fest.setDate()` | F | 12 "Festivals: …" checks + no-errors check (branch `phase7-festivals`); `node tests/lunar-check.mjs` (232 dates) |
 
 ## 5. Social and multiplayer
 

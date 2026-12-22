@@ -28,6 +28,9 @@ for (const [l, d] of Object.entries(HIDDEN_DICTS)) registerLanguage(l as Lang, d
 import { ACCESS_DICTS, TOUR_PATH } from '../temples/the034/access';
 for (const [l, d] of Object.entries(ACCESS_DICTS)) registerLanguage(l as Lang, d);
 import { ChantCaptions } from './captions';
+import { Festivals } from './festivals';
+import { FEST_DICTS } from '../temples/the034/festivals';
+for (const [l, d] of Object.entries(FEST_DICTS)) registerLanguage(l as Lang, d);
 
 const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
@@ -262,6 +265,8 @@ class App {
   /** 小莲 Little Lotus, the floating guide; guide.tips is what the panel can say here, guide.i the one shown */
   lotus!: LittleLotus;
   guide = { on: false, i: 0, hello: false, tips: [] as { kind: string; text: string; go?: string }[] };
+  /** festival days: calendar, decorations, practice, seals (src/app/festivals.ts) */
+  fest!: Festivals;
 
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
@@ -330,6 +335,7 @@ class App {
     this.world.scene.add(this.pets.group);
     this.lotus = new LittleLotus();
     this.world.scene.add(this.lotus.group);
+    this.fest = new Festivals(this.festHost()); // before the shader pre-compile, so today's decorations are compiled too
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
     this.camera.updateMatrixWorld();
@@ -513,6 +519,7 @@ class App {
     if (this.fpsAcc > 1) {
       this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
       this.world.setTimeOfDay(dayFraction(prefs.time));
+      this.fest.tick();
       if (this.fps < 24 && prefs.quality !== 'low') {
         if (++this.lowFpsFor === 6) {
           // an automatic choice that proved too heavy is corrected for next time; a visitor's own choice is only advised on
@@ -544,6 +551,7 @@ class App {
     const vis = this.world.visitors; vis.length = 0; vis.push(c.pos);
     for (const p of this.peers.values()) vis.push(p.av.root.position);
     this.world.update(now, dt, this.camera.position, c.pos, this.camera);
+    this.fest.update(now, dt);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
     this.updateZone();
     // audio listener & ambience
@@ -676,10 +684,10 @@ class App {
     const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖', drum: '🥁', arhats: '🙏', meal: '🍚' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
-    html = this.petButtons() + html;
+    html = this.petButtons() + (this.fest?.actionButton() ?? '') + html;
     html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
     bar.innerHTML = html;
-    bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => this.doAction(b.dataset.a as ActionId | 'more')));
+    bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => (b.dataset.a === 'festival' ? this.fest.startPractice() : this.doAction(b.dataset.a as ActionId | 'more'))));
   }
 
   renderActivity() {
@@ -1033,11 +1041,13 @@ class App {
       <h3>${esc(t('passport.places'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('zone:')).map(seal).join('')}</div>
       <h3>${esc(t('passport.practices'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('do:')).map(seal).join('')}</div>
       <h3>${esc(t('passport.hidden'))}</h3><div class="seals">${FIND_KEYS.map((k) => have(k) ? seal(k) : `<div class="seal" data-seal="${esc(k)}"><i>${esc(t('explore.unknown'))}</i><span>${esc(t('explore.notFound'))}</span></div>`).join('')}</div>
-      <p><button class="ghost" id="passport-explore">🧭 ${esc(t('explore.title'))}</button></p>
+      <h3>${esc(t('fest.seals'))}</h3><p class="tiny muted">${esc(t('fest.sealsNote'))}</p><div class="seals fest-seals">${this.fest.sealsHtml()}</div>
+      <p><button class="ghost" id="passport-explore">🧭 ${esc(t('explore.title'))}</button> <button class="ghost" id="passport-fest">🏮 ${esc(t('fest.title'))}</button></p>
       ${verses.length ? `<h3>${esc(t('passport.verses'))}</h3><div class="list">${verses.map((l) => `<button class="ghost" data-verse="${l.n}">${esc(t('fortune.lot', { n: l.n }))} · ${esc(t('fortune.grade' + l.grade))}</button>`).join('')}</div>` : ''}
       <div class="row gap"><button class="ghost" id="passport-share">${esc(t('share.card'))}</button><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></div>`);
     $('passport-share').onclick = () => this.shareCard(t('passport.title'), [t('passport.count', { n, total: SEAL_KEYS.length }), t('share.passportLine')]);
     $('passport-explore').onclick = () => this.openExplorer();
+    $('passport-fest').onclick = () => this.fest.openPanel();
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-verse]').forEach((b) => (b.onclick = () => this.showFortune(LOTS.find((l) => l.n === Number(b.dataset.verse))!)));
     $('passport-reset').onclick = () => {
       if (!confirm(t('passport.resetConfirm'))) return;
@@ -1408,10 +1418,11 @@ class App {
   openMore() {
     const items: ActionId[] = ['ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
     this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
-      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button></div>`);
+      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button></div>`);
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=visitors]')!.onclick = () => this.openVisitors();
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=map]')!.onclick = () => this.openMap();
+    $('modal-body').querySelector<HTMLButtonElement>('[data-x=festivals]')!.onclick = () => this.fest.openPanel();
   }
 
   openMap() {
@@ -1499,6 +1510,8 @@ class App {
       <p><button id="help-orient" class="ghost">${t('orient.again')}</button></p>
       <h3>🌸 ${t('help.guide')}</h3><p class="small">${t('help.guideText')}</p>
       <p><button id="help-guide" class="ghost">${t('help.guideBtn')}</button></p>
+      <h3>🏮 ${t('fest.title')}</h3><p class="small">${t('fest.intro')}</p>
+      <p><button id="help-fest" class="ghost">${t('fest.open')}</button></p>
       <h3>${t('help.etiquette')}</h3><p class="small">${t('help.etiquetteText')}</p>
       <h3>${t('help.respect')}</h3><p class="small">${t('help.respectText')}</p>
       <h3>${t('help.privacy')}</h3><p class="small">${t('help.privacyText')} <a href="/privacy.html" target="_blank" rel="noopener">${t('privacy.link')}</a></p>
@@ -1506,11 +1519,31 @@ class App {
       <p class="tiny muted">FPS ${Math.round(this.fps)} · ${this.renderer.info.render.calls} draw calls · ${prefs.quality}${this.boot.reason !== 'chosen' ? ` (auto: ${this.boot.reason})` : ''}</p>`);
     $('help-orient').onclick = () => { this.closeModal(); this.showOrientation(); };
     $('help-guide').onclick = () => { this.closeModal(); this.summonGuide(); };
+    $('help-fest').onclick = () => this.fest.openPanel();
+  }
+
+  /** what the festival module may use of the running temple */
+  festHost() {
+    return {
+      world: this.world, runner: this.runner, sound: this.sound,
+      pos: () => this.controls.pos, toast, esc,
+      modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
+      travelTo: (id: string) => { const z = CFG.zones.find((zz) => zz.id === id); if (z) this.travelTo(z); },
+      seal: (id: string) => {
+        // festival seals sit beside the passport's own (not counted in its total: they take a year to gather)
+        const key = 'fest:' + id; if (passport.seals[key]) return false;
+        passport.seals[key] = Date.now(); savePassport();
+        toast('🔴 ' + t('fest.seal', { name: t(`fest.${id}.name`) }), 5000); return true;
+      },
+      hasSeal: (id: string) => passport.seals['fest:' + id],
+      refreshActions: () => this.renderActions(),
+      bell: () => { const bp = this.bellPos(); this.me.pulse(); setTimeout(() => { this.world.apis.bell?.ring(); this.sound.bell(bp); this.net.send({ t: 'act', k: 'bell' }); }, 350); },
+    };
   }
 
   // ------------------------------------------------------------------ first-visit orientation
   /** Show the three-step welcome once per device, unless the visitor has seen it already. */
-  maybeOrient() { if (!localStorage.getItem('t034.oriented')) this.showOrientation(); else this.seasonGreeting(); }
+  maybeOrient() { if (!localStorage.getItem('t034.oriented')) this.showOrientation(); else if (!this.fest.greet()) this.seasonGreeting(); }
   /** A short seasonal welcome, shown once per season (first-time visitors get the tour instead). */
   seasonGreeting() {
     const key = `${new Date().getFullYear()}-${this.world.season}`;
