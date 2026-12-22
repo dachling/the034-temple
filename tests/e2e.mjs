@@ -472,6 +472,8 @@ try {
   const toastsSeen = (page) => T(page, () => window.__toastLog.join(' | '));
   await logToasts(A.page); await logToasts(B.page);
   await teleport(A.page, 'pond'); await teleport(B.page, 'pond'); await A.page.waitForTimeout(1500);
+  // the zone's buttons appear on the next zone update, which can take a few seconds on the slow CI runner
+  await until(() => A.page.isVisible('#actions button[data-a="koi"]'), 15000);
   check('Koi: Lotus Pond offers feeding the koi', await A.page.isVisible('#actions button[data-a="koi"]'));
   const koi0 = await T(B.page, () => window.__t034.world.apis.pond.gathered());
   await clickAction(A.page, 'koi');
