@@ -657,7 +657,7 @@ try {
   {
     // in-page click with a time limit (Playwright's click waits for animation frames, which CI may barely produce)
     const act = (id) => Promise.race([
-      T(A.page, (a) => { const b = document.querySelector(`#actions button[data-a="${a}"]`); if (!b) return false; b.click(); return true; }, id),
+      T(A.page, async (a) => { for (let i = 0; i < 140; i++) { const b = document.querySelector(`#actions button[data-a="${a}"]`); if (b) { b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; }, id), // waits for the zone buttons after a teleport
       new Promise((res) => setTimeout(() => res(false), 30000)),
     ]);
     const HALLS = { drum: 'drum', ksitigarbha: 'candle', arhats: 'arhats', medicine: 'candle', dining: 'meal', guest: 'ask', teahouse: 'tea' };
@@ -696,7 +696,7 @@ try {
     });
     check('Halls: the path-finder finds a walking route to every new hall', Object.values(reach).every((n) => n > 0), JSON.stringify(reach));
     // the drum: three strokes, shared with others, earns a seal
-    await teleport(A.page, 'drum'); await until(async () => (await state(A.page)).zone === 'drum', 8000);
+    await teleport(A.page, 'drum'); await until(async () => (await state(A.page)).zone === 'drum', 20000);
     const before = await T(A.page, () => window.__t034.world.apis.drum.strikes());
     await act('drum');
     await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'drum'), 10000, 200);
@@ -705,7 +705,7 @@ try {
     const peerDrum = await until(() => T(B.page, () => window.__t034.world.apis.drum.strikes() > 0), 15000, 400);
     check('Halls: the drum is struck three times (heard by others too) and earns a passport seal', struck && peerDrum, JSON.stringify({ struck, peerDrum }));
     // counting the arhats: each one lights up in turn, the visitor walks along the rows to it, all 18 earn a seal
-    await teleport(A.page, 'arhats'); await until(async () => (await state(A.page)).zone === 'arhats', 8000);
+    await teleport(A.page, 'arhats'); await until(async () => (await state(A.page)).zone === 'arhats', 20000);
     await act('arhats');
     await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'arhats' && window.__t034.runner.state === 'running'), 10000, 200);
     const a0 = await T(A.page, () => ({ lit: window.__t034.world.apis.arhats.lit(), status: document.querySelector('#act-status').textContent }));
@@ -717,7 +717,7 @@ try {
     const arhatSeal = await until(() => T(A.page, () => !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:arhats'] && window.__t034.world.apis.arhats.lit() === -1), 8000, 300);
     check('Halls: counting the arhats lights each in turn, walks the visitor along the rows, and earns a seal', a0.lit === 0 && /Arhat 1 of 18/.test(a0.status) && a4 === 4 && walked && arhatSeal, JSON.stringify({ a0, a4, walked, arhatSeal }));
     // the five contemplations at the dining table
-    await teleport(A.page, 'dining'); await until(async () => (await state(A.page)).zone === 'dining', 8000);
+    await teleport(A.page, 'dining'); await until(async () => (await state(A.page)).zone === 'dining', 20000);
     await act('meal');
     await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'meal' && window.__t034.runner.state === 'running'), 10000, 200);
     const m1 = await T(A.page, () => ({ status: document.querySelector('#act-status').textContent, pose: window.__t034.me.pose }));
@@ -727,7 +727,7 @@ try {
     // a candle on the Ksitigarbha altar (and the Medicine Buddha's) lights that hall's own altar
     const lit = {};
     for (const z of ['ksitigarbha', 'medicine']) {
-      await teleport(A.page, z); await until(async () => (await state(A.page)).zone === z, 8000);
+      await teleport(A.page, z); await until(async () => (await state(A.page)).zone === z, 20000);
       await T(A.page, (id) => { const api = window.__t034.world.apis[id + 'Altar']; const f = api.light; api.light = () => { window.__litAltar = id; f(); }; }, z);
       await act('candle');
       await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'candle' && window.__t034.runner.state === 'running'), 10000, 200);
