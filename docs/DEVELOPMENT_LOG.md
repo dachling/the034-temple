@@ -86,3 +86,11 @@
 
 - Merged `phase2-lions-doors`, `phase3-108-animals`, `phase4-little-lotus` and `phase4-hidden-journal` into `main` with `--no-ff`. Real code overlaps were small: two imports and the per-frame update line in `main.ts` (Little Lotus update kept beside the animals branch's `world.update(…, camera)`), the `StructureType` union, and `style.css`. Each branch carried a stale copy of the 8dbcb41 docs row, removed once.
 - Combined build: typecheck clean; 174/174 e2e (the joystick check passed first try, moved 4.74 m); draw-call sweep worst 933 medium / 930 high, under the 1,000 budget.
+
+## 2026-12-22: living world reacts; phone joystick fix
+
+- Animals now run on the server's shared clock (`world.faunaClock`, wrapped to one day: the server time in seconds is ~1.8e9 and the shader's 32-bit `uTime` would lose sub-second precision). Every visitor sees the same animals in the same places.
+- Reactions (`REACT` table in `fauna.ts`): sparrows, doves and egrets take off, squirrels and deer move away, koi drift towards a visitor at the pool edge. The pure path is unchanged; a per-animal startle value (eases in at 4/s, fades at 0.25/s) adds the displacement, and it reacts to every visitor, not just yourself.
+- Joystick misses on phones (seen in CI and by the animals session) reproduced: 2 of 8 drags failed, each time with `#toasts` under the finger. Toast messages covered the joystick and took the touch. Fixed in CSS (toasts take no pointer events; on phones they stay clear of the joystick); 8 of 8 after. New check "Mobile: messages never cover or block the joystick".
+- 177/177 e2e locally.
+
