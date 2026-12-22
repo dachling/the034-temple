@@ -1228,6 +1228,66 @@ try {
     const worst = Math.max(...Object.values(calls));
     check('Festivals: draw calls under 1000 on every festival day', worst < 1000, `worst ${worst}: ${JSON.stringify(calls).slice(0, 220)}`);
     await snap(F.page, `${SHOTS}/festival.png`);
+
+    // ---------------------------------------------------------------- personal garden (Phase 5), on the same visitor:
+    // its forced date lets the test move from day to day without waiting for real days
+    const gi = () => T(F.page, () => window.__t034.garden.info());
+    await decorAt('2027-06-01');
+    await teleport(F.page, 'garden');
+    await until(async () => (await state(F.page)).zone === 'garden', 8000);
+    const gz = await T(F.page, () => { const a = window.__t034; return { zone: a.zone?.id, button: !!document.querySelector('#actions button[data-a="garden"]'), inv: a.world.inventory.meritGarden ?? null, plot: !!a.world.apis.gardenPlot, plaque: (() => { let n = 0; a.world.scene.traverse((o) => { if (o.material?.map && o.material.name === 'gardenPlaque') n++; }); return n; })() }; });
+    check('Garden: the Field of Merit is a place with its own action, plots and your own plot', gz.zone === 'garden' && gz.button && gz.inv?.tris > 5000 && gz.plot, JSON.stringify(gz));
+    await jsClick('#actions button[data-a="garden"]');
+    await until(() => T(F.page, () => !!document.querySelector('.garden #g-plant')), 6000);
+    const gp = await T(F.page, () => ({ kinds: document.querySelectorAll('input[name="g-kind"]').length, deds: document.querySelectorAll('#g-ded option').length, raw: /garden\.[a-z]/.test(document.querySelector('#modal-body').textContent), text: document.querySelector('.garden').textContent }));
+    check('Garden: the empty plot offers six plants with their meanings and six dedications', gp.kinds === 6 && gp.deds === 6 && !gp.raw && /Purity/.test(gp.text) && /all living beings/.test(gp.text), JSON.stringify({ ...gp, text: gp.text.slice(0, 80) }));
+    // plant a plum tree, dedicate it to the family; the first watering starts at once
+    await T(F.page, () => { document.querySelector('input[name="g-kind"][value="plum"]').checked = true; document.querySelector('#g-ded').value = 'family'; });
+    await jsClick('#g-plant');
+    await until(async () => (await state(F.page)).st === 'running', 20000);
+    const pouring = await T(F.page, () => { const a = window.__t034; let drops = false; a.world.scene.traverse((o) => { if (o.isInstancedMesh && o.visible && o.parent?.name === 'gardenPlot') drops = true; }); return { act: a.runner.spec?.id, pose: a.me.pose, drops }; });
+    await until(async () => (await state(F.page)).act === null, 90000, 500);
+    const g1 = await gi();
+    const seal1 = await T(F.page, () => !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:garden']);
+    check('Garden: planting and the first watering: water pours, a sprout appears, passport seal',
+      pouring.act === 'garden' && pouring.pose === 'incense' && pouring.drops && g1.kind === 'plum' && g1.ded === 'family' && g1.stage === 1 && g1.shown === 'plum:1' && g1.days.join() === '2027-06-01' && seal1,
+      JSON.stringify({ pouring, stage: g1.stage, shown: g1.shown, days: g1.days, seal1 }));
+    // only once a day; each new day of care moves it one stage on
+    await T(F.page, () => window.__t034.garden.water());
+    const again = await state(F.page);
+    const waterOn = async (d) => { await decorAt(d); await T(F.page, () => window.__t034.garden.water()); await until(async () => (await state(F.page)).st === 'running', 20000); await T(F.page, () => window.__t034.runner.stop(false)); return gi(); };
+    const g2 = await waterOn('2027-06-02'), g3 = await waterOn('2027-06-05'), g4 = await waterOn('2027-06-06');
+    check('Garden: one watering a day; it grows a stage each day of care and flourishes on the fourth',
+      again.act === null && g2.stage === 2 && g3.stage === 3 && g4.stage === 4 && g4.shown === 'plum:4' && g4.tris > g1.tris && (await T(F.page, () => document.querySelector('#toasts').textContent)).includes('flourishing'),
+      JSON.stringify({ again: again.act, stages: [g2.stage, g3.stage, g4.stage], tris: [g1.tris, g4.tris] }));
+    // offer it to the Buddha: two bows, the dedication in the closing words, a second passport seal
+    await T(F.page, () => window.__t034.garden.offer());
+    await until(async () => (await state(F.page)).act === 'gardenOffer', 8000);
+    for (let i = 0; i < 2; i++) await T(F.page, () => window.__t034.runner.advance());
+    await until(async () => (await state(F.page)).act === null, 8000);
+    const g5 = await gi();
+    const offerOk = await T(F.page, () => ({ toast: document.querySelector('#toasts').textContent, seal: !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:gardenOffer'], saved: JSON.parse(localStorage.getItem('t034.garden')) }));
+    check('Garden: a flourishing plant is offered to the Buddha with its dedication, and the garden is saved on the device',
+      g5.offered === 1 && offerOk.seal && offerOk.toast.includes('my family') && offerOk.saved.kind === 'plum' && offerOk.saved.days.length === 4 && offerOk.saved.offered === 1,
+      JSON.stringify({ offered: g5.offered, seal: offerOk.seal, saved: offerOk.saved }));
+    await frames();
+    const gcalls = await T(F.page, () => { const a = window.__t034; a.renderer.render(a.world.scene, a.camera); return a.renderer.info.render.calls; });
+    check('Garden: draw calls under 1000 in the garden with a flourishing plant', gcalls < 1000, `calls ${gcalls}`);
+    // the panel in six languages, then "plant something new" (two taps) empties the plot but keeps the offerings count
+    const glangs = {};
+    for (const lg of ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja']) {
+      await F.page.selectOption('#hud-lang', lg); await T(F.page, () => window.__t034.garden.openPanel());
+      glangs[lg] = await T(F.page, () => { const m = document.querySelector('#modal-body'); return { raw: /garden\.[a-z]/.test(m.textContent), title: m.querySelector('h2').textContent, stage: m.querySelector('.garden-plot b')?.textContent }; });
+    }
+    await F.page.selectOption('#hud-lang', 'en');
+    await T(F.page, () => window.__t034.garden.openPanel());
+    await jsClick('#g-replant'); await jsClick('#g-replant');
+    const g6 = await gi();
+    await F.page.keyboard.press('Escape');
+    check('Garden: panel in all 6 languages; "plant something new" clears the plot and keeps the offerings',
+      // (the title is written the same in Simplified and Traditional Chinese, so five different titles)
+      Object.values(glangs).every((v) => !v.raw) && new Set(Object.values(glangs).map((v) => v.title)).size === 5 && glangs['zh-Hans'].stage === '梅花' && g6.kind === null && g6.shown === '' && g6.offered === 1,
+      JSON.stringify({ kind: g6.kind, shown: g6.shown, offered: g6.offered }) + ' ' + Object.entries(glangs).map(([k, v]) => `${k}: ${v.title} ${v.stage}`).join(' ; '));
     check('No JavaScript errors in the festival visitor', F.errors.length === 0, F.errors.join(' | '));
     await F.ctx.close();
   }

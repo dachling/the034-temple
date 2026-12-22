@@ -10,6 +10,8 @@ import { HIDDEN_BUILDERS } from './hidden';
 Object.assign(BUILDERS, HIDDEN_BUILDERS); WORLD_SPACE.add('hiddenPlaces');
 import { HALL_BUILDERS } from './halls';
 Object.assign(BUILDERS, HALL_BUILDERS); // WD-05 halls: Ksitigarbha, arhats, drum tower & drum, hall furnishings
+import { GARDEN_BUILDERS } from './garden';
+Object.assign(BUILDERS, GARDEN_BUILDERS); WORLD_SPACE.add('meritGarden'); // Phase 5: the Field of Merit garden
 
 Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS, MAINHALL_BUILDERS);
 WORLD_SPACE.add('gardenTrees');

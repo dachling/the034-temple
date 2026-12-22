@@ -219,3 +219,10 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .act.fest { background: rgba(155,45,32,.16); }
 .act.fest:hover { background: rgba(155,45,32,.28); }
 .fest-seals .seal small { color: var(--muted); font-size: 10px; }
+
+/* Phase 5: the Field of Merit garden panel */
+.garden-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; margin: 6px 0 10px; }
+.garden-kind { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid rgba(120, 90, 60, 0.25); border-radius: 10px; cursor: pointer; }
+.garden-kind:has(input:checked) { border-color: #8a5a2b; background: rgba(201, 162, 74, 0.14); }
+.garden-kind input { margin-top: 3px; }
+.garden select { min-height: 36px; padding: 4px 8px; border-radius: 8px; }

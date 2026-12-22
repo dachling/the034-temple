@@ -35,6 +35,6 @@ export const FAUNA_GROUPS: FaunaGroup[] = [
   { sp: 'squirrel', n: 2, where: 'ground', at: [19, 8], r: 3 },
   { sp: 'squirrel', n: 2, where: 'ground', at: [-36, 18], r: 4 },
   { sp: 'squirrel', n: 2, where: 'ground', at: [-22, -46], r: 3 },
-  // a small herd of deer in the meadow outside the east wall
-  { sp: 'deer', n: 6, where: 'ground', at: [60, 54], r: 8 },
+  // a small herd of deer in the meadow outside the east wall (beyond the Field of Merit garden)
+  { sp: 'deer', n: 6, where: 'ground', at: [76, 62], r: 7 },
 ];

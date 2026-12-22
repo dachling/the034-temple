@@ -7,7 +7,7 @@ KNOWN_ISSUES.md.
 ## State at 2026-12-22 (Malaysia time)
 
 - Live at https://www.the034.com (staging: https://staging.the034.com).
-- **To update the site**: push to `main`. CI runs the 235-check e2e suite (~20–37 min on
+- **To update the site**: push to `main`. CI runs the 242-check e2e suite (~20–37 min on
   GitHub's software-GPU runner). The server deploys the new commit within ~5 minutes of a
   green run (`deploy/auto-update.sh`, log `/var/log/the034-update.log`).
 - Brand: always **灵山寺 / Lingshan Temple Online** (owner decision 2026-12-20).
@@ -60,6 +60,8 @@ KNOWN_ISSUES.md.
 **Phase 4 onwards**: ~~weather/season polish~~ (merged into `main` 2026-12-21: weather fades, rain streaks, mist banks and morning mist, wet ground, snow on roofs, summer lotus bloom, autumn leaves, seasonal greeting; 5 new e2e checks), ~~hidden locations~~ and ~~Explorer's Journal~~ (merged 2026-12-22; more finds can be added in `src/temples/the034/hidden.ts`), ~~小莲 Little Lotus guide~~ (merged 2026-12-22), ~~seven more halls (WD-05)~~, ~~family / private / quiet rooms with mute and block (MP-06)~~, ~~festival calendar~~ (all merged 2026-12-22).
 
 **Draw calls (2026-12-22)**: festival-day sweep found views up to 1,016 (bamboo grove, Mid-Autumn). Lantern strings now instance their lanterns per colour and merge poles and cords (about 34 → 9 calls each). Sweep after the fix: ordinary days worst 905 medium / 903 high; all 9 festival decoration days worst 921 medium / 917 high. CI #47 failed only on a 30 s tour page load; tour pages now wait for DOMContentLoaded with 90 s. **Live 2026-12-22 19:22 MYT at a7bd0d6 (CI #48 green, bundle index-DBgRqDrM.js).** The merged worktrees (wt-p5-halls, wt-p5-rooms, wt-p7-festivals, wt-p1-no3d) can be removed.
+
+**Phase 5 personal garden (2026-12-23)**: ~~personal gardens~~ built: 福田园 Field of Merit Garden (zone `garden`, east meadow) with the visitor's own plot, six plants, dedication of merit, daily watering, offering, 2 new passport seals (`do:garden`, `do:gardenOffer`). 8 new e2e checks. **Owner decision 2026-12-22: no AI guide for now.** Next in the roadmap: animal companions, cooperative experiences, Phase 2 polish (materials, water, audio), mythical experiences.
 
 **Next engineering work**: keep under 1,000 calls; next cuts if scenery grows: pond (about 109 calls), waterfall (50), pet/NPC groups (about 12 each). Profile with world group names (`drawprofile.mjs`). KI-20 (low).
 

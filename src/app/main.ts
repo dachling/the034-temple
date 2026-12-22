@@ -41,6 +41,13 @@ for (const [l, d] of Object.entries(HALL_DICTS)) registerLanguage(l as Lang, d);
 Object.assign(LEGENDS, HALL_LEGENDS); Object.assign(LOTUS_ETIQUETTE, HALL_ETIQUETTE);
 RITUAL_STAMPS.push(...HALL_STAMPS);
 for (const [l, d] of Object.entries(ROOMS_DICTS)) registerLanguage(l as Lang, d);
+// Phase 5: the Field of Merit garden (the visitor's own plot)
+import { Garden } from './garden';
+import { GARDEN_DICTS, GARDEN_ETIQUETTE, GARDEN_STAMPS } from '../temples/the034/garden';
+import { ymdKey } from '../engine/lunar';
+for (const [l, d] of Object.entries(GARDEN_DICTS)) registerLanguage(l as Lang, d);
+Object.assign(LOTUS_ETIQUETTE, GARDEN_ETIQUETTE);
+RITUAL_STAMPS.push(...GARDEN_STAMPS);
 
 // ---------------------------------------------------------------------------
 // Temple passport: seals for places visited and practices tried (this device only)
@@ -267,6 +274,8 @@ class App {
   guide = { on: false, i: 0, hello: false, tips: [] as { kind: string; text: string; go?: string }[] };
   /** festival days: calendar, decorations, practice, seals (src/app/festivals.ts) */
   fest!: Festivals;
+  /** the visitor's own plot in the Field of Merit garden (src/app/garden.ts) */
+  garden!: Garden;
 
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
@@ -336,6 +345,11 @@ class App {
     this.lotus = new LittleLotus();
     this.world.scene.add(this.lotus.group);
     this.fest = new Festivals(this.festHost()); // before the shader pre-compile, so today's decorations are compiled too
+    this.garden = new Garden({
+      world: this.world, runner: this.runner, sound: this.sound, toast, esc,
+      modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
+      today: () => ymdKey(this.fest.today),
+    });
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
     this.camera.updateMatrixWorld();
@@ -681,7 +695,7 @@ class App {
     const bar = $('actions');
     const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['guide', '🌸'], ['more', '⋯']];
     const zoneActs = this.zone?.actions ?? [];
-    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖', drum: '🥁', arhats: '🙏', meal: '🍚' };
+    const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖', drum: '🥁', arhats: '🙏', meal: '🍚', garden: '🌱' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
     html = this.petButtons() + (this.fest?.actionButton() ?? '') + html;
@@ -814,6 +828,7 @@ class App {
           onEnd: (done) => { api?.highlight(-1); if (done) toast(t('done.arhats')); },
         });
       }
+      case 'garden': return this.garden.openPanel();
       case 'meal': return R.start({
         id: 'meal', title: t('action.meal'), pose: 'sit', interval: 5, target: 5, stand: zoneStand, face: zoneFace,
         onStart: () => S.bowl(),

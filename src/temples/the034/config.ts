@@ -2,6 +2,7 @@ import type { StructureDef, TempleConfig, ZoneDef } from '../../engine/types';
 import { SCRIPTURES } from './scriptures';
 import { HIDDEN } from './hidden';
 import { HALL_STRUCTURES, HALL_TREE_EXCLUDE, HALL_WALL_GAPS, HALL_ZONES } from './halls';
+import { GARDEN_STRUCTURES, GARDEN_TREE_EXCLUDE, GARDEN_ZONE } from './garden';
 
 // Layout: the visitor arrives from the south (+z) and walks north (-z) along the
 // central axis: gate -> lantern garden -> incense courtyard (bell tower & pagoda)
@@ -82,7 +83,7 @@ const structures: StructureDef[] = [
   { type: 'waterfall', pos: [-64, -70], rot: PI / 4, params: { h: 16, w: 5 } },
   { type: 'bench', pos: [-54, -60], rot: PI / 4 },
   { type: 'mountainPath', pos: [0, 0], params: { points: [[45, -45], [58, -56], [72, -62], [86, -74], [100, -84]] } },
-  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10], [-60, 50, 8], [-16, 74, 9], [58, 42, 8], [-52, -50, 7], [-28, 70, 7], [16, 76, 7], [-73, 22, 5], [-66, 42, 5], [56, 2, 6], [-40, 70, 6], [40, 68, 6], ...HALL_TREE_EXCLUDE] } },
+  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10], [-60, 50, 8], [-16, 74, 9], [58, 42, 8], [-52, -50, 7], [-28, 70, 7], [16, 76, 7], [-73, 22, 5], [-66, 42, 5], [56, 2, 6], [-40, 70, 6], [40, 68, 6], ...HALL_TREE_EXCLUDE, ...GARDEN_TREE_EXCLUDE] } },
   // Specimen trees: the Bodhi tree, blossoms, maples, ginkgos and willows by the pond
   { type: 'gardenTrees', pos: [0, 0], params: { trees: [
     ['bodhi', -36, 18, 1], ['cherry', -11, 51, 0.95], ['cherry', 12, 40, 0.9], ['ginkgo', -19, 8, 1], ['ginkgo', 19, 8, 1],
@@ -110,7 +111,7 @@ const structures: StructureDef[] = [
   // Pairs of animals dear to Buddhist stories (male and female)
   { type: 'animalPair', pos: [16, 54], params: { kind: 'peafowl', r: 3 } },
   { type: 'animalPair', pos: [-14, 67], params: { kind: 'elephant', r: 3, speed: 0.07 } },
-  { type: 'animalPair', pos: [58, 42], params: { kind: 'deer', r: 4 } },
+  { type: 'animalPair', pos: [72, 42], params: { kind: 'deer', r: 4 } }, // east of the Field of Merit garden
   { type: 'animalPair', pos: [-22, -20], params: { kind: 'mouse', r: 1.5 } },
   { type: 'animalPair', pos: [-38, 52], params: { kind: 'rabbit', r: 3 } },
   { type: 'animalPair', pos: [-52, -50], params: { kind: 'crane', r: 2.5, speed: 0.1 } },
@@ -174,7 +175,7 @@ export const THE034: TempleConfig = {
   spawnFacing: PI,
   worldRadius: 132,
   // WD-05 halls (drum tower, side courts, forecourt) are defined in halls.ts
-  structures: [...structures, ...HALL_STRUCTURES], zones: [...zones, ...HALL_ZONES],
+  structures: [...structures, ...HALL_STRUCTURES, ...GARDEN_STRUCTURES], zones: [...zones, ...HALL_ZONES, GARDEN_ZONE],
   scriptures: SCRIPTURES,
   pagodaCenter: [22, 30], pagodaRadius: 7.5,
   pondCenter: [-62, 30],
