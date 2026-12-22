@@ -27,6 +27,7 @@ await build({
       export { PET_DICTS } from './src/temples/the034/pets';
       export { LOTS } from './src/temples/the034/fortunes';
       export { ACCESS_DICTS, TOUR_PATH } from './src/temples/the034/access';
+      export { HALL_DICTS, HALL_ETIQUETTE, HALL_LEGENDS, HALL_STAMPS } from './src/temples/the034/halls';
       export { LANGS } from './src/engine/types';`,
     resolveDir: root, loader: 'ts',
   },
@@ -34,10 +35,15 @@ await build({
 });
 const D = await import(pathToFileURL(tmp).href);
 fs.rmSync(tmp, { force: true });
-const { THE034: CFG, LANGS, LEGENDS, LOTS, RITUAL_STAMPS, HIDDEN, LOTUS_ETIQUETTE, TOUR_PATH, LANG_NAMES } = D;
+const { THE034: CFG, LANGS, LOTS, HIDDEN, TOUR_PATH, LANG_NAMES } = D;
+// WD-05 halls add their stories, Little Lotus notes and passport stamps at start-up (main.ts): do the same here,
+// on copies, so the tour shows every hall's story and its passport counts exactly what the 3D temple counts
+const LEGENDS = { ...D.LEGENDS, ...D.HALL_LEGENDS };
+const LOTUS_ETIQUETTE = { ...D.LOTUS_ETIQUETTE, ...D.HALL_ETIQUETTE };
+const RITUAL_STAMPS = [...D.RITUAL_STAMPS, ...D.HALL_STAMPS];
 
 // one dictionary per language, merged in the same order as the 3D app registers them
-const dicts = Object.fromEntries(LANGS.map((l) => [l, Object.assign({}, D.LOTUS_DICTS[l], D.PET_DICTS[l], D.HIDDEN_DICTS[l], D.DICTS[l], D.FEATURE_DICTS[l], D.LEGEND_DICTS[l], D.ACCESS_DICTS[l])]));
+const dicts = Object.fromEntries(LANGS.map((l) => [l, Object.assign({}, D.LOTUS_DICTS[l], D.PET_DICTS[l], D.HIDDEN_DICTS[l], D.ACCESS_DICTS[l], D.DICTS[l], D.FEATURE_DICTS[l], D.LEGEND_DICTS[l], D.HALL_DICTS[l])]));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Localised text plus the language it really is in (missing translations fall back to English). */
 const loc = (o, l) => (o[l] ? [o[l], l] : [o.en, 'en']);

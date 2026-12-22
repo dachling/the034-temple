@@ -171,7 +171,8 @@ const savedName = () => store.get<{ name?: string }>('t034.prefs', {}).name ?? '
 const COLORS = [0xffb347, 0xff7a6b, 0xffd56b, 0xf6a5c0, 0x9fd8a8];
 
 function renderItems(list: HTMLUListElement, items: Item[]) {
-  const shown = items.filter((i) => !blocked().includes(i.author)).slice(0, 12);
+  // the server lists oldest first: show the newest 12, so a visitor's own offering appears at the top
+  const shown = items.filter((i) => !blocked().includes(i.author)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 12);
   list.innerHTML = '';
   if (!shown.length) { const li = document.createElement('li'); li.className = 'muted small'; li.textContent = t('board.empty'); list.appendChild(li); return; }
   for (const i of shown) {

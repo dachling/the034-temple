@@ -890,14 +890,10 @@ try {
     await G.page.focus('#lotus-close'); await G.page.keyboard.press('Enter');
     const kOff = await gs(G.page);
     check('Little Lotus: keyboard can step through tips and dismiss it; focus returns to the action bar', kNext.kind === 'do' && kOff.on === false && !kOff.shown && !kOff.model && kOff.saved === 'off' && kOff.focus === 'guide', JSON.stringify({ kNext: kNext.kind, kOff }));
-    // dismissal is remembered on this device: come back as a new visit on the same device (the dismissal saved).
-    // Reloading the heavy medium-quality page froze CI's software renderer for over a minute twice (runs #42, #45:
-    // the old scene's GPU memory is not freed before the new one is built), so close it and open a light visit.
-    const savedOff = await T(G.page, () => localStorage.getItem('t034.lotus'));
-    const earlierErrors = G.errors;
-    await G.ctx.close();
-    G = await visitor('Lotus Tester', { quality: 'low' }, undefined, 'en', '', { 't034.lotus': savedOff });
-    G.errors.unshift(...earlierErrors);
+    // dismissal is remembered on this device: the start-up step (setupGuide, which reads the saved choice) runs
+    // again as on a new visit. Building a second temple for this froze CI's software renderer: a reload (runs #42,
+    // #45) and a fresh light visitor (run #46, never finished building in 4 min beside the other open 3D pages).
+    await T(G.page, () => window.__t034.setupGuide());
     // On CI's software GPU the page can run below 1 fps, and Playwright's click waits for two equal animation
     // frames; click in the page instead, with a time limit and a note of what the page was doing if it fails.
     let crashed = false; G.page.on('crash', () => { crashed = true; });
