@@ -198,3 +198,15 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .zones-visited { list-style: none; padding: 0; margin: 6px 0 4px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
 .zones-visited li { padding: 3px 9px; border-radius: 999px; border: 1px solid #d6ccb6; color: var(--muted); }
 .zones-visited li.on { border-color: var(--red); color: var(--ink); }
+
+/* Phase 7 festivals: the Festivals panel, the festival action button, passport festival seals */
+.fest-list { list-style: none; padding: 0; margin: 6px 0 12px; display: grid; gap: 8px; }
+.fest-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.03); }
+.fest-item.on { background: rgba(155,45,32,.08); outline: 1px solid rgba(155,45,32,.35); }
+.fest-item p { margin: 4px 0 6px; }
+.fest-ico { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: rgba(201,162,74,.18); }
+.fest-when { font-size: 12px; color: var(--red); font-weight: 600; }
+.fest-date { color: var(--muted); }
+.act.fest { background: rgba(155,45,32,.16); }
+.act.fest:hover { background: rgba(155,45,32,.28); }
+.fest-seals .seal small { color: var(--muted); font-size: 10px; }
