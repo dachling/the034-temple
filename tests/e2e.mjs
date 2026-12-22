@@ -32,7 +32,7 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   await page.evaluate(() => document.querySelector('#entry-go').click());
   // the temple must have finished building before a test touches it (slow or busy machines take a while)
   await page.waitForFunction(() => window.__t034?.controls, null, { timeout: 120000 }).catch(() => {});
-  await page.waitForFunction(() => window.__t034?.net?.status === 'online', null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => window.__t034?.net?.status === 'online', null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(1500);
   return { ctx, page, errors };
 }
@@ -166,7 +166,7 @@ try {
   const triad = inv.buddhaTriad ?? {};
   check('Main Buddha Hall: three Buddhas on the lotus dais, Shakyamuni in the centre', JSON.stringify(triad.buddhas) === JSON.stringify(['amitabha', 'shakyamuni', 'bhaisajya']), JSON.stringify(triad));
   const halls = Object.entries(inv).filter(([, v]) => v.type === 'hall');
-  const plain = halls.filter(([k, v]) => k !== '雲水寮' && !(v.dougong > 0)).map(([k]) => k);
+  const plain = halls.filter(([k, v]) => !['雲水寮', '素食堂', '客堂', '茶室'].includes(k) && !(v.dougong > 0)).map(([k]) => k);
   check('Architecture: dougong brackets under every temple hall\'s eaves, two tiers on the Main Buddha Hall', plain.length === 0 && inv['大雄寶殿']?.dougong >= 60, JSON.stringify(halls.map(([k, v]) => [k, v.dougong ?? 0])));
   const added = (inv['大雄寶殿']?.tris ?? 0) + (triad.tris ?? 0) + (inv.mahaviraAltar?.tris ?? 0);
   check('Main Buddha Hall: hall, Buddhas and altar stay within the triangle budget', added > 10000 && added < 45000, `triangles=${added}`);
@@ -666,6 +666,107 @@ try {
   await A.page.keyboard.press('Escape'); await A.page.selectOption('#hud-lang', 'en');
   const pp2 = await T(A.page, () => JSON.parse(localStorage.getItem('t034.passport') || '{}').seals ?? {});
   check('Legends: hearing a legend earns a passport seal', !!pp2['do:legend'] && !!pp2['zone:willow']);
+
+  // ------------------------------------------------------------------ WD-05: seven new halls
+  {
+    // in-page click with a time limit (Playwright's click waits for animation frames, which CI may barely produce)
+    const act = (id) => Promise.race([
+      T(A.page, async (a) => { for (let i = 0; i < 140; i++) { const b = document.querySelector(`#actions button[data-a="${a}"]`); if (b) { b.click(); return true; } await new Promise((r) => setTimeout(r, 200)); } return false; }, id), // waits for the zone buttons after a teleport
+      new Promise((res) => setTimeout(() => res(false), 30000)),
+    ]);
+    const HALLS = { drum: 'drum', ksitigarbha: 'candle', arhats: 'arhats', medicine: 'candle', dining: 'meal', guest: 'ask', teahouse: 'tea' };
+    const LANG6 = ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja'];
+    const names = await T(A.page, ([ids, langs]) => ids.map((id) => { const z = window.__t034.world.cfg.zones.find((zz) => zz.id === id); return z ? [id, langs.every((l) => (z.name[l] ?? '').length > 0) && new Set(langs.map((l) => z.name[l])).size >= 3, z.name['zh-Hant']] : [id, false]; }), [Object.keys(HALLS), LANG6]);
+    check('Halls (WD-05): the seven new zones exist with names in all six languages', names.every(([, ok]) => ok), JSON.stringify(names));
+    // each hall: reachable, its zone is recognised, its own practice and its story are offered, Little Lotus has a note for it
+    const budgets = {};
+    for (const [z, a] of Object.entries(HALLS)) {
+      await teleport(A.page, z);
+      const inZone = await until(async () => (await state(A.page)).zone === z, 10000);
+      const offered = await until(() => T(A.page, (x) => !!document.querySelector(`#actions button[data-a="${x}"]`) && !!document.querySelector('#actions button[data-a="legend"]'), a), 10000, 300);
+      const tip = await T(A.page, () => window.__t034.guideTips().find((x) => x.kind === 'etiquette')?.text ?? '');
+      budgets[z] = await T(A.page, () => { const a = window.__t034; a.renderer.render(a.world.scene, a.camera); return a.renderer.info.render.calls; });
+      check(`Halls: ${z} is reachable and offers its practice (${a}) and story`, inZone && offered && tip.length > 20, JSON.stringify({ zone: (await state(A.page)).zone, offered, tip: tip.slice(0, 60) }));
+    }
+    // focal figures and furnishings are in the scene
+    const inv = await T(A.page, () => {
+      const w = window.__t034.world, I = w.inventory;
+      let arhatCopies = 0; w.scene.traverse((o) => { if (o.isInstancedMesh && o.parent?.userData.arhats) arhatCopies += o.count; });
+      return {
+        halls: ['地藏殿', '羅漢堂', '藥師殿', '素食堂', '客堂', '茶室'].filter((h) => I[h]?.type === 'hall').length,
+        ksitigarbha: I.ksitigarbha?.type === 'ksitigarbha' && I.ksitigarbha.tris > 2000, medicine: (I.medicineBuddha?.buddhas ?? []).includes('bhaisajya'),
+        arhats: w.apis.arhats?.count(), arhatCopies, drum: !!(I.drumTower && w.apis.drum?.strike), rooms: ['diningRoom', 'guestRoom', 'teaRoom'].filter((r) => I[r]?.tris > 1000).length,
+        tris: ['drumTower', 'drum', '地藏殿', 'ksitigarbha', 'ksitigarbhaAltar', '羅漢堂', 'arhats', '藥師殿', 'medicineBuddha', 'medicineAltar', '素食堂', 'diningRoom', '客堂', 'guestRoom', '茶室', 'teaRoom'].reduce((s, k) => s + (I[k]?.tris ?? 0), 0),
+      };
+    });
+    check('Halls: Ksitigarbha, the Medicine Buddha, 18 arhats, the drum and the furnished tea, dining and guest rooms are present', inv.halls === 6 && inv.ksitigarbha && inv.medicine && inv.arhats === 18 && inv.arhatCopies === 18 && inv.drum && inv.rooms === 3, JSON.stringify(inv));
+    check('Halls: budgets (under 1000 draw calls in every new hall, under 60k triangles added)', Math.max(...Object.values(budgets)) < 1000 && inv.tris < 60000, JSON.stringify({ calls: budgets, tris: inv.tris }));
+    // walkable: the path-finder reaches every new hall from the incense courtyard (through the new wall gates)
+    const reach = await T(A.page, () => {
+      const a = window.__t034, c = a.controls; c.teleport(0, 32.5, Math.PI); c.walkTo(0, 31); // builds the grid
+      const out = {};
+      for (const id of ['drum', 'ksitigarbha', 'arhats', 'medicine', 'dining', 'guest', 'teahouse']) { const z = a.world.cfg.zones.find((zz) => zz.id === id); const p = c.grid.find(0, 32.5, z.stand[0], z.stand[1]); out[id] = p ? p.length : 0; }
+      return out;
+    });
+    check('Halls: the path-finder finds a walking route to every new hall', Object.values(reach).every((n) => n > 0), JSON.stringify(reach));
+    // the drum: three strokes, shared with others, earns a seal
+    await teleport(A.page, 'drum'); await until(async () => (await state(A.page)).zone === 'drum', 20000);
+    const before = await T(A.page, () => window.__t034.world.apis.drum.strikes());
+    await act('drum');
+    await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'drum'), 10000, 200);
+    await T(A.page, () => { const r = window.__t034.runner; r.advance(); r.advance(); });
+    const struck = await until(() => T(A.page, (b) => window.__t034.world.apis.drum.strikes() - b >= 3 && !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:drum'], before), 15000, 300);
+    const peerDrum = await until(() => T(B.page, () => window.__t034.world.apis.drum.strikes() > 0), 15000, 400);
+    check('Halls: the drum is struck three times (heard by others too) and earns a passport seal', struck && peerDrum, JSON.stringify({ struck, peerDrum }));
+    // counting the arhats: each one lights up in turn, the visitor walks along the rows to it, all 18 earn a seal
+    await teleport(A.page, 'arhats'); await until(async () => (await state(A.page)).zone === 'arhats', 20000);
+    await act('arhats');
+    await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'arhats' && window.__t034.runner.state === 'running'), 10000, 200);
+    const a0 = await T(A.page, () => ({ lit: window.__t034.world.apis.arhats.lit(), status: document.querySelector('#act-status').textContent }));
+    // step to the fifth arhat, then pause the count (the walk carries on) so a slow machine cannot tick past it
+    await T(A.page, () => { const r = window.__t034.runner; for (let i = 0; i < 4; i++) r.advance(); r.pause(); });
+    const walked = await until(() => T(A.page, () => { const a = window.__t034, p = a.world.apis.arhats.spot(4, 1.7); return Math.hypot(a.controls.pos.x - p[0], a.controls.pos.z - p[1]) < 1.2; }), 60000, 500);
+    const a4 = await T(A.page, () => window.__t034.world.apis.arhats.lit());
+    await T(A.page, () => { const r = window.__t034.runner; r.resume(); for (let i = 0; i < 14; i++) r.advance(); });
+    const arhatSeal = await until(() => T(A.page, () => !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:arhats'] && window.__t034.world.apis.arhats.lit() === -1), 8000, 300);
+    check('Halls: counting the arhats lights each in turn, walks the visitor along the rows, and earns a seal', a0.lit === 0 && /Arhat 1 of 18/.test(a0.status) && a4 === 4 && walked && arhatSeal, JSON.stringify({ a0, a4, walked, arhatSeal }));
+    // the five contemplations at the dining table
+    await teleport(A.page, 'dining'); await until(async () => (await state(A.page)).zone === 'dining', 20000);
+    await act('meal');
+    await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'meal' && window.__t034.runner.state === 'running'), 10000, 200);
+    const m1 = await T(A.page, () => ({ status: document.querySelector('#act-status').textContent, pose: window.__t034.me.pose }));
+    await T(A.page, () => { for (let i = 0; i < 5; i++) window.__t034.runner.advance(); });
+    const mealSeal = await until(() => T(A.page, () => !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:meal']), 8000, 300);
+    check('Halls: the dining hall leads the five contemplations while seated, and earns a seal', /work it took to bring this food/.test(m1.status) && m1.pose === 'sit' && mealSeal, JSON.stringify({ m1, mealSeal }));
+    // a candle on the Ksitigarbha altar (and the Medicine Buddha's) lights that hall's own altar
+    const lit = {};
+    for (const z of ['ksitigarbha', 'medicine']) {
+      await teleport(A.page, z); await until(async () => (await state(A.page)).zone === z, 20000);
+      await T(A.page, (id) => { const api = window.__t034.world.apis[id + 'Altar']; const f = api.light; api.light = () => { window.__litAltar = id; f(); }; }, z);
+      await act('candle');
+      await until(() => T(A.page, () => window.__t034.runner.spec?.id === 'candle' && window.__t034.runner.state === 'running'), 10000, 200);
+      await T(A.page, () => window.__t034.runner.stop(false));
+      lit[z] = await T(A.page, () => window.__litAltar);
+    }
+    check('Halls: a candle lights the Ksitigarbha and Medicine Buddha altars', lit.ksitigarbha === 'ksitigarbha' && lit.medicine === 'medicine', JSON.stringify(lit));
+    // the stories, in all six languages
+    const stories = await T(A.page, async (langs) => {
+      const a = window.__t034, sel = document.querySelector('#hud-lang'), out = {};
+      for (const l of langs) {
+        sel.value = l; sel.dispatchEvent(new Event('change'));
+        for (const id of ['drum', 'ksitigarbha', 'arhats', 'medicine', 'dining', 'guest', 'teahouse']) {
+          a.openLegend(id);
+          const el = document.querySelector(`#modal-body .legend[data-legend="${id}"]`);
+          out[l + ':' + id] = el ? el.querySelector('h2').textContent + '|' + el.textContent.length : 'missing';
+        }
+      }
+      sel.value = 'en'; sel.dispatchEvent(new Event('change')); a.closeModal();
+      return out;
+    }, LANG6);
+    const titles = new Set(Object.values(stories).map((s) => s.split('|')[0]));
+    check('Halls: every hall tells its story in all six languages', Object.values(stories).every((s) => s !== 'missing' && +s.split('|')[1] > 150) && titles.size >= 36, `${titles.size} distinct titles; ${stories['ja:drum']}, ${stories['ms:guest']}`);
+    await snap(A.page, `${SHOTS}/zone-arhats.png`);
+  }
 
   // ------------------------------------------------------------------ v1.2 improvements
   // show location of an offering

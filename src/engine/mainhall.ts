@@ -347,4 +347,23 @@ function buddhaTriad(p: P): Built {
   return { group: g, colliders: [{ x: 0, z: -D / 2, hw: W / 2, hd: D / 2 + 0.1 }] };
 }
 
-export const MAINHALL_BUILDERS: Record<string, (p: P) => Built> = { buddhaTriad };
+/**
+ * 药师殿 (WD-05): the Medicine Buddha alone, the same figure as the triad's east Buddha (lapis bowl in his lap) with
+ * his mandorla, on a smaller Sumeru dais. It shares every material with the triad, so the world's merge adds no draws.
+ * Origin = centre of the dais front edge at floor level; he faces +z.
+ */
+function medicineBuddha(p: P): Built {
+  const s = p.scale ?? 0.8, W = p.w ?? 3.8, D = p.d ?? 2.6, H = 0.8;
+  const g = new THREE.Group();
+  g.add(box(W, 0.2, D, M.white, 0, 0.1, -D / 2));
+  g.add(box(W - 0.4, 0.4, D - 0.3, M.darkRed, 0, 0.4, -D / 2));
+  for (let i = 0; i < 3; i++) g.add(box((W - 1) / 3 - 0.3, 0.24, 0.04, GOLD, -W / 2 + 0.5 + (i + 0.5) * ((W - 1) / 3), 0.4, -0.15 + 0.02));
+  g.add(box(W, 0.2, D, M.white, 0, 0.7, -D / 2));
+  const fig = buddhaFigure('bhaisajya'); fig.scale.setScalar(s); fig.position.set(0, H, -D / 2 + 0.1); g.add(fig);
+  const mn = mandorla(s); mn.position.set(0, H, -D / 2 - 0.95 * s); g.add(mn);
+  g.userData.buddhas = ['bhaisajya'];
+  g.name = 'medicineBuddha';
+  return { group: g, colliders: [{ x: 0, z: -D / 2, hw: W / 2, hd: D / 2 + 0.1 }] };
+}
+
+export const MAINHALL_BUILDERS: Record<string, (p: P) => Built> = { buddhaTriad, medicineBuddha };

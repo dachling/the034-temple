@@ -8,6 +8,8 @@ import { MAINHALL_BUILDERS } from './mainhall';
 import type { InteriorLook } from './architecture';
 import { HIDDEN_BUILDERS } from './hidden';
 Object.assign(BUILDERS, HIDDEN_BUILDERS); WORLD_SPACE.add('hiddenPlaces');
+import { HALL_BUILDERS } from './halls';
+Object.assign(BUILDERS, HALL_BUILDERS); // WD-05 halls: Ksitigarbha, arhats, drum tower & drum, hall furnishings
 
 Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS, MAINHALL_BUILDERS);
 WORLD_SPACE.add('gardenTrees');
