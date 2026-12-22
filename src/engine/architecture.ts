@@ -36,6 +36,10 @@ export const M = {
   roofGold: std({ vertexColors: true, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide, color: 0xffffff }),
   /** gilding that stays warm without an environment map (statues, carved trim) */
   gilt: std({ color: 0xe6b450, metalness: 0.45, roughness: 0.35, emissive: 0x6a4208, emissiveIntensity: 0.55 }),
+  /** carved lattice door leaves (隔扇) on the hall fronts: one leaf per texture repeat */
+  doors: std({ map: Tex.doors(), roughness: 0.5 }),
+  /** round tile-end caps (瓦当) along the eaves; vertex colour tints them grey or gold per roof */
+  tileEnd: std({ map: Tex.tileEnds(), vertexColors: true, roughness: 0.6 }),
 };
 
 /** How a hall's interior is lit (KI-9): its own colour, strength, ambient fill and focal point. */
@@ -137,6 +141,8 @@ export interface RoofOpts {
   /** centre-ridge jewel (flaming pearl) for the grandest hall */
   pearl?: boolean;
   mat?: THREE.Material;
+  /** round tile-end caps (瓦当) along the front and back eaves, one at the end of every convex tile row */
+  tileEnds?: 'lotus' | 'shou';
 }
 
 export function makeRoof(w: number, d: number, h: number, overhang = 1.6, upturn = 0.9, tint = 0x5b636d, opts: RoofOpts = {}) {
@@ -214,7 +220,35 @@ export function makeRoof(w: number, d: number, h: number, overhang = 1.6, upturn
   } else {
     g.add(mesh(new THREE.SphereGeometry(0.35, 10, 8), M.gold, 0, h + 0.2, 0));
   }
+  if (opts.tileEnds) g.add(tileEndRow(W, D, heightAtRoof, opts.tileEnds, opts.mat === M.roofGold ? 0xf2c457 : 0xa3a9b0));
   return g;
+}
+
+/**
+ * Tile-end caps (瓦当) along the front (+z) and back (-z) eaves of a roof, one at the end of every convex tile row
+ * (the light stripes of makeRoof, centred where sin(7x) peaks). All caps of a roof are one merged mesh in the shared
+ * M.tileEnd material, so every roof in the temple adds a single draw call between them after the static merge.
+ */
+function tileEndRow(W: number, D: number, yAt: (ax: number, az: number) => number, motif: 'lotus' | 'shou', tint: number) {
+  const r = 0.17, base = new THREE.CircleGeometry(r, 8);
+  const uv = base.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (motif === 'shou' ? 0.5 : 0));
+  tinted(base, tint);
+  const geos: THREE.BufferGeometry[] = [];
+  const step = (2 * Math.PI) / 7, first = Math.PI / 14;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+  for (const side of [1, -1]) {
+    for (let x = first - Math.ceil((W - first) / step) * step; x < W - 0.35; x += step) {
+      if (x < -W + 0.35) continue;
+      // the eave dips slightly below the tile ends; caps lean out a little, like the real drip line
+      m4.compose(new THREE.Vector3(x, yAt(Math.abs(x), D) - r * 0.55, side * (D + 0.02)), q.setFromEuler(e.set(side * 0.12, side > 0 ? 0 : Math.PI, 0)), one);
+      geos.push(base.clone().applyMatrix4(m4));
+    }
+  }
+  const m = mesh(mergeGeometries(geos)!, M.tileEnd);
+  m.castShadow = false;
+  m.userData.tileEnds = geos.length;
+  return m;
 }
 
 // --- roof ornaments and dougong brackets (shared geometry, built once) ---------
@@ -326,6 +360,14 @@ function plaque(text: string, w: number, h: number, vertical = false) {
   return m;
 }
 
+/** A row of n carved lattice door leaves (隔扇) as one thin slab: the texture repeats once per leaf. */
+function doorLeaves(n: number, w: number, h: number, x: number, y: number, z: number) {
+  const geo = new THREE.BoxGeometry(w, h, 0.1);
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * n);
+  return mesh(geo, M.doors, x, y, z);
+}
+
 function bracketBand(w: number, d: number, y: number) {
   // painted beam band (dancheong-style colour band) under the eaves
   const g = new THREE.Group();
@@ -364,11 +406,23 @@ function hall(p: P): Built {
   g.add(box(0.3, h, d, M.plaster, w / 2, y0 + h / 2, 0));
   const bw = w / bays;
   const mid = Math.floor(bays / 2);
+  // carved lattice doors (隔扇门): every side bay is a row of four closed leaves; the doorway's leaves stand folded
+  // open against the jambs (hall front only; the monks' quarters keep plain lattice)
+  const carved = p.doors !== false;
+  let leaves = 0;
   for (let i = 0; i < bays; i++) {
     if (i === mid || (bays % 2 === 0 && i === mid - 1)) continue;
     const x = -w / 2 + bw * (i + 0.5);
+    if (carved) { g.add(doorLeaves(4, bw - 0.25, h - 0.3, x, y0 + (h - 0.3) / 2, d / 2)); leaves += 4; continue; }
     const panel = mesh(new THREE.BoxGeometry(bw - 0.25, h - 0.3, 0.12), M.lattice, x, y0 + (h - 0.3) / 2, d / 2);
     g.add(panel);
+  }
+  if (carved) {
+    const doorHalf = bays % 2 === 0 ? bw : bw / 2, leafW = (bw - 0.25) / 4;
+    for (const s of [-1, 1]) {
+      const open = doorLeaves(2, leafW * 2, h - 0.3, s * (doorHalf - 0.16), y0 + (h - 0.3) / 2, d / 2 - 0.1 - leafW);
+      open.rotation.y = Math.PI / 2; g.add(open); leaves += 2;
+    }
   }
   // interior floor (wood) & ceiling
   g.add(box(w - 0.4, 0.06, d - 0.4, M.floor, 0, y0 + 0.03, 0));
@@ -379,7 +433,8 @@ function hall(p: P): Built {
   if (p.dougong !== false) g.add(dougongRing(w / 2 + 0.55, (d + 1.2) / 2 + 0.55, y0 + h + 0.05, 0, grand ? 1.75 : 1.9, grand));
   const roofY = y0 + h + 0.8;
   const gold = p.roofTint === 'gold';
-  const ropts: RoofOpts = { ornate: p.ornate ?? true, pearl: grand, mat: gold ? M.roofGold : undefined };
+  const ropts: RoofOpts = { ornate: p.ornate ?? true, pearl: grand, mat: gold ? M.roofGold : undefined, tileEnds: p.tileEnds ?? 'lotus' };
+  if (leaves) g.userData.doors = leaves;
   const tint = gold ? 0xe0a83e : undefined;
   const roof = makeRoof(w + 0.6, d + 1.8, p.roofH ?? 3.6, p.overhang ?? 2.0, 1.0, tint, { ...ropts, pearl: false });
   roof.position.set(0, roofY, 0.6);
@@ -537,7 +592,7 @@ function gate(p: P): Built {
   }
   g.add(box(w + 1, 0.5, 0.6, M.red, 0, h - 0.5, 0));
   g.add(bracketBand(w, 1.4, h));
-  const roof = makeRoof(w + 1, 2, 2.0, 1.6, 0.8);
+  const roof = makeRoof(w + 1, 2, 2.0, 1.6, 0.8, undefined, { tileEnds: 'shou' });
   roof.position.y = h + 0.6;
   g.add(roof);
   if (p.plaque) {
@@ -1157,6 +1212,84 @@ function stoneLantern(): Built {
   return { group: g, colliders: [{ x: 0, z: 0, r: 0.5 }], update: (_t, _d, night) => (win.emissiveIntensity = 0.2 + night * 2.5) };
 }
 
+/**
+ * One seated stone guardian lion (石狮) facing +z, base at y = 0, built from low-poly parts in the shared stone
+ * material (merged with everything else, so a lion costs no extra draw call). `inner` is the side towards the
+ * pair's centre line (+1 or -1): the male rests his inner forepaw on an embroidered ball (绣球), the female hers on a cub.
+ */
+function lionStatue(male: boolean, inner: number, mat: THREE.Material) {
+  const g = new THREE.Group();
+  const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0, m = mat) => {
+    const o = mesh(geo, m, x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, 0, rz); g.add(o); return o;
+  };
+  const S = (r: number, w = 6, h = 4) => new THREE.SphereGeometry(r, w, h);
+  // low-poly curls and paws with sphere normals: they shade as rounded carving instead of faceted crystals
+  const I = (r: number, d = 0) => {
+    const geo = new THREE.IcosahedronGeometry(r, d), p = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+    return geo;
+  };
+  const outer = -inner;
+  add(new THREE.BoxGeometry(1.0, 0.1, 1.3), 0, 0.05, 0.05); // carved ground plate
+  for (const s of [-1, 1]) add(S(0.3), s * 0.27, 0.34, -0.3, 0.9, 1, 1.25); // haunches
+  add(S(0.36), 0, 0.76, -0.06, 1, 1.35, 0.95, -0.25); // torso, leaning back
+  add(S(0.28), 0, 0.82, 0.18, 1, 1.15, 0.8); // chest
+  add(new THREE.CylinderGeometry(0.09, 0.11, 0.72, 5), outer * 0.22, 0.44, 0.3); // straight outer foreleg
+  add(I(0.12), outer * 0.22, 0.13, 0.4, 1, 0.6, 1.3); // its paw
+  add(new THREE.CylinderGeometry(0.09, 0.1, 0.46, 5), inner * 0.23, 0.74, 0.36, 1, 1, 1, 0.25); // raised inner foreleg
+  add(I(0.11), inner * 0.25, 0.54, 0.46, 1.1, 0.7, 1.2); // inner paw, resting on the ball or the cub
+  for (const s of [-1, 1]) add(I(0.11), s * 0.34, 0.12, -0.02, 1, 0.6, 1.4); // hind paws
+  // head: broad skull, square muzzle, open mouth, bulging eyes under heavy brows
+  add(S(0.32, 8, 6), 0, 1.34, 0.18, 1.15, 1, 1.05);
+  add(S(0.18), 0, 1.25, 0.44, 1.35, 0.85, 0.9);
+  add(I(0.07), 0, 1.32, 0.59);
+  add(new THREE.BoxGeometry(0.24, 0.07, 0.1), 0, 1.13, 0.5, 1, 1, 1, 0, 0, M.darkRed);
+  for (const s of [-1, 1]) {
+    add(I(0.07), s * 0.13, 1.43, 0.46);
+    add(I(0.08), s * 0.13, 1.51, 0.44, 1.4, 0.5, 0.8, 0, -s * 0.25); // heavy brow ridge
+    add(new THREE.ConeGeometry(0.07, 0.12, 4), s * 0.27, 1.56, 0.14, 1, 1, 1, 0, -s * 0.4);
+  }
+  // mane: a ring of tight curls framing the face, two rows down the nape, and a curled tail
+  for (let i = 0; i < 10; i++) { const a = -0.25 * Math.PI + (i / 9) * 1.5 * Math.PI; add(I(0.12), Math.cos(a) * 0.36, 1.3 + Math.sin(a) * 0.36, 0.04); }
+  for (const [x, y] of [[-0.17, 1.05], [0.17, 1.05], [0, 0.95]]) add(I(0.13), x, y, -0.2);
+  for (const [y, z] of [[0.42, -0.6], [0.62, -0.62]]) add(I(0.12), 0, y, z);
+  if (male) {
+    // embroidered ball with a carved ribbon band
+    add(I(0.2, 1), inner * 0.26, 0.31, 0.46);
+    add(new THREE.TorusGeometry(0.2, 0.025, 3, 10), inner * 0.26, 0.31, 0.46, 1, 1, 1, Math.PI / 2 - 0.4);
+  } else {
+    // a cub on its back under her paw, looking up at her
+    add(S(0.15), inner * 0.27, 0.22, 0.46, 1, 0.75, 1.2);
+    add(I(0.1, 1), inner * 0.27, 0.36, 0.6);
+  }
+  return g;
+}
+
+/**
+ * A pair of guardian lions on plinths (须弥座), facing the approach (+z). Traditional placement: the male with the
+ * ball on the building's own left, i.e. on the visitor's right as they face the gate or hall (+x here, as both the gate
+ * and the halls face +z); the female with the cub on the other side.
+ */
+function guardianLions(p: P): Built {
+  const gap = p.gap ?? 14, sc = p.lionScale ?? 1.2;
+  const plinthMat = p.plinth === 'white' ? M.white : M.stonePlain;
+  const g = new THREE.Group();
+  const colliders: Collider[] = [];
+  for (const male of [true, false]) {
+    const x = (male ? 1 : -1) * gap / 2;
+    // 须弥座: foot, recessed waist, cap
+    g.add(box(1.5, 0.3, 1.8, plinthMat, x, 0.15, 0));
+    g.add(box(1.24, 0.5, 1.54, plinthMat, x, 0.55, 0));
+    g.add(box(1.46, 0.18, 1.76, plinthMat, x, 0.89, 0));
+    const lion = lionStatue(male, male ? -1 : 1, M.stonePlain);
+    lion.scale.setScalar(sc); lion.position.set(x, 0.98, 0);
+    lion.userData.lion = male ? 'male' : 'female';
+    g.add(lion);
+    colliders.push({ x, z: 0, hw: 0.8, hd: 0.95 });
+  }
+  return { group: g, colliders };
+}
+
 function trees(p: P): Built {
   const n = p.n ?? 300, rMin = p.rMin ?? 70, rMax = p.rMax ?? 140, season = p.season ?? 'summer';
   const exclude: [number, number, number][] = p.exclude ?? [];
@@ -1204,7 +1337,7 @@ function mountainPath(p: P): Built {
 export const BUILDERS: Record<string, (p: P) => Built> = {
   hall, gate, pagoda, bellTower, pavilion, incenseBurner, pond, waterfall, bamboo,
   lanternString, wishTree, buddha: seatedBuddha, guanyin: standingGuanyin, altar,
-  zenGarden, wall, path, bench, stoneLantern, trees, mountainPath,
+  zenGarden, wall, path, bench, stoneLantern, trees, mountainPath, guardianLions,
 };
 
 /** Builders whose geometry is authored in world coordinates (polylines / scatter). */

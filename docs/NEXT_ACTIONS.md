@@ -40,11 +40,12 @@ KNOWN_ISSUES.md.
 4. ~~Accessibility audit (PL-07)~~ first pass done: focus rings, named controls, robe choice announced (aria-pressed), dialog focus in/out, 12 px minimum on phones, reduced-motion respected. Still open: a screen-reader walk-through on a real device.
 5. ~~Reproduce EN-04 (context loss) in a test~~ done (120/120).
 
-**Phase 2: visual transformation**: ~~大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail~~ built, merged into `main` 2026-12-21. Open: carved doors, tile-end patterns, guardian lions at the hall (WD-06); KI-18.
+**Phase 2: visual transformation**: ~~大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail~~ built, merged into `main` 2026-12-21. ~~Carved doors, tile-end patterns, guardian lions (WD-06)~~ built on branch `phase2-lions-doors` (not merged; see table). Open: KI-18 (大悲殿 height, only if the Guanyin is enlarged).
 
 | Branch commit | Change | Verified by |
 |---|---|---|
 | phase2-main-hall | 大雄宝殿 on the central axis behind the 大悲殿 (reflection courtyard moved between the two halls, lotus pools moved beside the library/memorial path); three Buddhas, dais, caisson ceiling, murals, banners; dougong on all temple halls; ornate roofs; per-hall interior light (KI-9); offering tables merged (fewer draw calls); new zone `mahavira` with candle/legend/prostrations | 129/129 e2e incl. 10 new checks; scene +46.9k triangles (medium); draw calls at spawn 778 (was 792) |
+| phase2-lions-doors | WD-06 extras: stone guardian lions (石狮) on plinths at the Mountain Gate and at the foot of the 大雄宝殿 steps (male with ball on the visitor's right, female with cub opposite; replaces the old gate lion pair); carved 隔扇 lattice doors (red lacquer, gold, 菱花 lattice, 裙板 medallion) on every temple hall front, doorway leaves folded open; round 瓦当 tile-end caps along front and back eaves (lotus on halls, gold on the 大雄宝殿, 寿 on gates and the quarters) | 154/154 e2e incl. 7 new checks (local); seeded, camera-pinned sweep of 36 views: static world +3/+4 draw calls per view, net scene triangles 860,404 → 860,424 (+20; lions 2 × 1,968, 518 caps × 8 tris, replacing the heavier old lion pair); worst full view stays in front of the gate at 842–869 (moving actors vary it). Evidence: `docs/screenshots/phase2-lions/` (before/after close-ups + sweep JSON) |
 
 **Phase 3: animal kingdom**: ~~cats and puppies with personalities and petting/feeding~~ built and merged into `main` 2026-12-21 (7 animals, Pet / Feed shared over the network, passport seal, LOD). Next: the wider 108-animal population with LOD and culling (LW-08). Draw-call headroom after all three merges: worst view 921 of the 1000 limit, so new animals need instancing or culling.
 

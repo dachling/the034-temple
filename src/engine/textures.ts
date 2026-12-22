@@ -141,6 +141,82 @@ export const Tex = {
     g.strokeStyle = '#d9b25a'; g.lineWidth = 8; g.strokeRect(4, 4, 1016, 376);
     return tex(c, 1);
   }),
+  /**
+   * One carved lattice door leaf (隔扇): red-lacquer frame with gold beading, a 菱花 openwork lattice over paper
+   * in the upper part (格心), two narrow 绦环板 bands and a carved 裙板 panel with a gold cloud medallion below.
+   * Repeats horizontally, one leaf per texture width.
+   */
+  doors: () => cached('doors', () => {
+    const W = 128, H = 512, [c, g] = canvas(W, H);
+    const red = '#8e2418', dark = '#5e160e', gold = '#d6aa4c';
+    g.fillStyle = red; g.fillRect(0, 0, W, H);
+    // dark seam between neighbouring leaves
+    g.fillStyle = '#3a0e08'; g.fillRect(0, 0, 3, H); g.fillRect(W - 3, 0, 3, H);
+    const inset = (x: number, y: number, w: number, h: number) => {
+      g.fillStyle = dark; g.fillRect(x, y, w, h);
+      g.strokeStyle = gold; g.lineWidth = 2.5; g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    };
+    // top 绦环板
+    inset(14, 10, W - 28, 30);
+    g.fillStyle = gold; g.beginPath(); g.ellipse(W / 2, 25, 22, 7, 0, 0, Math.PI * 2); g.fill();
+    // 格心: paper behind a lattice of crossing diagonals and verticals (三交六椀-style 菱花), gold studs at crossings
+    const lx = 14, ly = 50, lw = W - 28, lh = 250;
+    g.fillStyle = '#ead7ad'; g.fillRect(lx, ly, lw, lh);
+    g.save(); g.beginPath(); g.rect(lx, ly, lw, lh); g.clip();
+    g.strokeStyle = '#6b1d12'; g.lineWidth = 4;
+    const s = 20;
+    for (let k = -lh; k < lw + lh; k += s) {
+      g.beginPath(); g.moveTo(lx + k, ly); g.lineTo(lx + k + lh * 0.58, ly + lh); g.stroke();
+      g.beginPath(); g.moveTo(lx + k, ly); g.lineTo(lx + k - lh * 0.58, ly + lh); g.stroke();
+    }
+    for (let x = lx + s / 2; x < lx + lw; x += s) { g.beginPath(); g.moveTo(x, ly); g.lineTo(x, ly + lh); g.stroke(); }
+    g.fillStyle = gold;
+    for (let y = ly; y < ly + lh; y += s * 0.86) for (let x = lx + s / 2 + ((Math.round((y - ly) / (s * 0.86)) % 2) * s) / 2; x < lx + lw; x += s) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    g.strokeStyle = gold; g.lineWidth = 4; g.strokeRect(lx, ly, lw, lh);
+    // middle 绦环板
+    inset(14, 312, W - 28, 30);
+    for (const x of [W / 2 - 22, W / 2, W / 2 + 22]) { g.fillStyle = gold; g.beginPath(); g.arc(x, 327, 5, 0, Math.PI * 2); g.fill(); }
+    // 裙板 with a carved gold cloud medallion (如意 scrolls)
+    inset(14, 352, W - 28, 132);
+    g.strokeStyle = gold; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(W / 2, 418, 30, 44, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = gold;
+    for (const [dx, dy] of [[0, -26], [0, 26], [-16, 0], [16, 0]]) { g.beginPath(); g.arc(W / 2 + dx, 418 + dy, 8, 0, Math.PI * 2); g.fill(); }
+    g.beginPath(); g.arc(W / 2, 418, 6, 0, Math.PI * 2); g.fill();
+    for (const [x, y] of [[22, 362], [W - 22, 362], [22, 474], [W - 22, 474]]) { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.fill(); }
+    // gold bronze corner plates (看叶) where the frame joins
+    g.fillStyle = gold;
+    for (const y of [44, 306, 346, 490]) { g.fillRect(6, y - 3, 10, 6); g.fillRect(W - 16, y - 3, 10, 6); }
+    const t = tex(c, 1);
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  }),
+  /**
+   * Round tile-end caps (瓦当), pale so a vertex colour tints them per roof: left half an eight-petal lotus,
+   * right half the 寿 (longevity) character, each in a raised rim.
+   */
+  tileEnds: () => cached('tileEnds', () => {
+    const [c, g] = canvas(256, 128);
+    const face = (cx: number) => {
+      g.fillStyle = '#cfcfcf'; g.fillRect(cx - 64, 0, 128, 128);
+      g.fillStyle = '#e8e8e8'; g.beginPath(); g.arc(cx, 64, 60, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#b4b4b4'; g.beginPath(); g.arc(cx, 64, 48, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#dcdcdc'; g.beginPath(); g.arc(cx, 64, 44, 0, Math.PI * 2); g.fill();
+    };
+    face(64);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      g.fillStyle = '#f6f6f6'; g.beginPath(); g.ellipse(64 + Math.cos(a) * 22, 64 + Math.sin(a) * 22, 17, 8, a, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#8a8a8a'; g.lineWidth = 2; g.stroke();
+    }
+    g.fillStyle = '#9a9a9a'; g.beginPath(); g.arc(64, 64, 9, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.fillStyle = '#f6f6f6'; g.beginPath(); g.arc(64 + Math.cos(a) * 5, 64 + Math.sin(a) * 5, 1.8, 0, Math.PI * 2); g.fill(); }
+    face(192);
+    g.fillStyle = '#7a7a7a'; g.font = 'bold 62px "Noto Serif SC", "SimSun", "Songti SC", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('寿', 192, 68);
+    return tex(c, 1);
+  }),
   sky: () => cached('cloud', () => {
     const [c, g] = canvas(128, 128);
     const grd = g.createRadialGradient(64, 64, 4, 64, 64, 62);
