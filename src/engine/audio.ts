@@ -19,6 +19,8 @@ export class SoundEngine {
   private noise?: AudioBuffer;
   prefs: AudioPrefs;
   private chantStop?: () => void;
+  /** Called once per chanted syllable with its index (from 0), and with -1 when the chanting stops (captions follow it). */
+  onChant?: (step: number) => void;
   private musicStop?: () => void;
   private birdTimer = 0;
   private waterfallPanner?: PannerNode;
@@ -351,6 +353,7 @@ export class SoundEngine {
       // syllable articulation
       sum.gain.cancelScheduledValues(t); sum.gain.setValueAtTime(0.05, t); sum.gain.linearRampToValueAtTime(0.09, t + 0.06);
       this.woodfishTo(out === undefined ? undefined : this.bus.chanting);
+      this.onChant?.(step);
       step++;
     }, beat * 1000);
     this.chantStop = () => {
@@ -358,6 +361,7 @@ export class SoundEngine {
       out.gain.setTargetAtTime(0, ctx.currentTime, 0.6);
       setTimeout(() => { voices.forEach((v) => v.stop()); out.disconnect(); }, 3000);
       this.chantStop = undefined;
+      this.onChant?.(-1);
     };
   }
   private woodfishTo(_bus?: AudioNode) { this.woodfish(); }

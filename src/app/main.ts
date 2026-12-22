@@ -25,6 +25,9 @@ for (const [l, d] of Object.entries(PET_DICTS)) registerLanguage(l as Lang, d);
 import { HIDDEN, HIDDEN_DICTS } from '../temples/the034/hidden';
 import { HALL_DICTS, HALL_ETIQUETTE, HALL_LEGENDS, HALL_STAMPS } from '../temples/the034/halls';
 for (const [l, d] of Object.entries(HIDDEN_DICTS)) registerLanguage(l as Lang, d);
+import { ACCESS_DICTS, TOUR_PATH } from '../temples/the034/access';
+for (const [l, d] of Object.entries(ACCESS_DICTS)) registerLanguage(l as Lang, d);
+import { ChantCaptions } from './captions';
 
 const CFG = THE034;
 for (const [l, d] of Object.entries(DICTS)) registerLanguage(l as Lang, d);
@@ -43,6 +46,11 @@ interface Passport { seals: Record<string, number>; verses: number[] }
 const PASSPORT_KEY = 't034.passport';
 const passport: Passport = (() => { try { const p = JSON.parse(localStorage.getItem(PASSPORT_KEY) ?? '{}'); return { seals: p.seals ?? {}, verses: Array.isArray(p.verses) ? p.verses : [] }; } catch { return { seals: {}, verses: [] }; } })();
 const savePassport = () => { try { localStorage.setItem(PASSPORT_KEY, JSON.stringify(passport)); } catch { /* storage full or disabled */ } };
+// the no-3D tour (/tour/) stamps the same record; merge its seals from another tab instead of overwriting them later
+addEventListener('storage', (e) => {
+  if (e.key !== PASSPORT_KEY || !e.newValue) return;
+  try { const p = JSON.parse(e.newValue); Object.assign(passport.seals, p.seals ?? {}); for (const v of p.verses ?? []) if (!passport.verses.includes(v)) passport.verses.push(v); } catch { /* ignore a malformed record */ }
+});
 const SEAL_KEYS = [...CFG.zones.map((z) => 'zone:' + z.id), ...RITUAL_STAMPS.map(([id]) => 'do:' + id)];
 // hidden places are passport seals too ('find:<id>'), so the Explorer's Journal and the passport share one record
 const FIND_KEYS = HIDDEN.map((h) => 'find:' + h.id);
@@ -146,7 +154,8 @@ $('entry-retry').onclick = () => { prefs.quality = 'low'; prefs.qualityAuto = fa
 // Chinese visitors get the Chinese introduction page; others the English guide
 const syncEntryLinks = () => {
   const zh = lang().startsWith('zh'), href = zh ? '/zh/' : '/guide/';
-  $('entry-about').setAttribute('href', href); $('entry-tour').setAttribute('href', href);
+  // the no-3D tour (EN-07) has a page in every language
+  $('entry-about').setAttribute('href', href); $('entry-tour').setAttribute('href', TOUR_PATH[lang()]); $('entry-no3d').setAttribute('href', TOUR_PATH[lang()]);
   $('entry-zh').hidden = zh;
 };
 syncEntryLinks(); onLangChange(syncEntryLinks);
@@ -218,6 +227,7 @@ class App {
   world!: World;
   controls!: Controls;
   sound = new SoundEngine(prefs.audio);
+  captions = new ChantCaptions(this.sound);
   me!: Avatar;
   peers = new Map<string, Peer>();
   npcs: { av: Avatar; def: (typeof CFG.npcs)[number]; len: number; segs: number[] }[] = [];
@@ -347,6 +357,7 @@ class App {
   }
 
   onLang() {
+    this.captions.texts();
     this.me.setName(prefs.name, { self: true });
     for (const n of this.npcs) n.av.setName(L(n.def.name), { npc: true });
     this.renderActions();
@@ -1442,20 +1453,20 @@ class App {
     this.modal(`<h2>${t('hud.settings')}</h2>
       <h3>${t('settings.display')}</h3>
       <div class="form-row">
-        <label>${t('settings.name')}</label><input type="text" id="s-name" maxlength="20" value="${esc(prefs.name)}">
-        <label>${t('settings.quality')}</label><select id="s-quality">${(['low', 'medium', 'high'] as const).map((q) => opt(q, prefs.quality, t('quality.' + q))).join('')}</select>
-        <label>${t('settings.camera')}</label><select id="s-camera">${opt('third', prefs.firstPerson ? 'first' : 'third', t('camera.third'))}${opt('first', prefs.firstPerson ? 'first' : 'third', t('camera.first'))}</select>
-        <label>${t('settings.time')}</label><select id="s-time">${(['local', 'cycle', 'dawn', 'day', 'dusk', 'night'] as const).map((q) => opt(q, prefs.time, t('time.' + q))).join('')}</select>
-        <label>${t('settings.season')}</label><select id="s-season">${(['auto', 'spring', 'summer', 'autumn', 'winter'] as const).map((q) => opt(q, prefs.season, t('season.' + q))).join('')}</select>
-        <label>${t('settings.weather')}</label><select id="s-weather">${(['auto', 'clear', 'cloudy', 'rain', 'snow', 'mist'] as const).map((q) => opt(q, prefs.weather, t('weather.' + q))).join('')}</select>
-        <label>${t('settings.names')}</label><input type="checkbox" id="s-names" ${prefs.showNames ? 'checked' : ''}>
-        <label>${t('settings.npcs')}</label><input type="checkbox" id="s-npcs" ${prefs.showNpcs ? 'checked' : ''}>
-        <label title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
+        <label for="s-name">${t('settings.name')}</label><input type="text" id="s-name" maxlength="20" value="${esc(prefs.name)}">
+        <label for="s-quality">${t('settings.quality')}</label><select id="s-quality">${(['low', 'medium', 'high'] as const).map((q) => opt(q, prefs.quality, t('quality.' + q))).join('')}</select>
+        <label for="s-camera">${t('settings.camera')}</label><select id="s-camera">${opt('third', prefs.firstPerson ? 'first' : 'third', t('camera.third'))}${opt('first', prefs.firstPerson ? 'first' : 'third', t('camera.first'))}</select>
+        <label for="s-time">${t('settings.time')}</label><select id="s-time">${(['local', 'cycle', 'dawn', 'day', 'dusk', 'night'] as const).map((q) => opt(q, prefs.time, t('time.' + q))).join('')}</select>
+        <label for="s-season">${t('settings.season')}</label><select id="s-season">${(['auto', 'spring', 'summer', 'autumn', 'winter'] as const).map((q) => opt(q, prefs.season, t('season.' + q))).join('')}</select>
+        <label for="s-weather">${t('settings.weather')}</label><select id="s-weather">${(['auto', 'clear', 'cloudy', 'rain', 'snow', 'mist'] as const).map((q) => opt(q, prefs.weather, t('weather.' + q))).join('')}</select>
+        <label for="s-names">${t('settings.names')}</label><input type="checkbox" id="s-names" ${prefs.showNames ? 'checked' : ''}>
+        <label for="s-npcs">${t('settings.npcs')}</label><input type="checkbox" id="s-npcs" ${prefs.showNpcs ? 'checked' : ''}>
+        <label for="s-bg" title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
       </div>
       <h3>${t('settings.sound')}</h3>
       <div class="form-row">
-        <label>${t('settings.master')}</label><input type="range" id="s-master" min="0" max="1" step="0.05" value="${a.master}">
-        ${CHANNELS.map((c) => `<label>${t('ch.' + c)}</label><input type="range" data-ch="${c}" min="0" max="1" step="0.05" value="${a.ch[c]}">`).join('')}
+        <label for="s-master">${t('settings.master')}</label><input type="range" id="s-master" min="0" max="1" step="0.05" value="${a.master}">
+        ${CHANNELS.map((c) => `<label for="s-ch-${c}">${t('ch.' + c)}</label><input type="range" id="s-ch-${c}" data-ch="${c}" min="0" max="1" step="0.05" value="${a.ch[c]}">`).join('')}
       </div>
       <p class="tiny muted">${t('settings.reloadNote')}</p>
       <div class="row gap"><button class="primary" id="s-save">${t('settings.save')}</button></div>`);

@@ -42,7 +42,8 @@ KNOWN_ISSUES.md.
 1. ~~Loading progress bar plus automatic graphics choice (EN-05, EN-06)~~ done, see above.
 2. ~~Real-device pass (PL-03)~~ owner tested the live site on their phone 2026-12-21: "very smooth" (owner report; no frame-rate figure; an iPhone/Android pair is still unchecked).
 3. ~~First-60-seconds orientation (EN-08)~~ done, see above.
-4. ~~Accessibility audit (PL-07)~~ first pass done: focus rings, named controls, robe choice announced (aria-pressed), dialog focus in/out, 12 px minimum on phones, reduced-motion respected. Still open: a screen-reader walk-through on a real device.
+4. ~~Accessibility audit (PL-07)~~ pass 1 (2026-12-21) and pass 2 (2026-12-22, branch `phase1-no3d-a11y`) done: chant captions, axe-core audit in e2e (no serious/critical), Settings labels, contrast, skip link and landmarks. Still open for the owner: a screen-reader walk-through on a real device (VoiceOver/TalkBack) of the entry screen, the HUD and `/tour/`.
+4a. ~~No-3D experience (EN-07)~~ `/tour/` in 6 languages, branch `phase1-no3d-a11y`. When new halls merge: run `node scripts/tour-shots.mjs <base> <zoneId…>` for their pictures and add their ids to `ORDER` in `scripts/build-tour.mjs`.
 5. ~~Reproduce EN-04 (context loss) in a test~~ done (120/120).
 
 **Phase 2: visual transformation**: ~~大雄宝殿 Main Buddha Hall; hall-specific interiors and lighting (KI-9); roof and dougong detail~~ built, merged into `main` 2026-12-21. ~~Carved doors, tile-end patterns, guardian lions (WD-06)~~ built on branch `phase2-lions-doors`, merged into `main` 2026-12-22. Open: KI-18 (大悲殿 height, only if the Guanyin is enlarged).

@@ -48,6 +48,9 @@ const brightness = (page) => T(page, () => {
   return s / n;
 });
 const teleport = (page, zoneId) => T(page, (id) => { const a = window.__t034; const z = a.world.cfg.zones.find((z) => z.id === id); const [x, zz] = z.stand ?? [z.center[0], z.center[1] + Math.min(5, z.radius - 1)]; const f = z.face ?? z.center; a.controls.teleport(x, zz, Math.atan2(f[0] - x, f[1] - zz)); }, zoneId);
+// axe-core accessibility audit (PL-07): serious and critical violations in the page, or in one part of it
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const audit = async (page, scope) => { await page.evaluate(AXE); return page.evaluate((s) => window.axe.run(s ? document.querySelector(s) : document, { resultTypes: ['violations'] }).then((r) => r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)), scope); };
 const clickAction = (page, id) => page.click(`#actions button[data-a="${id}"]`);
 const state = (page) => T(page, () => { const a = window.__t034; return { zone: a.zone?.id, pose: a.me.pose, act: a.runner.spec?.id ?? null, st: a.runner.state, count: a.runner.count, pos: a.controls.pos.toArray() }; });
 
@@ -842,7 +845,7 @@ try {
     await p.click('#entry-go');
     const shown = await p.waitForSelector('#entry-fail:not([hidden])', { timeout: 90000 }).then(() => true, () => false);
     const st = await p.evaluate(() => ({ loading: !document.querySelector('#entry-loading').hidden, msg: document.querySelector('#entry-fail-msg').textContent, tour: document.querySelector('#entry-tour').getAttribute('href'), auto: sessionStorage.getItem('t034.entered') }));
-    check(`3D start-up failure (${mode}): clear message and no-3D link, not stuck loading`, shown && !st.loading && st.msg.length > 20 && st.tour === '/guide/' && !st.auto, JSON.stringify(st));
+    check(`3D start-up failure (${mode}): clear message and no-3D link, not stuck loading`, shown && !st.loading && st.msg.length > 20 && st.tour === '/tour/' && !st.auto, JSON.stringify(st));
     await ctx.close();
   }
 
@@ -947,6 +950,163 @@ try {
   const back = await T(A.page, () => ({ closed: document.querySelector('#modal').hidden, focus: document.activeElement?.id }));
   const unnamed = await T(A.page, () => [...document.querySelectorAll('#hud button, #entry button')].filter((b) => !(b.getAttribute('aria-label') || b.textContent.trim())).map((b) => b.id || b.className));
   check('Accessibility: named controls, robe choice announced, dialogs take and return keyboard focus', looks.length > 0 && looks.every(([l, p]) => l && (p === 'true' || p === 'false')) && looks.filter(([, p]) => p === 'true').length === 1 && inModal && back.closed && back.focus === 'btn-help' && unnamed.length === 0, JSON.stringify({ looks: looks.length, inModal, back, unnamed }));
+
+  // ------------------------------------------------------------------ PL-07 pass 2: chant captions, axe-core audit, KI-21 inscription image
+  {
+    // chant captions: shown while chanting, the highlight follows the synthesised syllables, 6 languages, CC toggles them
+    await T(A.page, () => { if (window.__t034.sound.chanting) window.__t034.toggleChant(); window.__t034.captions.toggle(true); });
+    await A.page.evaluate(() => document.querySelector('#btn-chant').click());
+    await until(() => T(A.page, () => !document.querySelector('#chant-cc').hidden), 15000);
+    const seen = new Set();
+    let inStep = true;
+    for (let i = 0; i < 12 && seen.size < 3; i++) {
+      const s = await T(A.page, () => { const on = [...document.querySelectorAll('#chant-cc .cc-line span')].findIndex((x) => x.classList.contains('on')); return { on, syl: window.__t034.captions.syllable }; });
+      if (s.on !== s.syl) inStep = false;
+      seen.add(s.on); await A.page.waitForTimeout(450);
+    }
+    const scripts = {};
+    for (const l of ['zh-Hans', 'zh-Hant', 'ko', 'ja', 'ms', 'en']) {
+      // in-page change event: selectOption waits on the 3D page's slow frames on CI
+      await A.page.evaluate((x) => { const s = document.querySelector('#hud-lang'); s.value = x; s.dispatchEvent(new Event('change')); }, l);
+      await until(() => T(A.page, (x) => document.querySelector('#chant-cc')?.lang === x, l), 6000);
+      scripts[l] = await T(A.page, () => [document.querySelector('#chant-cc .cc-line').textContent, document.querySelector('#chant-cc .cc-read').textContent, document.querySelector('#chant-cc .cc-mean').textContent]);
+    }
+    const langOk = scripts['zh-Hans'][0] === '南无阿弥陀佛' && scripts['zh-Hant'][0] === '南無阿彌陀佛' && scripts.ko[1] === '나무아미타불' && scripts.ja[0] === '南無阿弥陀仏' && scripts.ja[1].includes('ぶつ')
+      && scripts.en[1] === 'nāmóāmítuófó' && new Set(Object.values(scripts).map((v) => v[2])).size === 6;
+    await A.page.evaluate(() => document.querySelector('#btn-captions').click());
+    const off = await T(A.page, () => ({ hidden: document.querySelector('#chant-cc').hidden, pressed: document.querySelector('#btn-captions').getAttribute('aria-pressed'), saved: localStorage.getItem('t034.captions'), name: document.querySelector('#btn-captions').getAttribute('aria-label') }));
+    await A.page.evaluate(() => document.querySelector('#btn-captions').click());
+    await A.page.evaluate(() => document.querySelector('#btn-chant').click()); // stop chanting
+    const stopped = await until(() => T(A.page, () => !window.__t034.sound.chanting && document.querySelector('#chant-cc').hidden), 6000);
+    check('Captions: chant caption shows the syllable being sung, in step with the chant, in 6 languages; CC toggles and is remembered', seen.size >= 2 && inStep && langOk && off.hidden && off.pressed === 'false' && off.saved === 'off' && /^CC/.test(off.name) && stopped,
+      JSON.stringify({ seen: [...seen], inStep, scripts: Object.fromEntries(Object.entries(scripts).map(([l, v]) => [l, v[0] + ' ' + v[1]])), off, stopped }));
+
+    // KI-21: the carved rock's inscription is a baked image, not the visitor's own font
+    const ins = await until(() => T(A.page, () => { let m = null; window.__t034.world.scene.traverse((o) => { if (o.material?.name === 'inscription') m = o.material; }); const img = m?.map?.image; return img && img.width ? { src: img.currentSrc || img.src, w: img.width, h: img.height } : null; }), 20000);
+    const insRes = await fetch(`${BASE}/tex/namo-amituofo.png`);
+    check('KI-21: the 南无阿弥陀佛 inscription is a baked image texture (no font needed)', ins && /\/tex\/namo-amituofo\.png$/.test(ins.src) && ins.w === 96 && ins.h === 384 && insRes.status === 200 && insRes.headers.get('content-type') === 'image/png', JSON.stringify({ ins, status: insRes.status }));
+
+    // axe-core: no serious or critical violations on the entry screen, the HUD, the main dialogs and the tour
+    const axeFound = {};
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const p = await ctx.newPage();
+      await p.goto(`${BASE}/?lang=en`);
+      axeFound.entry = await audit(p);
+      await ctx.close();
+    }
+    axeFound.hud = await audit(A.page);
+    // the dialogs with forms and lists (each axe run costs time on the slow CI renderer)
+    for (const btn of ['#btn-help', '#btn-passport', '#btn-board', '#btn-settings']) {
+      await A.page.evaluate((s) => document.querySelector(s).click(), btn);
+      await until(() => T(A.page, () => !document.querySelector('#modal').hidden), 8000);
+      axeFound[btn] = await audit(A.page, '#modal');
+      await A.page.keyboard.press('Escape'); await until(() => T(A.page, () => document.querySelector('#modal').hidden), 5000);
+    }
+    const bad = Object.entries(axeFound).filter(([, v]) => v.length);
+    check('Accessibility (axe-core): no serious or critical violations on the entry screen, HUD and main dialogs', bad.length === 0 && Object.keys(axeFound).length === 6, bad.length ? JSON.stringify(Object.fromEntries(bad)) : `clean: ${Object.keys(axeFound).join(', ')}`);
+    const skip = await T(A.page, () => ({ link: document.querySelector('a.skip-link')?.getAttribute('href'), main: !!document.querySelector('main#main #hud') }));
+    check('Accessibility: skip link and main landmark', skip.link === '#main' && skip.main, JSON.stringify(skip));
+  }
+
+  // ------------------------------------------------------------------ EN-07 no-3D tour
+  {
+    const zones = await T(A.page, () => window.__t034.world.cfg.zones.map((z) => ({ id: z.id, name: z.name, legend: z.actions.includes('legend') })));
+    const PATHS = { en: '/tour/', 'zh-Hans': '/tour/zh-hans/', 'zh-Hant': '/tour/zh-hant/', ms: '/tour/ms/', ko: '/tour/ko/', ja: '/tour/ja/' };
+    // served, with every place in every language, and audited by axe
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const p = await ctx.newPage();
+    const tErr = []; p.on('pageerror', (e) => tErr.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) tErr.push(m.text()); });
+    const perLang = {}; const tourAxe = {};
+    for (const [l, path] of Object.entries(PATHS)) {
+      const r = await p.goto(BASE + path);
+      const info = await p.evaluate(() => ({ lang: document.documentElement.lang, places: [...document.querySelectorAll('article.place')].map((a) => [a.dataset.zone, a.querySelector('h2').textContent]), legends: document.querySelectorAll('details.legend').length, alt: document.querySelectorAll('link[rel=alternate][hreflang]').length, imgs: document.querySelectorAll('article.place img').length, imgsAlt: [...document.querySelectorAll('article.place img')].every((i) => i.alt.length > 3) }));
+      const names = zones.every((z) => info.places.some(([id, h]) => id === z.id && h.startsWith(z.name[l] ?? z.name.en)));
+      perLang[l] = { status: r.status(), ok: r.status() === 200 && info.lang === l && info.places.length === zones.length && names && info.legends === zones.filter((z) => z.legend).length && info.alt === 7 && info.imgs >= 20 && info.imgsAlt, n: info.places.length, imgs: info.imgs };
+      await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+      // every language page has the same structure: audit two scripts (Latin, Han), not all six
+      if (l === 'en' || l === 'zh-Hant') tourAxe[l] = await audit(p);
+    }
+    check('Tour (EN-07): served with 200 in 6 languages, every place with its name, picture and story, hreflang links', Object.values(perLang).every((v) => v.ok), JSON.stringify(perLang));
+    const tourBad = Object.entries(tourAxe).filter(([, v]) => v.length);
+    check('Tour: no serious or critical axe-core violations (English and Traditional Chinese pages, stories open)', tourBad.length === 0, tourBad.length ? JSON.stringify(Object.fromEntries(tourBad)) : 'clean');
+    const nf = await fetch(`${BASE}/tour/xx/`); const img = await fetch(`${BASE}/tour/img/mainHall.webp`);
+    const sm = await (await fetch(`${BASE}/sitemap.xml`)).text();
+    const inMap = Object.values(PATHS).every((u) => sm.includes(`<loc>https://www.the034.com${u}</loc>`) && sm.includes(`hreflang="ko" href="https://www.the034.com/tour/ko/"`));
+    check('Tour: listed in sitemap.xml with hreflang, pictures served as WebP, unknown tour paths are real 404s', inMap && img.status === 200 && img.headers.get('content-type') === 'image/webp' && nf.status === 404, JSON.stringify({ inMap, img: img.status, type: img.headers.get('content-type'), nf: nf.status }));
+
+    // practices, keyboard only where it matters
+    await p.goto(`${BASE}/tour/?medSeconds=2`);
+    await p.evaluate(() => localStorage.removeItem('t034.passport'));
+    await p.reload();
+    await p.focus('#p-guanyin button[data-do="candle"]'); await p.keyboard.press('Enter');
+    await p.click('#p-bell button[data-do="bell"]');
+    await p.click('#p-incense button[data-do="incense"]');
+    await p.click('#p-guanyin button[data-do="fortune"]');
+    const lot = await until(() => p.evaluate(() => document.querySelector('#p-guanyin .fortune .result')?.dataset.lot), 8000);
+    await p.click('#p-guanyin .fortune .result button');
+    await p.click('#p-library details.scripture summary');
+    await p.click('#p-miaoshan details.legend summary');
+    await p.click('#p-meditation button[data-do="meditate"]');
+    const medDone = await until(() => p.evaluate(() => !document.querySelector('#p-meditation .meditate .result').hidden), 15000);
+    // a place's seal comes from staying on it
+    await p.evaluate(() => document.querySelector('#p-pond').scrollIntoView());
+    const placeSeal = await until(() => p.evaluate(() => !!JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals?.['zone:pond']), 8000);
+    const pp = await p.evaluate(() => JSON.parse(localStorage.getItem('t034.passport')));
+    const want = ['do:candle', 'do:bell', 'do:incense', 'do:fortune', 'do:read', 'do:legend', 'do:meditate', 'zone:pond'];
+    const pCount = await p.textContent('#pp-count');
+    // texts filled in on the page: the seal message and the stick label carry their numbers
+    const filled = await p.evaluate((n) => ({ stick: document.querySelector('#p-guanyin .fortune .stick')?.textContent ?? '', status: document.querySelector('#tour-status').textContent }), lot);
+    const textsOk = filled.stick.includes(String(lot)) && !/[{}]|\(\/\)/.test(filled.status + filled.stick);
+    check('Tour: candle, bell, incense, fortune stick (verse kept), scripture, legend and timed meditation work and earn passport seals', lot && medDone && placeSeal && want.every((k) => pp.seals[k]) && textsOk && pp.verses.includes(Number(lot)) && pCount.startsWith(String(await p.evaluate(() => window.__tour.count()))) && /\d/.test(pCount), JSON.stringify({ lot, medDone, seals: Object.keys(pp.seals), verses: pp.verses, pCount, filled }));
+
+    // offering via the shared API (same moderation): a blocked link is refused, a kind note is posted and listed
+    const formSel = '#p-lanterns form.offer';
+    await p.fill(`${formSel} textarea`, 'see www.spam.com');
+    await p.click(`${formSel} button[type=submit]`);
+    const refused = await until(() => p.evaluate((s) => /not allowed/i.test(document.querySelector(`${s} .result`).textContent), formSel), 8000);
+    const note = 'Tour wish ' + Date.now().toString(36); // letters too: long digit runs are refused as phone numbers
+    await p.fill(`${formSel} textarea`, note);
+    await p.click(`${formSel} button[type=submit]`);
+    const listed = await until(() => p.evaluate(([s, n]) => [...document.querySelectorAll(`${s} .items li p:first-child`)].some((x) => x.textContent === n), [formSel, note]), 10000);
+    const api = await (await fetch(`${BASE}/api/community?temple=the034&kind=lantern`)).json();
+    check('Tour: offering posts through the shared offerings API (moderation applies) and appears on the board', refused && listed && api.some((i) => i.text === note), JSON.stringify({ refused, listed, inApi: api.some((i) => i.text === note), msg: await p.textContent(`${formSel} .result`) }));
+    check('No JavaScript errors on the tour', tErr.length === 0, tErr.join(' | '));
+    await snap(p, `${SHOTS}/tour-practices.png`);
+    await ctx.close();
+
+    // seals are shared with the 3D temple: the tour shows A's 3D seals, and a seal earned on the tour reaches A's open 3D passport
+    const tp = await A.ctx.newPage();
+    await tp.goto(`${BASE}/tour/`);
+    const before = await tp.evaluate(() => ({ count: window.__tour.count(), stored: Object.keys(JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals ?? {}).length, lanterns: !document.querySelector('#p-lanterns .sealed').hidden }));
+    const fresh = await tp.evaluate(() => ['do:koi', 'do:tea', 'do:candle', 'do:bell'].find((k) => !JSON.parse(localStorage.getItem('t034.passport')).seals[k]) ?? null);
+    if (fresh) await tp.evaluate((k) => window.__tour.stamp(k), fresh);
+    await tp.close();
+    await A.page.evaluate(() => document.querySelector('#btn-passport').click());
+    await until(() => T(A.page, () => !document.querySelector('#modal').hidden), 8000);
+    const in3d = fresh ? await T(A.page, (k) => !!document.querySelector(`#modal [data-seal="${k}"].on`), fresh) : true;
+    await A.page.keyboard.press('Escape');
+    check('Tour: passport seals are shared with the 3D temple on the same device (both ways)', before.count > 5 && before.count <= before.stored && before.lanterns && in3d, JSON.stringify({ ...before, fresh, in3d }));
+
+    // on a phone: a place's seal still comes on a page whose places are taller than the screen, and nothing scrolls sideways
+    {
+      const mctx = await browser.newContext({ ...devices['iPhone 13'] });
+      const mp = await mctx.newPage();
+      await mp.goto(`${BASE}/tour/ko/`);
+      await mp.evaluate(() => { document.querySelector('#p-mainHall details.legend').open = true; document.querySelector('#p-mainHall h2').scrollIntoView({ block: 'center', behavior: 'instant' }); });
+      const tall = await mp.evaluate(() => document.querySelector('#p-mainHall').offsetHeight / innerHeight);
+      // a busy test machine runs the 1.5 s dwell timer late: allow time, and say where the heading was if it fails
+      const mSeal = await until(() => mp.evaluate(() => !!JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals?.['zone:mainHall']), 25000);
+      const fits = await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+      const why = mSeal ? {} : await mp.evaluate(() => { const r = document.querySelector('#p-mainHall h2').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, seals: Object.keys(JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals ?? {}), tour: !!window.__tour }; });
+      check('Tour: works on a phone (place seal on a long page, no sideways scrolling)', mSeal && fits, JSON.stringify({ mSeal, fits, articleScreens: +tall.toFixed(1), ...why }));
+      await mctx.close();
+    }
+
+    // the entry screen and the start-up failure screen lead to the tour in the visitor's language
+    const links = await T(A.page, () => ({ entry: document.querySelector('#entry-no3d').getAttribute('href'), fail: document.querySelector('#entry-tour').getAttribute('href') }));
+    check('Tour: linked from the entry screen and the 3D failure screen', links.entry === '/tour/' && links.fail === '/tour/', JSON.stringify(links));
+  }
 
   // ------------------------------------------------------------------ graphics lost mid-visit (EN-04): A's last 3D check
   await T(A.page, () => { window.__lose = window.__t034.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose?.loseContext(); });
