@@ -705,7 +705,10 @@ try {
   });
   check('Polish: roofs, lacquer, gilt, stone, wood and plaster carry procedural detail on their shared materials (bump at medium)', pol.n >= 14 && pol.kinds === 7 && pol.bump && pol.compiled > 0 && pol.polProgs >= 5 && pol.waterProgs >= 1, JSON.stringify(pol));
   const wat0 = await T(A.page, () => ({ t: window.__t034.water.stats.time, r: window.__t034.water.stats.rises }));
-  const rose = await until(() => T(A.page, (r0) => window.__t034.water.stats.rises > r0, wat0.r), 20000); // a koi rises in the pond beside A
+  // a koi rises in a pool near A. Rise timers run on frame time, which crawls on CI's software renderer,
+  // so rises already counted near the spawn pools also prove it; otherwise wait for a new one
+  const rose = wat0.r > 0 || await until(() => T(A.page, (r0) => window.__t034.water.stats.rises > r0, wat0.r), 60000);
+  await until(() => T(A.page, (t0) => window.__t034.water.stats.time > t0 + 0.2, wat0.t), 30000); // the surface clock moves on
   const wat = await T(A.page, () => { const W = window.__t034.water; return { bodies: W.bodies.length, pond: W.bodies.some((b) => Math.hypot(b.x + 62, b.z - 30) < 2 && b.r > 9), fall: W.bodies.some((b) => b.fall), ...W.stats }; });
   check('Water: pond, waterfall pool and lotus pools ripple; food and rising koi start rings, and the surface animates', wat.bodies >= 4 && wat.pond && wat.fall && wat.fed >= 1 && !!rose && wat.ripples > wat.fed && wat.time > wat0.t && !wat.low, JSON.stringify({ ...wat, wat0, rose: !!rose }));
   const amb = await T(A.page, async () => { const S = window.__t034.ambience.stats, k0 = S.ticks; await new Promise((r) => setTimeout(r, 900)); return { layers: S.layers.join(','), ticking: S.ticks > k0, live: S.live, phase: S.phase, ...S.levels }; });
@@ -876,7 +879,10 @@ try {
   await until(async () => (await state(A.page)).zone === 'lanterns', 5000);
   check('Board: "show location" takes you to the offering', hasLoc && (await state(A.page)).zone === 'lanterns', `zone=${(await state(A.page)).zone}`);
   // keepsake card
-  await A.page.click('#btn-passport'); await A.page.click('#passport-share');
+  // in-page clicks: on CI a toast or the modal's opening animation can keep a pointer click waiting (failed CI #54, #55)
+  await T(A.page, () => document.getElementById('btn-passport').click());
+  await A.page.waitForSelector('#passport-share', { state: 'attached', timeout: 15000 });
+  await T(A.page, () => document.getElementById('passport-share').click());
   await A.page.waitForSelector('#share-img', { timeout: 15000 }).catch(() => {});
   const card = await T(A.page, async () => { const i = document.querySelector('#share-img'); if (!i) return null; await i.decode(); return { w: i.naturalWidth, h: i.naturalHeight, dl: !!document.querySelector('#share-dl[download]') }; });
   check('Keepsake card: image generated on the device with a save link', card && card.w === 1080 && card.h === 1350 && card.dl, JSON.stringify(card));
