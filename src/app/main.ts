@@ -48,6 +48,10 @@ import { ymdKey } from '../engine/lunar';
 for (const [l, d] of Object.entries(GARDEN_DICTS)) registerLanguage(l as Lang, d);
 Object.assign(LOTUS_ETIQUETTE, GARDEN_ETIQUETTE);
 RITUAL_STAMPS.push(...GARDEN_STAMPS);
+// Phase 6: mythical experiences (wonders seen at their own times; seals beside the passport)
+import { Wonders } from './wonders';
+import { WONDER_DICTS } from '../temples/the034/wonders';
+for (const [l, d] of Object.entries(WONDER_DICTS)) registerLanguage(l as Lang, d);
 
 // ---------------------------------------------------------------------------
 // Temple passport: seals for places visited and practices tried (this device only)
@@ -276,6 +280,8 @@ class App {
   fest!: Festivals;
   /** the visitor's own plot in the Field of Merit garden (src/app/garden.ts) */
   garden!: Garden;
+  /** rare wonders: apsaras, auspicious clouds, rainbow, moonlit lotus, cranes (src/app/wonders.ts) */
+  wonders!: Wonders;
 
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
@@ -349,6 +355,12 @@ class App {
       world: this.world, runner: this.runner, sound: this.sound, toast, esc,
       modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
       today: () => ymdKey(this.fest.today),
+    });
+    this.wonders = new Wonders({
+      world: this.world, runner: this.runner, sound: this.sound, camera: () => this.camera, toast, esc,
+      today: () => this.fest.today, zone: () => this.zone?.id ?? null, reduced: () => reducedMotion.matches,
+      seal: (id) => { const k = 'wonder:' + id; if (passport.seals[k]) return false; passport.seals[k] = Date.now(); savePassport(); toast('🔴 ' + t('wonders.seal', { name: t(`wonder.${id}.name`) }), 5000); return true; },
+      hasSeal: (id) => passport.seals['wonder:' + id],
     });
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
@@ -566,6 +578,7 @@ class App {
     for (const p of this.peers.values()) vis.push(p.av.root.position);
     this.world.update(now, dt, this.camera.position, c.pos, this.camera);
     this.fest.update(now, dt);
+    this.wonders.update(now, dt);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
     this.updateZone();
     // audio listener & ambience
@@ -1057,6 +1070,7 @@ class App {
       <h3>${esc(t('passport.practices'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('do:')).map(seal).join('')}</div>
       <h3>${esc(t('passport.hidden'))}</h3><div class="seals">${FIND_KEYS.map((k) => have(k) ? seal(k) : `<div class="seal" data-seal="${esc(k)}"><i>${esc(t('explore.unknown'))}</i><span>${esc(t('explore.notFound'))}</span></div>`).join('')}</div>
       <h3>${esc(t('fest.seals'))}</h3><p class="tiny muted">${esc(t('fest.sealsNote'))}</p><div class="seals fest-seals">${this.fest.sealsHtml()}</div>
+      <h3>✨ ${esc(t('wonders.seals'))}</h3><p class="tiny muted">${esc(t('wonders.sealsNote'))}</p><div class="seals wonder-seals">${this.wonders.sealsHtml()}</div>
       <p><button class="ghost" id="passport-explore">🧭 ${esc(t('explore.title'))}</button> <button class="ghost" id="passport-fest">🏮 ${esc(t('fest.title'))}</button></p>
       ${verses.length ? `<h3>${esc(t('passport.verses'))}</h3><div class="list">${verses.map((l) => `<button class="ghost" data-verse="${l.n}">${esc(t('fortune.lot', { n: l.n }))} · ${esc(t('fortune.grade' + l.grade))}</button>`).join('')}</div>` : ''}
       <div class="row gap"><button class="ghost" id="passport-share">${esc(t('share.card'))}</button><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></div>`);
@@ -1095,6 +1109,7 @@ class App {
       <div class="passport-count"><b id="explore-n">${esc(t('explore.count', { k: found.length, total: HIDDEN.length }))}</b><div class="bar" role="progressbar" aria-labelledby="explore-n" aria-valuemin="0" aria-valuemax="${HIDDEN.length}" aria-valuenow="${found.length}"><i style="width:${Math.round((found.length / HIDDEN.length) * 100)}%"></i></div></div>
       <p class="small">${esc(t('explore.passport', { n, total: SEAL_KEYS.length }))} · <button class="text-btn" id="explore-passport">📕 ${esc(t('explore.openPassport'))}</button></p>
       <h3 id="explore-h-hidden">${esc(t('explore.hidden'))}</h3><ul class="finds" aria-labelledby="explore-h-hidden">${places}</ul>
+      ${this.wonders.journalHtml()}
       <h3 id="explore-h-zones">${esc(t('explore.visited'))}</h3><ul class="zones-visited" aria-labelledby="explore-h-zones">${zones}</ul></div>`);
     $('explore-passport').onclick = () => this.openPassport();
   }

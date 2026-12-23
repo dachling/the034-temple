@@ -29,6 +29,7 @@ await build({
       export { ACCESS_DICTS, TOUR_PATH } from './src/temples/the034/access';
       export { HALL_DICTS, HALL_ETIQUETTE, HALL_LEGENDS, HALL_STAMPS } from './src/temples/the034/halls';
       export { GARDEN_DICTS, GARDEN_ETIQUETTE, GARDEN_STAMPS } from './src/temples/the034/garden';
+      export { WONDER_DICTS } from './src/temples/the034/wonders';
       export { LANGS } from './src/engine/types';`,
     resolveDir: root, loader: 'ts',
   },
@@ -44,7 +45,7 @@ const LOTUS_ETIQUETTE = { ...D.LOTUS_ETIQUETTE, ...D.HALL_ETIQUETTE, ...D.GARDEN
 const RITUAL_STAMPS = [...D.RITUAL_STAMPS, ...D.HALL_STAMPS, ...D.GARDEN_STAMPS];
 
 // one dictionary per language, merged in the same order as the 3D app registers them
-const dicts = Object.fromEntries(LANGS.map((l) => [l, Object.assign({}, D.LOTUS_DICTS[l], D.PET_DICTS[l], D.HIDDEN_DICTS[l], D.ACCESS_DICTS[l], D.DICTS[l], D.FEATURE_DICTS[l], D.LEGEND_DICTS[l], D.HALL_DICTS[l], D.GARDEN_DICTS[l])]));
+const dicts = Object.fromEntries(LANGS.map((l) => [l, Object.assign({}, D.LOTUS_DICTS[l], D.PET_DICTS[l], D.HIDDEN_DICTS[l], D.ACCESS_DICTS[l], D.DICTS[l], D.FEATURE_DICTS[l], D.LEGEND_DICTS[l], D.HALL_DICTS[l], D.GARDEN_DICTS[l], D.WONDER_DICTS[l])]));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Localised text plus the language it really is in (missing translations fall back to English). */
 const loc = (o, l) => (o[l] ? [o[l], l] : [o.en, 'en']);

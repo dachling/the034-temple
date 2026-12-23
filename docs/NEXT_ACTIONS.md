@@ -63,6 +63,8 @@ KNOWN_ISSUES.md.
 
 **Phase 5 personal garden (2026-12-23)**: ~~personal gardens~~ built: 福田园 Field of Merit Garden (zone `garden`, east meadow) with the visitor's own plot, six plants, dedication of merit, daily watering, offering, 2 new passport seals (`do:garden`, `do:gardenOffer`; passport total now 59). 8 new e2e checks. **Live 2026-12-23 01:02 MYT at 203d16f** (CI #50 green, bundle index-BDfxEHw8.js; live screenshots of the gate, the plot panel and watering, no errors). **Owner decision 2026-12-22: no AI guide for now.** Next in the roadmap: animal companions, cooperative experiences, Phase 2 polish (materials, water, audio), mythical experiences.
 
+**Phase 6 mythical experiences (2026-12-23, branch `phase6-mythic`, not merged)**: ~~mythical experiences~~ built: five rule-based wonders (飞天 apsaras, 祥云佛光, rainbow after rain, 月下莲开, cranes at sunrise), a ✨ Wonders section in the Explorer's Journal, seals beside the passport (`wonder:<id>`, not in its total), test hooks `__t034.wonders.force/setAuto/rules`. 13 new e2e checks. Full e2e 255/255 locally; worst view 857 draw calls with all five forced (medium), wonders' own calls ≤ 19. Waiting for the coordinator to merge (touches `main.ts`, `style.css`, `build-tour.mjs`, `e2e.mjs` with small appended blocks only).
+
 **Next engineering work**: keep under 1,000 calls; next cuts if scenery grows: pond (about 109 calls), waterfall (50), pet/NPC groups (about 12 each). Profile with world group names (`drawprofile.mjs`). KI-20 (low).
 
 ## Blockers needing the owner
