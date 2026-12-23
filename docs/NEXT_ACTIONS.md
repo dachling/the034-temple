@@ -4,6 +4,39 @@ This file is the handover for the next session (the brief's NEXT_EXECUTION_HANDO
 Read it with FEATURE_INVENTORY.md (what exists and how it is proven) and
 KNOWN_ISSUES.md.
 
+## Owner decisions and working rules (read first, on any device)
+
+Standing decisions by the owner. A new session on another computer must follow them.
+
+| Date | Decision |
+|---|---|
+| 2026-12-20 | Always brand the site **灵山寺 / Lingshan Temple Online**. Never "the034" in visible branding. |
+| 2026-12-21 | The **大悲殿 Thousand-Armed Guanyin hall** stays. Improve it, never remove it. |
+| 2026-12-22 | **No AI guide for now.** 小莲, Ask a monk and every guide stay rule-based; no paid AI service. |
+| 2026-12-20 | No real chanting recordings until licensing is settled (KI-3). No donations or payments on the site (owner's legal and payment call). |
+| 2026-12-22/23 | Standing authority ("Approve all", "Proceed to do whatever necessary until full completion", "Keep going, expedite"): build, merge into `main`, push and let it deploy **once the full e2e and the draw-call sweeps pass locally**. No need to ask before each merge. |
+
+Always ask the owner first, even with that authority:
+- DNS changes. Show a summary before saving each change. `www` stays a CNAME. Leave MX, TXT (including the Google verification record), NS, SRV and every other record unchanged.
+- Payments, external messages or emails, publishing outside this site, and anything that cannot be undone.
+
+Security:
+- The owner types their own passwords into the browser. Never ask for passwords in chat.
+- Never print or paste the server's `/opt/the034/deploy/.env`.
+- This repository is **public**: never commit secrets, server addresses, personal details or the owner's contact information.
+
+How the owner likes to work:
+- Plain explanations ("explain like I'm 12") for server and deployment steps.
+- Answer first, then the reasons. Malaysia time (MYT).
+- Use parallel sessions or subagents in git worktrees to go faster.
+- When asked to "continue", resume from this file.
+
+Engineering rules learned the hard way:
+- **Draw-call budget:** every view must stay under 1,000 calls on ordinary *and* festival days. Run both sweeps before merging.
+- **CI runs in software (SwiftShader) and is about 5× slower.** In tests, wait with `until()` on state or events, never on fixed times or frame counts. Prefer in-page clicks to Playwright pointer clicks. Never build a second 3D temple in one test. Load tour pages with `waitUntil: 'domcontentloaded'`.
+- The server deploys **only the newest commit on `main`, and only after its "test" check passes**. Pushing anything (even docs) while a run is in progress delays the release by a full CI cycle (about 45–70 min).
+- CI sets `COOP_LAMP_TARGET: 6` in `.github/workflows/ci.yml`. Production uses 108 lamps.
+
 ## State at 2026-12-22 (Malaysia time)
 
 - Live at https://www.the034.com (staging: https://staging.the034.com).
