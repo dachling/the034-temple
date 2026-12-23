@@ -189,3 +189,6 @@ export const THE034: TempleConfig = {
     { name: { en: 'Venerable Yuan', 'zh-Hans': '圆法师', 'zh-Hant': '圓法師', ko: '원 스님', ja: '円法師' }, route: [[-15, 8], [-15, -46], [15, -46], [15, 8]], robe: 0x8f9a8a, speed: 0.8 },
   ],
 };
+// Phase 6: cooperative practice. The 共燃心灯 lamp stand in the Main Buddha Hall and its place (see coop.ts)
+import { COOP_STRUCTURES, COOP_ZONE } from './coop';
+THE034.structures.push(...COOP_STRUCTURES); THE034.zones.push(COOP_ZONE);

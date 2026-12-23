@@ -12,7 +12,8 @@ jobs:
       # Playwright is a test-only tool, installed here rather than in package.json
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: npm start & sleep 3 && npm test
-        env: { DATA_FILE: /tmp/store.json }
+        # the lamps-together check completes a round: the test server's lamp target is lowered from 108 to 6
+        env: { DATA_FILE: /tmp/store.json, COOP_LAMP_TARGET: 6 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e, path: "tests/results.json\ntests/screenshots" }

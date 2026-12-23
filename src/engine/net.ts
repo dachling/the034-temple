@@ -7,7 +7,9 @@ export type ClientMsg =
   | { t: 'act'; k: string; d?: unknown }
   | { t: 'room'; room: string }
   | { t: 'mkroom'; kind: Exclude<RoomKind, 'public'> }
-  | { t: 'ping'; c: number };
+  | { t: 'ping'; c: number }
+  // Phase 6: cooperative practice (lamps together, laps round the pagoda, bowing together)
+  | { t: 'coop'; k: 'get' | 'lamp' | 'lap' | 'bow'; d?: string };
 
 export interface PeerState { id: string; name: string; /** public pseudonym (same as the board's author id) */ au?: string; look: AvatarLook; p: [number, number, number]; y: number; a: PoseId; v: number }
 
@@ -21,7 +23,12 @@ export type ServerMsg =
   | { t: 'session'; session: GroupSession | null }
   | { t: 'community'; item: unknown }
   | { t: 'pong'; c: number; s: number }
-  | { t: 'error'; msg: string };
+  | { t: 'error'; msg: string }
+  | CoopMsg;
+
+/** Phase 6: the room's shared counts, and what just happened (server/coop.ts) */
+export interface CoopState { lamps: number; lampTarget: number; glow: number; laps: number; lapTarget: number; perMin: number }
+export interface CoopMsg { t: 'coop'; s?: CoopState; k?: 'lamp' | 'lap'; ev?: 'lamp' | 'lap' | 'bowed'; by?: string; done?: 'lamps' | 'laps'; n?: number; rej?: 'slow' | 'far' | 'rest'; with?: string[] }
 
 export interface RoomInfo { id: string; n: number; cap: number }
 /** Private rooms (MP-06) are unlisted; their id is the invite code. A quiet room mutes others for meditation. */
