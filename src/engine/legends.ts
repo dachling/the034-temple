@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Built } from './architecture';
 import { makeRoof } from './architecture';
+import { POOL_WATER } from './water';
 import { Tex } from './textures';
 import { heightAt } from './terrain';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1330,7 +1331,7 @@ function lotusPool(p: P): Built {
   const w = p.w ?? 8, d = p.d ?? 4;
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(w + 0.6, 0.35, d + 0.6), STONE, 0, 0.17, 0));
-  const water = mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0x3f8a96, roughness: 0.08, metalness: 0.2 }), 0, 0.36, 0); water.rotation.x = -Math.PI / 2; g.add(water);
+  const water = mesh(new THREE.PlaneGeometry(w, d), POOL_WATER, 0, 0.36, 0); water.rotation.x = -Math.PI / 2; g.add(water); // shared, rippling (water.ts)
   const leaf = toon(0x4f9a45, 0.12, { side: THREE.DoubleSide });
   const leafGeo = new THREE.CircleGeometry(0.4, 12, 0.3, Math.PI * 2 - 0.3); leafGeo.rotateX(-Math.PI / 2);
   const cols = [0xf6a3bd, 0xffffff, 0xf9c2d2, 0xf6a3bd];

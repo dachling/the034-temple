@@ -63,6 +63,10 @@ RITUAL_STAMPS.push(...COOP_STAMPS);
 // Phase 6: mythical experiences (wonders seen at their own times; seals beside the passport)
 import { Wonders } from './wonders';
 import { WONDER_DICTS } from '../temples/the034/wonders';
+// Phase 2 polish: richer materials, living water, deeper ambience
+import { POLISH, polishMaterials } from '../engine/polish';
+import { Water } from '../engine/water';
+import { Ambience } from '../engine/ambience';
 for (const [l, d] of Object.entries(WONDER_DICTS)) registerLanguage(l as Lang, d);
 
 // ---------------------------------------------------------------------------
@@ -299,6 +303,10 @@ class App {
   coop!: Coop;
   /** rare wonders: apsaras, auspicious clouds, rainbow, moonlit lotus, cranes (src/app/wonders.ts) */
   wonders!: Wonders;
+  water!: Water;
+  ambience!: Ambience;
+  /** which shared materials carry the Phase 2 surface detail (for checks) */
+  polish = POLISH;
 
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
@@ -336,6 +344,7 @@ class App {
     let last = performance.now();
     // yield only when ~50 ms of work has piled up: enough to paint the bar, without slowing the build
     const breathe = async () => { if (performance.now() - last > 50) { await new Promise((r) => setTimeout(r, 0)); last = performance.now(); } };
+    polishMaterials(q); this.water = new Water(q); // before the world is built, so its shared materials carry the detail
     this.world = new World(CFG, { quality: q, season: prefs.season, weather: prefs.weather, time: prefs.time }, true, FAUNA_GROUPS);
     const steps: [number, string][] = [[0.12, 'load.land'], [0.3, 'load.halls'], [0.86, 'load.life']];
     for (const f of this.world.build()) {
@@ -343,6 +352,7 @@ class App {
       progress(f * 0.75, step); await breathe();
     }
     this.world.scene.add(this.lanternGroup);
+    this.water.attach(this.world.scene, this.world.apis, CFG.waterfallPos);
     this.controls = new Controls(this.renderer.domElement, this.camera, this.world);
     this.controls.firstPerson = prefs.firstPerson;
     this.controls.teleport(CFG.spawn[0], CFG.spawn[1], CFG.spawnFacing);
@@ -411,6 +421,13 @@ class App {
     this.sound.start(); // already started by the Enter click; this resumes it after an auto-enter
     if (prefs.background) this.sound.setBackground(true, L(CFG.name));
     if (CFG.waterfallPos) this.sound.setWaterfall(CFG.waterfallPos[0], 4, CFG.waterfallPos[1]);
+    const groves = CFG.structures.filter((d) => d.type === 'bamboo').map((d) => ({ x: d.pos[0], z: d.pos[1], r: Math.max((d.params?.w as number) ?? 20, (d.params?.d as number) ?? 14) / 2 }));
+    this.ambience = new Ambience(this.sound, () => this.controls && ({
+      pos: this.camera.position, frac: dayFraction(prefs.time), night: this.world.night, raining: this.world.rain, wind: this.world.windLevel,
+      indoor: !!this.world.interiorAt(this.controls.pos.clone().setY(this.controls.pos.y + 1)), quiet: !!this.here?.quiet,
+      water: this.water.bodies, groves,
+    }));
+    this.ambience.start();
     progress(1, 'load.ready');
     $('entry').hidden = true; $('entry-loading').hidden = true; $('hud').hidden = false;
     setTimeout(() => $('hint').style.opacity = '0', 9000);
@@ -621,7 +638,8 @@ class App {
     const fwd = new THREE.Vector3(); this.camera.getWorldDirection(fwd);
     const pc = CFG.pondCenter ?? [0, 0];
     const nearWater = Math.max(0, 1 - Math.hypot(c.pos.x - pc[0], c.pos.z - pc[1]) / 35);
-    this.sound.updateWorld({ pos: this.camera.position, fwd, nearWater, raining: this.world.rain, wind: this.world.windLevel, night: this.world.night }, dt);
+    this.sound.updateWorld({ pos: this.camera.position, fwd, nearWater, raining: this.world.rain, wind: this.world.windLevel, night: this.world.night, indoor: this.world.room ? 1 : 0 }, dt);
+    this.water.update(dt, this.camera.position, (this.world.scene.fog as THREE.Fog).color, reducedMotion.matches);
     // a little more exposure after dark keeps the night scene bright and readable
     this.renderer.toneMappingExposure = 0.95 + this.world.night * 0.3;
     this.renderer.render(this.world.scene, this.camera);

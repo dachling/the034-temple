@@ -14,9 +14,10 @@ export const DEFAULT_AUDIO: AudioPrefs = {
 export class SoundEngine {
   ctx?: AudioContext;
   private master?: GainNode;
-  private bus = {} as Record<Channel, GainNode>;
+  /** per-channel buses (read by the ambience layers in ambience.ts) */
+  readonly bus = {} as Record<Channel, GainNode>;
   private beds = {} as Partial<Record<Channel, GainNode>>; // per-bed level driven by world state
-  private noise?: AudioBuffer;
+  noise?: AudioBuffer;
   prefs: AudioPrefs;
   private chantStop?: () => void;
   /** Called once per chanted syllable with its index (from 0), and with -1 when the chanting stops (captions follow it). */
@@ -109,7 +110,7 @@ export class SoundEngine {
     this.waterfallPanner = p;
   }
 
-  private panner(x: number, y: number, z: number, ref = 4, max = 80) {
+  panner(x: number, y: number, z: number, ref = 4, max = 80) {
     const p = this.ctx!.createPanner();
     p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.maxDistance = max; p.rolloffFactor = 1.1;
     p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z;
@@ -122,21 +123,23 @@ export class SoundEngine {
   }
 
   /** Listener follows the camera; ambience levels follow the world. */
-  updateWorld(o: { pos: { x: number; y: number; z: number }; fwd: { x: number; y: number; z: number }; nearWater: number; raining: number; wind: number; night: number }, dt: number) {
+  updateWorld(o: { pos: { x: number; y: number; z: number }; fwd: { x: number; y: number; z: number }; nearWater: number; raining: number; wind: number; night: number; indoor?: number }, dt: number) {
     const ctx = this.ctx; if (!ctx) return;
     const L = ctx.listener; const t = ctx.currentTime;
     if (L.positionX) {
       L.positionX.setTargetAtTime(o.pos.x, t, 0.05); L.positionY.setTargetAtTime(o.pos.y, t, 0.05); L.positionZ.setTargetAtTime(o.pos.z, t, 0.05);
       L.forwardX.setTargetAtTime(o.fwd.x, t, 0.05); L.forwardY.setTargetAtTime(o.fwd.y, t, 0.05); L.forwardZ.setTargetAtTime(o.fwd.z, t, 0.05);
     }
-    this.beds.water?.gain.setTargetAtTime(o.nearWater * 0.5, t, 0.5);
-    this.beds.rain?.gain.setTargetAtTime(o.raining * 0.6, t, 1);
-    this.beds.wind?.gain.setTargetAtTime(0.12 + o.wind * 0.3, t, 1);
+    // indoors (Phase 2 polish) the outdoor beds fall back behind the walls
+    const out = 1 - 0.65 * (o.indoor ?? 0);
+    this.beds.water?.gain.setTargetAtTime(o.nearWater * 0.5 * out, t, 0.5);
+    this.beds.rain?.gain.setTargetAtTime(o.raining * 0.6 * (1 - 0.4 * (o.indoor ?? 0)), t, 1);
+    this.beds.wind?.gain.setTargetAtTime((0.12 + o.wind * 0.3) * out, t, 1);
     // birdsong during daylight, crickets-like chirps at night are skipped for calm
     this.birdTimer -= dt;
     if (this.birdTimer < 0) {
       this.birdTimer = 1.5 + Math.random() * 5;
-      if (o.night < 0.5 && o.raining < 0.5) this.bird();
+      if (o.night < 0.5 && o.raining < 0.5 && (o.indoor ?? 0) < 0.5) this.bird();
     }
   }
 

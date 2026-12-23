@@ -695,6 +695,35 @@ try {
   check('Ask a monk: available in Chinese', (await A.page.textContent('#modal-body')).includes('怎样上香'));
   await A.page.keyboard.press('Escape'); await A.page.selectOption('#hud-lang', 'en');
 
+  // ------------------------------------------------------------------ Phase 2 polish: materials, water, ambience (visitor A: to the pond, into a hall, then back where it was)
+  const polBack = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, c.yaw]; });
+  await teleport(A.page, 'pond');
+  await until(() => T(A.page, () => window.__t034.zone?.id === 'pond'), 15000);
+  const pol = await T(A.page, () => {
+    const a = window.__t034, P = a.polish, keys = a.renderer.info.programs.map((p) => p.cacheKey);
+    return { n: Object.keys(P.applied).length, kinds: new Set(Object.values(P.applied)).size, bump: P.bump, compiled: P.compiled, polProgs: keys.filter((k) => k.includes('|pol:')).length, waterProgs: keys.filter((k) => k.includes('|water')).length };
+  });
+  check('Polish: roofs, lacquer, gilt, stone, wood and plaster carry procedural detail on their shared materials (bump at medium)', pol.n >= 14 && pol.kinds === 7 && pol.bump && pol.compiled > 0 && pol.polProgs >= 5 && pol.waterProgs >= 1, JSON.stringify(pol));
+  const wat0 = await T(A.page, () => ({ t: window.__t034.water.stats.time, r: window.__t034.water.stats.rises }));
+  const rose = await until(() => T(A.page, (r0) => window.__t034.water.stats.rises > r0, wat0.r), 20000); // a koi rises in the pond beside A
+  const wat = await T(A.page, () => { const W = window.__t034.water; return { bodies: W.bodies.length, pond: W.bodies.some((b) => Math.hypot(b.x + 62, b.z - 30) < 2 && b.r > 9), fall: W.bodies.some((b) => b.fall), ...W.stats }; });
+  check('Water: pond, waterfall pool and lotus pools ripple; food and rising koi start rings, and the surface animates', wat.bodies >= 4 && wat.pond && wat.fall && wat.fed >= 1 && !!rose && wat.ripples > wat.fed && wat.time > wat0.t && !wat.low, JSON.stringify({ ...wat, wat0, rose: !!rose }));
+  const amb = await T(A.page, async () => { const S = window.__t034.ambience.stats, k0 = S.ticks; await new Promise((r) => setTimeout(r, 900)); return { layers: S.layers.join(','), ticking: S.ticks > k0, live: S.live, phase: S.phase, ...S.levels }; });
+  check('Ambience: trickle, rustle, room tone and creature layers run on their own timer; the pond trickles nearby by day', amb.layers === 'trickle,rustle,roomTone,creatures' && amb.ticking && amb.live && amb.phase === 'day' && amb.trickle > 0.05 && amb.room < 0.01, JSON.stringify(amb));
+  const hush = await T(A.page, () => {
+    const a = window.__t034, S = a.ambience.stats, here = a.here;
+    a.here = { ...(here ?? {}), quiet: true }; a.ambience.tick(); const quiet = { q: S.quiet, trickle: S.levels.trickle, rustle: S.levels.rustle };
+    a.here = here; a.ambience.tick(); const normal = S.levels.trickle;
+    a.sound.prefs.muted = true; a.ambience.tick(); const mutedLive = S.live;
+    a.sound.prefs.muted = false; a.ambience.tick();
+    return { quiet, normal, mutedLive, back: S.live };
+  });
+  check('Ambience: a quiet room softens it, and nothing is scheduled while sound is muted', hush.quiet.q && hush.quiet.trickle < hush.normal && hush.mutedLive === false && hush.back === true, JSON.stringify(hush));
+  await teleport(A.page, 'mainHall');
+  const inside = await until(() => T(A.page, () => { const S = window.__t034.ambience.stats; return S.indoor && S.levels.room > 0.02 && S.levels.trickle < 0.01; }), 12000);
+  check('Ambience: inside a hall a soft room tone fades in and the pond falls away', !!inside, JSON.stringify(await T(A.page, () => { const S = window.__t034.ambience.stats; return { indoor: S.indoor, ...S.levels }; })));
+  await T(A.page, ([x, z, y]) => window.__t034.controls.teleport(x, z, y), polBack);
+
   // ------------------------------------------------------------------ v1.3 Guanyin legends
   const legendInfo = await T(A.page, () => {
     const w = window.__t034.world; const ids = []; w.scene.traverse((o) => { if (o.userData?.structureId) ids.push(o.userData.structureId); });
