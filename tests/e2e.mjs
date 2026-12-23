@@ -55,6 +55,9 @@ const teleport = (page, zoneId) => T(page, (id) => { const a = window.__t034; co
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const audit = async (page, scope) => { await page.evaluate(AXE); return page.evaluate((s) => window.axe.run(s ? document.querySelector(s) : document, { resultTypes: ['violations'] }).then((r) => r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)), scope); };
 const clickAction = (page, id) => page.click(`#actions button[data-a="${id}"]`);
+// in-page click once the element exists: Playwright's pointer click waits for stable frames,
+// which CI's software renderer may not give for 30 s after a load (CI #54, #55, #59)
+const tapIn = async (page, sel, ms = 60000) => { await page.waitForSelector(sel, { state: 'attached', timeout: ms }); await page.evaluate((s) => document.querySelector(s).click(), sel); };
 const state = (page) => T(page, () => { const a = window.__t034; return { zone: a.zone?.id, pose: a.me.pose, act: a.runner.spec?.id ?? null, st: a.runner.state, count: a.runner.count, pos: a.controls.pos.toArray() }; });
 
 try {
@@ -872,10 +875,10 @@ try {
   // show location of an offering
   await teleport(A.page, 'incense'); await A.page.waitForTimeout(500);
   await T(A.page, () => window.__t034.community.create('lantern', 'Peace to all', 'Tester A', 0xffcc66));
-  await A.page.click('#btn-board'); await A.page.waitForSelector('#modal-body [data-k="lantern"]');
-  await A.page.click('#modal-body [data-k="lantern"]'); await A.page.waitForTimeout(400);
+  await tapIn(A.page, '#btn-board'); await A.page.waitForSelector('#modal-body [data-k="lantern"]', { state: 'attached', timeout: 30000 });
+  await tapIn(A.page, '#modal-body [data-k="lantern"]'); await A.page.waitForTimeout(400);
   const hasLoc = await A.page.isVisible('#modal-body [data-loc]');
-  if (hasLoc) await A.page.click('#modal-body [data-loc]');
+  if (hasLoc) await tapIn(A.page, '#modal-body [data-loc]');
   await until(async () => (await state(A.page)).zone === 'lanterns', 5000);
   check('Board: "show location" takes you to the offering', hasLoc && (await state(A.page)).zone === 'lanterns', `zone=${(await state(A.page)).zone}`);
   // keepsake card
@@ -889,12 +892,12 @@ try {
   await snap(A.page, `${SHOTS}/keepsake-card.png`);
   await A.page.keyboard.press('Escape');
   // background sound setting
-  await A.page.click('#btn-settings'); await A.page.check('#s-bg'); await A.page.click('#s-save');
+  await tapIn(A.page, '#btn-settings'); await A.page.waitForSelector('#s-bg', { state: 'attached', timeout: 30000 }); await T(A.page, () => { document.querySelector('#s-bg').checked = true; }); await tapIn(A.page, '#s-save');
   check('Settings: background sound can be switched on', await T(A.page, () => window.__t034.sound.background && JSON.parse(localStorage.getItem('t034.prefs')).background === true));
-  await A.page.click('#btn-settings'); await A.page.uncheck('#s-bg'); await A.page.click('#s-save');
+  await tapIn(A.page, '#btn-settings'); await A.page.waitForSelector('#s-bg', { state: 'attached', timeout: 30000 }); await T(A.page, () => { document.querySelector('#s-bg').checked = false; }); await tapIn(A.page, '#s-save');
   check('Settings: background sound can be switched off', await T(A.page, () => !window.__t034.sound.background));
   // invite link puts a friend in the same room
-  await A.page.click('#btn-visitors');
+  await tapIn(A.page, '#btn-visitors');
   check('Invite: visitors panel offers an invite link', await A.page.isVisible('#invite-btn'));
   await A.page.keyboard.press('Escape');
   // ------------------------------------------------------------------ Phase 6: cooperative practice, A and B together
@@ -1057,7 +1060,7 @@ try {
     const p = await ctx.newPage();
     await p.goto(BASE + '/?lang=en');
     await p.fill('#entry-name', 'Guest');
-    await p.click('#entry-go');
+    await tapIn(p, '#entry-go');
     const shown = await p.waitForSelector('#entry-fail:not([hidden])', { timeout: 90000 }).then(() => true, () => false);
     const st = await p.evaluate(() => ({ loading: !document.querySelector('#entry-loading').hidden, msg: document.querySelector('#entry-fail-msg').textContent, tour: document.querySelector('#entry-tour').getAttribute('href'), auto: sessionStorage.getItem('t034.entered') }));
     check(`3D start-up failure (${mode}): clear message and no-3D link, not stuck loading`, shown && !st.loading && st.msg.length > 20 && st.tour === '/tour/' && !st.auto, JSON.stringify(st));
@@ -1067,11 +1070,11 @@ try {
   // ------------------------------------------------------------------ first-visit welcome tour
   await T(A.page, () => { localStorage.removeItem('t034.oriented'); window.__t034.maybeOrient(); });
   const o1 = await T(A.page, () => ({ shown: !document.querySelector('#orient').hidden, step: document.querySelector('#orient').dataset.step, text: document.querySelector('#orient-text').textContent }));
-  await A.page.click('#orient-next');
+  await tapIn(A.page, '#orient-next');
   const o2 = await T(A.page, () => ({ step: document.querySelector('#orient').dataset.step, pulse: document.querySelector('#actions').classList.contains('pulse') }));
-  await A.page.click('#orient-next');
+  await tapIn(A.page, '#orient-next');
   const o3 = await T(A.page, () => ({ step: document.querySelector('#orient').dataset.step, pulse: document.querySelectorAll('.pulse').length, btn: document.querySelector('#orient-next').textContent }));
-  await A.page.click('#orient-next');
+  await tapIn(A.page, '#orient-next');
   const oEnd = await T(A.page, () => ({ hidden: document.querySelector('#orient').hidden, seen: localStorage.getItem('t034.oriented'), pulse: document.querySelectorAll('.pulse').length }));
   await T(A.page, () => window.__t034.maybeOrient());
   const oAgain = await T(A.page, () => document.querySelector('#orient').hidden);
