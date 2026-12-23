@@ -30,7 +30,7 @@ export async function roomsChecks({ visitor, check, until, T, BASE }) {
 
   // ---- a stranger neither sees it nor gets in with a wrong code
   const R = await visitor('Room Stranger', low, small, 'en', '&room=AAAAAAAAAAAA');
-  await until(async () => !!(await T(R.page, () => window.__t034?.net?.status === 'online' && window.__t034.roomError)), 60000, 500);
+  await until(async () => !!(await T(R.page, () => window.__t034?.net?.status === 'online' && window.__t034.roomError)), 150000, 500); // CI's software renderer can take minutes to start a fourth visitor
   const rv = await T(R.page, () => { const a = window.__t034; return { room: a.net.room, err: a.roomError, toast: document.querySelector('#toasts').textContent, list: a.rooms.map((r) => r.id), peers: [...a.peers.values()].map((p) => p.state.name) }; });
   check('Private rooms: a wrong code is rejected and the visitor is placed in a public room', rv.err === 'room-invalid' && /^\d+$/.test(rv.room), JSON.stringify(rv));
   check('Private rooms: not in the public room list a third visitor sees', !rv.list.includes(code) && !rv.peers.includes('Room Host') && rv.list.every((id) => /^\d+$/.test(id)), JSON.stringify(rv.list));

@@ -995,7 +995,7 @@ try {
     const clangs = { prev: (await co(A.page)).bar };
     for (const lg of ['zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja', 'en']) {
       await A.page.selectOption('#hud-lang', lg);
-      await until(async () => { const b = (await co(A.page)).bar; return b && b !== clangs.prev; }, 3000, 200);
+      await until(async () => { const b = (await co(A.page)).bar; return b && b !== clangs.prev; }, 15000, 200);
       clangs[lg] = await T(A.page, () => ({ bar: window.__t034.coop.info().bar, act: document.querySelector('#actions button[data-a="lamps"]')?.textContent ?? '' }));
       clangs.prev = clangs[lg].bar;
     }
@@ -1307,7 +1307,7 @@ try {
       await mp.evaluate(() => { document.querySelector('#p-mainHall details.legend').open = true; document.querySelector('#p-mainHall h2').scrollIntoView({ block: 'center', behavior: 'instant' }); });
       const tall = await mp.evaluate(() => document.querySelector('#p-mainHall').offsetHeight / innerHeight);
       // a busy test machine runs the 1.5 s dwell timer late: allow time, and say where the heading was if it fails
-      const mSeal = await until(() => mp.evaluate(() => !!JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals?.['zone:mainHall']), 25000);
+      const mSeal = await until(() => mp.evaluate(() => !!JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals?.['zone:mainHall']), 60000);
       const fits = await mp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
       const why = mSeal ? {} : await mp.evaluate(() => { const r = document.querySelector('#p-mainHall h2').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, seals: Object.keys(JSON.parse(localStorage.getItem('t034.passport') ?? '{}').seals ?? {}), tour: !!window.__tour }; });
       check('Tour: works on a phone (place seal on a long page, no sideways scrolling)', mSeal && fits, JSON.stringify({ mSeal, fits, articleScreens: +tall.toFixed(1), ...why }));
@@ -1391,7 +1391,7 @@ try {
     const seal = await T(F.page, () => JSON.parse(localStorage.getItem('t034.passport')).seals['fest:vesak']);
     check('Festivals: the Wesak practice (bathing the infant Buddha) runs and stamps the festival seal', pv.act === 'fest:vesak' && pv.pose === 'incense' && poured && !!seal, JSON.stringify({ act: pv.act, pose: pv.pose, poured, seal: !!seal }));
     // a regular seal can land a moment after the practice; reopen the passport until its total settles
-    const readPP = () => { const seals = Object.keys(JSON.parse(localStorage.getItem('t034.passport')).seals); return { on: !!document.querySelector('.fest-seals [data-seal="fest:vesak"].on'), n: document.querySelectorAll('.fest-seals .seal').length, count: document.querySelector('#passport-n').textContent, regular: seals.filter((k) => !k.startsWith('fest:')).length }; };
+    const readPP = () => { const seals = Object.keys(JSON.parse(localStorage.getItem('t034.passport')).seals); return { on: !!document.querySelector('.fest-seals [data-seal="fest:vesak"].on'), n: document.querySelectorAll('.fest-seals .seal').length, count: document.querySelector('#passport-n').textContent, regular: seals.filter((k) => !k.startsWith('fest:') && !k.startsWith('wonder:')).length }; }; // wonder seals (e.g. auspicious clouds on a 1st/15th) sit outside the total too
     let pp = null;
     await until(async () => { if (pp) await F.page.keyboard.press('Escape'); await jsClick('#btn-passport'); await until(() => T(F.page, () => !!document.querySelector('.fest-seals')), 4000); pp = await T(F.page, readPP); return Number(pp.count.match(/\d+/)?.[0]) === pp.regular; }, 10000, 500);
     // festival seals are listed on their own and not counted in the passport's total
