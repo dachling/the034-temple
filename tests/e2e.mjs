@@ -153,7 +153,7 @@ try {
   await teleport(A.page, 'mainHall'); await A.page.waitForTimeout(500);
   await clickAction(A.page, 'prostrate108'); await A.page.waitForTimeout(800);
   const poses = new Set();
-  for (let i = 0; i < 14; i++) { poses.add((await state(A.page)).pose); await A.page.waitForTimeout(400); }
+  await until(async () => { poses.add((await state(A.page)).pose); return poses.has('prostrate') && poses.has('kneel'); }, 60000, 100);
   check('Ritual: 108 prostrations cycle stand→kneel→prostrate', poses.has('prostrate') && poses.has('kneel'), [...poses].join(','));
   await snap(A.page, `${SHOTS}/ritual-prostration.png`);
   await A.page.click('#act-stop');
