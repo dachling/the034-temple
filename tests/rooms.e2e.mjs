@@ -41,9 +41,9 @@ export async function roomsChecks({ visitor, check, until, T, BASE }) {
   await R.ctx.close().catch(() => {});
 
   // ---- mute: greetings disappear, the avatar stays
-  await greet(P.page);
-  check('Private rooms: greetings reach the friend in the room', await until(async () => (await sprites(Q.page, 'Room Host')) >= 2, 15000), `sprites=${await sprites(Q.page, 'Room Host')}`);
-  await until(async () => (await sprites(Q.page, 'Room Host')) < 2, 15000, 300); // the bubble fades after 4 s
+  // greet again on each try: on CI's sub-1 fps runner one bubble can come and go between two looks (CI #57)
+  check('Private rooms: greetings reach the friend in the room', await until(async () => { await greet(P.page); return (await sprites(Q.page, 'Room Host')) >= 2; }, 40000, 2000), `sprites=${await sprites(Q.page, 'Room Host')}`);
+  await until(async () => (await sprites(Q.page, 'Room Host')) < 2, 30000, 300); // the bubble fades after 4 s
   await tap(Q.page, '#btn-visitors');
   await until(() => Q.page.isVisible(`#modal-body [data-mute="${qSees.id}"]`), 15000);
   await tap(Q.page, `#modal-body [data-mute="${qSees.id}"]`);
