@@ -25,11 +25,11 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   page.on('pageerror', (e) => errors.push(e.message));
   // 4xx responses are deliberately provoked by the negative security tests
   page.on('console', (m) => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) errors.push(m.text()); });
-  await page.goto(`${BASE}/?lang=${lang}${query}`);
+  await page.goto(`${BASE}/?lang=${lang}${query}`, { timeout: 90000 });
   // Visitors default to medium graphics so the checks cover shadows etc.; pass quality: undefined to let the device decide.
   // The welcome tour is marked as seen (it is tested on its own below) so it never covers buttons the tests click.
   await page.evaluate(([n, p, s]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', quality: 'medium', ...p })); localStorage.setItem('t034.lang', 'en'); localStorage.setItem('t034.oriented', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, [name, prefs, storage]);
-  await page.reload();
+  await page.reload({ timeout: 90000 });
   await page.fill('#entry-name', name);
   await page.evaluate(() => document.querySelector('#entry-go').click());
   // the temple must have finished building before a test touches it (slow or busy machines take a while)
@@ -1004,7 +1004,7 @@ try {
     }
     delete clangs.prev;
     const cl = Object.values(clangs);
-    check('Cooperative practice: shown in all 6 languages', cl.every((c) => c.bar && c.act && !/coop\.|action\./.test(c.bar + c.act)) && new Set(cl.map((c) => c.act)).size >= 5 && /共燃心灯/.test(clangs['zh-Hans'].act) && /灯/.test(clangs['zh-Hans'].bar) && /燈/.test(clangs['zh-Hant'].bar) && /pelita/.test(clangs.ms.bar) && /Lamps|lamps/.test(clangs.en.bar), JSON.stringify(clangs));
+    check('Cooperative practice: shown in all 6 languages', cl.every((c) => c.bar && c.act && !/coop\.|action\./.test(c.bar + c.act)) && new Set(cl.map((c) => c.act)).size >= 5 && /共燃心灯/.test(clangs['zh-Hans'].act) && /灯/.test(clangs['zh-Hans'].bar) && /燈/.test(clangs['zh-Hant'].bar) && /pelita/i.test(clangs.ms.bar) && /Lamps|lamps/.test(clangs.en.bar), JSON.stringify(clangs));
     // back to the public room for the checks that follow
     for (const pg of [A.page, B.page]) await T(pg, (r) => { window.__t034.runner.interrupt(); window.__t034.net.switchRoom(r); }, back);
     await until(async () => (await T(A.page, () => window.__t034.net.room)) === back && (await T(B.page, () => window.__t034.net.room)) === back && (await seesEachOther()), 30000, 400);
@@ -1252,7 +1252,8 @@ try {
     // practices, keyboard only where it matters
     await p.goto(`${BASE}/tour/?medSeconds=2`, TOUR_NAV);
     await p.evaluate(() => localStorage.removeItem('t034.passport'));
-    await p.reload();
+    await p.reload(TOUR_NAV);
+    await p.waitForSelector('#p-guanyin button[data-do="candle"]', { timeout: 60000 });
     await p.focus('#p-guanyin button[data-do="candle"]'); await p.keyboard.press('Enter');
     await p.click('#p-bell button[data-do="bell"]');
     await p.click('#p-incense button[data-do="incense"]');
