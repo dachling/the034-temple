@@ -12,6 +12,8 @@ import { HALL_BUILDERS } from './halls';
 Object.assign(BUILDERS, HALL_BUILDERS); // WD-05 halls: Ksitigarbha, arhats, drum tower & drum, hall furnishings
 import { GARDEN_BUILDERS } from './garden';
 Object.assign(BUILDERS, GARDEN_BUILDERS); WORLD_SPACE.add('meritGarden'); // Phase 5: the Field of Merit garden
+import { COOP_BUILDERS } from './coop';
+Object.assign(BUILDERS, COOP_BUILDERS); // Phase 6: the 共燃心灯 lamp stand (static) and its flames (live)
 
 Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS, MAINHALL_BUILDERS);
 WORLD_SPACE.add('gardenTrees');

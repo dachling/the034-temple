@@ -226,3 +226,12 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .garden-kind:has(input:checked) { border-color: #8a5a2b; background: rgba(201, 162, 74, 0.14); }
 .garden-kind input { margin-top: 3px; }
 .garden select { min-height: 36px; padding: 4px 8px; border-radius: 8px; }
+
+/* Phase 6: cooperative practice: the room's shared count, and the closing verse */
+.coop-bar { position: fixed; top: 136px; left: 50%; transform: translateX(-50%); background: var(--glass-dark); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14px; z-index: 5; box-shadow: var(--shadow); pointer-events: none; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+.coop-verse { position: fixed; top: 30%; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); background: rgba(40, 24, 10, .82); color: #fff3d6; border-radius: 16px; padding: 16px 20px; text-align: center; z-index: 30; box-shadow: var(--shadow); pointer-events: none; transition: opacity 1.2s; }
+.coop-verse.fade { opacity: 0; }
+.coop-verse .coop-done { font-weight: 600; margin: 0 0 8px; }
+.coop-verse .coop-text { font-size: 17px; line-height: 1.6; margin: 0 0 6px; }
+.coop-verse .coop-src { font-size: 12px; opacity: .8; margin: 0; }
+@media (max-width: 600px) { .coop-bar { top: 124px; font-size: 13px; } }

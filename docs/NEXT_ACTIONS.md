@@ -7,7 +7,7 @@ KNOWN_ISSUES.md.
 ## State at 2026-12-22 (Malaysia time)
 
 - Live at https://www.the034.com (staging: https://staging.the034.com).
-- **To update the site**: push to `main`. CI runs the 248-check e2e suite (~20–37 min on
+- **To update the site**: push to `main`. CI runs the 261-check e2e suite (~20–37 min on
   GitHub's software-GPU runner). The server deploys the new commit within ~5 minutes of a
   green run (`deploy/auto-update.sh`, log `/var/log/the034-update.log`).
 - Brand: always **灵山寺 / Lingshan Temple Online** (owner decision 2026-12-20).
@@ -64,6 +64,7 @@ KNOWN_ISSUES.md.
 **Phase 5 personal garden (2026-12-23)**: ~~personal gardens~~ built: 福田园 Field of Merit Garden (zone `garden`, east meadow) with the visitor's own plot, six plants, dedication of merit, daily watering, offering, 2 new passport seals (`do:garden`, `do:gardenOffer`; passport total now 59). 8 new e2e checks. **Live 2026-12-23 01:02 MYT at 203d16f** (CI #50 green, bundle index-BDfxEHw8.js; live screenshots of the gate, the plot panel and watering, no errors). **Owner decision 2026-12-22: no AI guide for now.** Next in the roadmap: animal companions, cooperative experiences, Phase 2 polish (materials, water, audio), mythical experiences.
 
 **Phase 5 animal companions (2026-12-23)**: ~~animal companions~~ built: adopt one of 3 kittens or 3 puppies with a name from a fixed list (no typed names); it follows at your shoulder, sits when you stop, lies down beside you when you meditate or pray; one pat a day builds the bond (new friends 1 day, good friends 3, inseparable 7); never hungry, never leaves; two-tap goodbye. Others in the room see the animal (never its name) and the hearts; the server accepts only the 6 ids. New passport seal `do:companionPat` (total 60). 6 new e2e checks (248 in all). Peer LOD: own companion +15–19 draw calls, at most ~+31 for seven.
+**Phase 6 cooperative experiences (2026-12-23, merged into main after the animal companions)**: ~~cooperative experiences~~ built: 共燃心灯 lamps together (108-lamp stand in the 大雄宝殿, new zone `lamps`; room count kept by the server for the Malaysian day; 3 lamps a minute per visitor; verse, seal `do:lampsTogether` and a minute of full glow at the target), 绕塔 round the pagoda together (clockwise laps add up; 3 shared laps; seal `do:pagodaTogether`), bowing together (2+ visitors at the same altar within 6 s). Passport total 59 → 62. **CI needs `COOP_LAMP_TARGET: 6`** (set in `.github/workflows/ci.yml` on the branch) so the e2e can finish a round; pushing a workflow change needs a token with the `workflow` scope. Full e2e **255/255** locally (242 + 13 new). Draw calls: the stand merges into existing batches (static meshes 142 on both `main` and the branch); flames + halo add at most **+2** in any view (same-instant on/off check over every zone × 8 headings). Sweep (zones × 8 headings, medium + high, ordinary + 9 decoration days): branch worst 846 medium / 886 high; `main` same method 846 / 836 (moving actors make single views vary by ±30).
 
 **Next engineering work**: keep under 1,000 calls; next cuts if scenery grows: pond (about 109 calls), waterfall (50), pet/NPC groups (about 12 each). Profile with world group names (`drawprofile.mjs`). KI-20 (low).
 

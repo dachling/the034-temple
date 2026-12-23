@@ -72,6 +72,7 @@ on aspiration alone.
 | MP-04 | Community offerings with moderation, edit and delete of own items | F | 5 "Community / Moderation / Security" checks |
 | MP-05 | AI monks, clearly labelled; Ask a monk (scripted answers) | F | 6 "AI monks / Ask a monk" checks |
 | MP-06 | Family / private / quiet rooms (unlisted, server-made 12-character codes, cap 12, rate-limited), mute / block kept on the device | F | 15 "Private rooms / Mute / Block / Quiet room" checks (`tests/rooms.e2e.mjs`) |
+| MP-07 | Cooperative practice in your room (server-relayed, `server/coop.ts`): 共燃心灯 lamps together on a 108-lamp stand in the 大雄宝殿 (zone `lamps`; the room's count is kept for the Malaysian day so a solo visitor can finish over time; 3 lamps a minute per visitor; at the target everyone present gets the Platform Sutra verse, seal `do:lampsTogether`, and the stand shines for a minute before a new round); 绕塔 round the pagoda together (clockwise laps, walked or with 🔄, add to a shared count; 3 laps; Lotus Sutra dedication verse; seal `do:pagodaTogether`); bowing together at the same altar within 6 s (soft bowl, "bowed together with N others"). Mute/block: muted visitors are not named, blocked ones not counted; quiet rooms: no sounds from others. 6 languages; Little Lotus note; in the 2D tour. No personal data kept | F | 13 "Lamps together / Round the pagoda / Bowing together / Cooperative practice" checks (2026-12-23) |
 
 ## 6. Personal
 

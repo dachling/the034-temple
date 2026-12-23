@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { Store, type Item } from './store';
+import { createCoop } from './coop';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -24,6 +25,8 @@ const MAX_PRIVATE_ROOMS = Number(process.env.MAX_PRIVATE_ROOMS ?? 2000); // per 
 const PRIVATE_ROOM_TTL = 24 * 3600e3;                                    // an empty private room is kept a day
 const BAD_CODES_PER_IP = 20;                                             // failed code look-ups per IP per 10 minutes
 const CODE_RE = /^[A-Za-z0-9_-]{12}$/;                                   // 9 random bytes, base64url: 72 bits
+// Phase 6: lamps lit and pagoda laps walked together, counted per room for the Malaysian day (server/coop.ts)
+const coop = createCoop({ dataFile: process.env.DATA_FILE ?? 'data/store.json', send: (c, m) => send(c as Client, m) });
 
 // ---------------------------------------------------------------------------
 // Presence
@@ -118,6 +121,7 @@ function join(c: Client, r: Room) {
   const { rooms, total } = roomInfo(c.temple);
   send(c, { t: 'welcome', id: c.id, token: c.token, room: r.id, peers: [...r.clients.values()].filter((x) => x.id !== c.id).map(peerState), rooms, total, here: here(r), session: currentSession(r), serverTime: Date.now() });
   broadcast(r, { t: 'join', peer: peerState(c) }, c.id);
+  send(c, { t: 'coop', s: coop.state(r) });
 }
 
 function leave(c: Client) {
@@ -166,6 +170,7 @@ function onMessage(c: Client, raw: string) {
       join(c, nr);
       return;
     }
+    case 'coop': if (r && ++c.acts <= 4) coop.onMessage(c, r, m); return;
     case 'act': {
       if (!r || ++c.acts > 4) return;
       const k = clean(m.k, 16); const d = m.d;
@@ -459,5 +464,5 @@ setInterval(() => wss.clients.forEach((ws: any) => { if (ws.isAlive === false) r
 wss.on('connection', (ws: any) => { ws.isAlive = true; ws.on('pong', () => (ws.isAlive = true)); });
 
 server.listen(PORT, () => console.log(`[temple] listening on :${PORT} (dist=${DIST}, room cap=${ROOM_CAP})`));
-const shutdown = () => { store.flush(); process.exit(0); };
+const shutdown = () => { store.flush(); coop.flush(); process.exit(0); };
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);

@@ -316,15 +316,18 @@ try {
       const a = window.__t034; a.controls.teleport(1.5, 36, Math.PI);
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 1; i <= 8; i++) { a.controls.teleport(1.5, 36 - i * 0.6, Math.PI); await wait(150); }
-      for (let i = 0; i < 40; i++) { const p = a.pals.info().find((x) => x.owner === 'me'); if (Math.hypot(p.x - 1.5, p.z - (36 - 4.8)) < 1.6 && !p.moving) break; await wait(250); }
+      // up to 40 s: CI's software renderer draws only a few frames a second
+      for (let i = 0; i < 160; i++) { const p = a.pals.info().find((x) => x.owner === 'me'); if (Math.hypot(p.x - 1.5, p.z - (36 - 4.8)) < 1.6 && !p.moving) break; await wait(250); }
       const p = a.pals.info().find((x) => x.owner === 'me'); return { d: +Math.hypot(p.x - 1.5, p.z - 31.2).toFixed(2), moving: p.moving };
     });
     check('Companions: it follows you and stops beside you when you stop', far.d < 1.6 && !far.moving, JSON.stringify(far));
     // pat: hearts for both visitors, a passport seal, and the first day of the bond
+    // B counts the pats it is told about: on CI's slow renderer B may not draw a frame while the hearts last
+    await T(B.page, (id) => { const p = window.__t034.pals, r = p.react.bind(p); window.__cpats = 0; p.react = (o) => { if (o === id) window.__cpats++; return r(o); }; }, aId);
     await T(A.page, () => window.__t034.doAction('companionPat'));
     await until(async () => (await state(A.page)).act === 'companionPat', 8000);
-    const heartsA = await until(() => T(A.page, () => window.__t034.pals.hearts()), 5000, 200);
-    const heartsB = await until(() => T(B.page, () => window.__t034.pals.hearts()), 8000, 200);
+    const heartsA = await until(() => T(A.page, () => window.__t034.pals.hearts()), 8000, 200);
+    const heartsB = await until(() => T(B.page, () => window.__cpats), 15000, 200);
     await until(async () => (await state(A.page)).act === null, 30000, 300);
     const c1 = await T(A.page, () => { const c = window.__t034.companion.info(); return { bond: c.bond, level: c.level, today: c.pattedToday, seal: !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:companionPat'] }; });
     check('Companions: patting shows hearts to you and the visitor beside you, stamps the passport and starts your bond',
@@ -859,6 +862,114 @@ try {
   await A.page.click('#btn-visitors');
   check('Invite: visitors panel offers an invite link', await A.page.isVisible('#invite-btn'));
   await A.page.keyboard.press('Escape');
+  // ------------------------------------------------------------------ Phase 6: cooperative practice, A and B together
+  {
+    const back = await T(A.page, () => window.__t034.net.room);
+    const errs0 = [A.errors.length, B.errors.length];
+    const co = (pg) => T(pg, () => window.__t034.coop.info());
+    const seesEachOther = async () => (await T(A.page, () => [...window.__t034.peers.values()].some((p) => p.state.name === 'Tester B'))) && (await T(B.page, () => [...window.__t034.peers.values()].some((p) => p.state.name === 'Tester A')));
+    for (const pg of [A.page, B.page]) await T(pg, () => { window.__t034.runner.interrupt(); window.__t034.closeModal?.(); });
+    // a family room of their own keeps these checks apart from the day's other counts: A makes it, B follows its code
+    await T(A.page, () => window.__t034.net.send({ t: 'mkroom', kind: 'family' }));
+    const code = await until(async () => { const r = await T(A.page, () => window.__t034.net.room); return /^[A-Za-z0-9_-]{12}$/.test(r) && r; }, 20000);
+    await T(B.page, (c) => window.__t034.net.switchRoom(c), code);
+    await until(async () => (await T(B.page, () => window.__t034.net.room)) === code && (await seesEachOther()) && (await co(B.page)).s?.lamps === 0, 30000, 400);
+    await teleport(A.page, 'lamps'); await teleport(B.page, 'lamps');
+    await until(async () => (await state(A.page)).zone === 'lamps' && (await state(B.page)).zone === 'lamps' && !!(await co(A.page)).bar, 15000);
+    const lz = await T(A.page, () => ({ btn: !!document.querySelector('#actions button[data-a="lamps"]'), flames: !!window.__t034.world.apis.lampFlames, inHall: window.__t034.controls.pos.z < -28 && window.__t034.controls.pos.z > -44, bar: window.__t034.coop.info().bar, s: window.__t034.coop.s }));
+    check('Lamps together: a 108-lamp stand in the Main Buddha Hall, its own action, and the room\'s count for the day', lz.btn && lz.flames && lz.inHall && /0 \/ \d+/.test(lz.bar) && lz.s?.lamps === 0, JSON.stringify(lz));
+    const target = lz.s?.lampTarget ?? 108;
+    // A lights a lamp with the button: B sees the shared count rise, and is told who lit it
+    await T(B.page, () => (document.querySelector('#toasts').innerHTML = ''));
+    await T(A.page, () => document.querySelector('#actions button[data-a="lamps"]').click());
+    await until(async () => (await co(B.page)).s?.lamps === 1, 25000, 300);
+    const l1 = { a: await co(A.page), b: await co(B.page), toastB: await B.page.textContent('#toasts') };
+    check('Lamps together: a lamp lit by one visitor shows on the stand for everyone in the room, by name',
+      l1.a.s?.lamps === 1 && l1.b.s?.lamps === 1 && l1.a.flames?.shown === 1 && l1.b.flames?.shown === 1 && /Tester A lit a lamp/.test(l1.toastB) && /1 \/ /.test(l1.b.bar),
+      JSON.stringify({ a: l1.a.s, fa: l1.a.flames, fb: l1.b.flames, bar: l1.b.bar, toastB: l1.toastB.slice(0, 120) }));
+    // B mutes A: A's next lamp still counts for B, but A is no longer named to B
+    await T(B.page, () => { const p = [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester A'); localStorage.setItem('t034.muted', JSON.stringify([p.state.au || 'peer:Tester A'])); document.querySelector('#toasts').innerHTML = ''; });
+    await T(A.page, () => window.__t034.net.send({ t: 'coop', k: 'lamp' }));
+    await until(async () => (await co(B.page)).s?.lamps === 2, 15000, 300);
+    const mutedToast = await B.page.textContent('#toasts');
+    await T(B.page, () => localStorage.removeItem('t034.muted'));
+    check('Lamps together: a muted visitor\'s lamp counts but they are not named', (await co(B.page)).s?.lamps === 2 && !/Tester A/.test(mutedToast) && /A lamp was lit/.test(mutedToast), mutedToast.slice(0, 160));
+    // each visitor lights at most a few lamps a minute (the server checks every message)
+    await T(A.page, () => window.__t034.net.send({ t: 'coop', k: 'lamp' }));
+    await until(async () => (await co(A.page)).s?.lamps === 3, 15000, 300);
+    await T(A.page, () => { document.querySelector('#toasts').innerHTML = ''; window.__t034.net.send({ t: 'coop', k: 'lamp' }); });
+    await until(async () => (await co(A.page)).log.includes('rej:lamp:slow'), 15000, 300);
+    const slow = { a: await co(A.page), b: await co(B.page), toast: await A.page.textContent('#toasts') };
+    check('Lamps together: a 4th lamp within the minute is declined by the server, kindly', slow.a.log.includes('rej:lamp:slow') && slow.a.s?.lamps === 3 && slow.b.s?.lamps === 3 && /up to 3 a minute/.test(slow.toast), JSON.stringify({ log: slow.a.log, n: slow.b.s?.lamps, toast: slow.toast.slice(0, 100) }));
+    // B lights the rest (two by message, the last with the button): everyone present receives the verse and the seal
+    if (target <= 6) {
+      while ((await co(B.page)).s.lamps < target - 1) { const n = (await co(B.page)).s.lamps; await T(B.page, () => window.__t034.net.send({ t: 'coop', k: 'lamp' })); await until(async () => (await co(B.page)).s?.lamps > n, 15000, 300); }
+      await T(B.page, () => document.querySelector('#actions button[data-a="lamps"]').click());
+      await until(async () => (await co(A.page)).log.includes('done:lamps') && (await co(B.page)).log.includes('done:lamps'), 25000, 300);
+      const done = await Promise.all([A.page, B.page].map((pg) => T(pg, () => ({ c: window.__t034.coop.info(), seal: !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:lampsTogether'] }))));
+      check('Lamps together: reaching the target gives everyone present the closing verse and a passport seal, and the stand shines in full',
+        done.every((d) => d.seal && /thousand years of darkness/.test(d.c.verse) && d.c.flames?.glow && d.c.flames?.halo && d.c.flames?.shown === 108 && /shining/.test(d.c.bar)),
+        JSON.stringify(done.map((d) => ({ seal: d.seal, verse: d.c.verse.slice(0, 50), flames: d.c.flames, bar: d.c.bar }))));
+      await T(A.page, () => window.__t034.net.send({ t: 'coop', k: 'lamp' }));
+      await until(async () => (await co(A.page)).log.includes('rej:lamp:rest'), 10000, 300);
+      check('Lamps together: while the stand shines no lamp is added; a new round follows', (await co(A.page)).log.includes('rej:lamp:rest'), JSON.stringify((await co(A.page)).log));
+    } else check('Lamps together: completion (needs COOP_LAMP_TARGET <= 6 on the test server)', false, `the server's target is ${target}`);
+    const dc = await T(A.page, () => { const a = window.__t034; a.renderer.render(a.world.scene, a.camera); return a.renderer.info.render.calls; });
+    check('Lamps together: draw calls under 1000 beside the shining stand', dc < 1000, `calls ${dc}`);
+    await snap(A.page, `${SHOTS}/coop-lamps.png`);
+
+    // ---- round the pagoda together: clockwise laps of everyone present add up
+    const dir = await T(A.page, () => ({ cw: window.__t034.coop.simulateLaps(true), ccw: window.__t034.coop.simulateLaps(false), two: window.__t034.coop.simulateLaps(true, 2.1) }));
+    check('Round the pagoda: only clockwise laps count (walked or with the 🔄 action)', dir.cw === 1 && dir.ccw === 0 && dir.two === 2, JSON.stringify(dir));
+    await T(A.page, () => window.__t034.net.send({ t: 'coop', k: 'lap' })); // still in the hall: too far from the pagoda
+    await until(async () => (await co(A.page)).log.includes('rej:lap:far'), 10000, 300);
+    await teleport(A.page, 'pagoda'); await teleport(B.page, 'pagoda');
+    await until(async () => (await state(A.page)).zone === 'pagoda' && (await state(B.page)).zone === 'pagoda' && /Laps round the pagoda together: 0/.test((await co(B.page)).bar), 15000);
+    await T(A.page, () => window.__t034.coop.lap());
+    await until(async () => (await co(B.page)).s?.laps === 1, 15000, 300);
+    await T(B.page, () => window.__t034.coop.lap());
+    await until(async () => (await co(A.page)).s?.laps === 2, 15000, 300);
+    const two = { a: await co(A.page), b: await co(B.page) };
+    await T(A.page, () => window.__t034.coop.lap()); // a lap seconds after the last one does not count
+    await until(async () => (await co(A.page)).log.includes('rej:lap:slow'), 10000, 300);
+    check('Round the pagoda: each visitor\'s laps add to the shared count shown to all; laps that are too far or too quick are declined',
+      two.a.s?.laps === 2 && two.b.s?.laps === 2 && /2 \/ 3/.test(two.a.bar) && (await co(A.page)).log.includes('rej:lap:far') && (await co(A.page)).log.includes('rej:lap:slow') && (await co(A.page)).s?.laps === 2,
+      JSON.stringify({ a: two.a.bar, b: two.b.bar, log: (await co(A.page)).log }));
+    // A's next lap, once the minimum lap time has passed, is the third: both are present for it
+    await until(async () => { if ((await co(A.page)).log.includes('done:laps')) return true; await T(A.page, () => window.__t034.coop.lap()); return false; }, 20000, 1000);
+    await until(async () => (await co(B.page)).log.includes('done:laps'), 10000, 300);
+    const lapsDone = await Promise.all([A.page, B.page].map((pg) => T(pg, () => ({ c: window.__t034.coop.info(), seal: !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:pagodaTogether'] }))));
+    check('Round the pagoda: three shared laps complete it: a verse and a passport seal for both visitors',
+      lapsDone.every((d) => d.seal && d.c.log.includes('done:laps') && /Buddha way/.test(d.c.verse)), JSON.stringify(lapsDone.map((d) => ({ seal: d.seal, log: d.c.log.slice(-3), verse: d.c.verse.slice(0, 40) }))));
+
+    // ---- bowing together at the same altar within a few seconds
+    for (const pg of [A.page, B.page]) { await T(pg, () => (document.querySelector('#toasts').innerHTML = '')); await teleport(pg, 'mainHall'); }
+    await until(async () => (await state(A.page)).zone === 'mainHall' && (await state(B.page)).zone === 'mainHall', 10000);
+    for (const pg of [A.page, B.page]) { await T(pg, () => document.querySelector('#actions button[data-a="bow"]').click()); await T(pg, () => document.querySelector('#modal-body button[data-n="3"]').click()); }
+    await until(async () => (await co(A.page)).log.some((l) => l.startsWith('bowed:')) && (await co(B.page)).log.some((l) => l.startsWith('bowed:')), 15000, 300);
+    const bowed = { a: await co(A.page), b: await co(B.page), ta: await A.page.textContent('#toasts') };
+    check('Bowing together: two visitors bowing at the same altar are told they bowed together', bowed.a.log.includes('bowed:1') && bowed.b.log.includes('bowed:1') && /bowed together with 1 other visitor/.test(bowed.ta), JSON.stringify({ a: bowed.a.log.slice(-2), b: bowed.b.log.slice(-2), ta: bowed.ta.slice(0, 120) }));
+
+    // ---- every string in six languages
+    await teleport(A.page, 'lamps');
+    await until(async () => (await state(A.page)).zone === 'lamps', 8000);
+    const clangs = { prev: (await co(A.page)).bar };
+    for (const lg of ['zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja', 'en']) {
+      await A.page.selectOption('#hud-lang', lg);
+      await until(async () => { const b = (await co(A.page)).bar; return b && b !== clangs.prev; }, 3000, 200);
+      clangs[lg] = await T(A.page, () => ({ bar: window.__t034.coop.info().bar, act: document.querySelector('#actions button[data-a="lamps"]')?.textContent ?? '' }));
+      clangs.prev = clangs[lg].bar;
+    }
+    delete clangs.prev;
+    const cl = Object.values(clangs);
+    check('Cooperative practice: shown in all 6 languages', cl.every((c) => c.bar && c.act && !/coop\.|action\./.test(c.bar + c.act)) && new Set(cl.map((c) => c.act)).size >= 5 && /共燃心灯/.test(clangs['zh-Hans'].act) && /灯/.test(clangs['zh-Hans'].bar) && /燈/.test(clangs['zh-Hant'].bar) && /pelita/.test(clangs.ms.bar) && /Lamps|lamps/.test(clangs.en.bar), JSON.stringify(clangs));
+    // back to the public room for the checks that follow
+    for (const pg of [A.page, B.page]) await T(pg, (r) => { window.__t034.runner.interrupt(); window.__t034.net.switchRoom(r); }, back);
+    await until(async () => (await T(A.page, () => window.__t034.net.room)) === back && (await T(B.page, () => window.__t034.net.room)) === back && (await seesEachOther()), 30000, 400);
+    const coopErrs = [...A.errors.slice(errs0[0]), ...B.errors.slice(errs0[1])];
+    check('No JavaScript errors during cooperative practice', coopErrs.length === 0, coopErrs.join(' | '));
+  }
+
   const roomA = await T(A.page, () => window.__t034.net.room);
   // visitor B is finished; closing it frees the CI machine's CPU so the friend's page can load and connect
   await B.ctx.close().catch(() => {});
