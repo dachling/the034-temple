@@ -48,6 +48,12 @@ import { ymdKey } from '../engine/lunar';
 for (const [l, d] of Object.entries(GARDEN_DICTS)) registerLanguage(l as Lang, d);
 Object.assign(LOTUS_ETIQUETTE, GARDEN_ETIQUETTE);
 RITUAL_STAMPS.push(...GARDEN_STAMPS);
+// Phase 5: animal companions (a kitten or puppy that walks with the visitor)
+import { Companions, type Owner } from '../engine/companions';
+import { Companion } from './companion';
+import { COMPANION_DICTS, COMPANION_STAMPS } from '../temples/the034/companions';
+for (const [l, d] of Object.entries(COMPANION_DICTS)) registerLanguage(l as Lang, d);
+RITUAL_STAMPS.push(...COMPANION_STAMPS);
 
 // ---------------------------------------------------------------------------
 // Temple passport: seals for places visited and practices tried (this device only)
@@ -276,6 +282,9 @@ class App {
   fest!: Festivals;
   /** the visitor's own plot in the Field of Merit garden (src/app/garden.ts) */
   garden!: Garden;
+  pals!: Companions;
+  companion!: Companion;
+  private owners = new Map<string, Owner>();
 
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
@@ -349,6 +358,16 @@ class App {
       world: this.world, runner: this.runner, sound: this.sound, toast, esc,
       modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
       today: () => ymdKey(this.fest.today),
+    });
+    this.pals = new Companions();
+    this.world.scene.add(this.pals.group);
+    this.companion = new Companion({
+      pals: this.pals, runner: this.runner, sound: this.sound, toast, esc,
+      me: () => ({ x: this.controls.pos.x, z: this.controls.pos.z, setYaw: (y: number) => { this.controls.yaw = y; } }),
+      modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
+      today: () => ymdKey(this.fest.today),
+      send: (k, d) => this.net?.send(k === 'cpat' ? { t: 'act', k: 'cpat' } : { t: 'act', k: 'companion', d: d ?? '' }),
+      changed: () => this.renderActions(),
     });
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
@@ -444,14 +463,14 @@ class App {
       switch (m.t) {
         case 'welcome':
           for (const p of this.peers.values()) p.av.dispose();
-          this.peers.clear();
+          this.peers.clear(); this.pals.clearPeers();
           this.here = m.here ?? null;
           m.peers.forEach((p) => this.addPeer(p));
           this.rooms = m.rooms; this.total = m.total; this.session = m.session ?? null;
           this.renderRooms(); this.renderSession(); this.onRoomJoined();
           break;
         case 'join': this.addPeer(m.peer); break;
-        case 'leave': { const p = this.peers.get(m.id); if (p) { p.av.dispose(); this.peers.delete(m.id); } break; }
+        case 'leave': { const p = this.peers.get(m.id); if (p) { p.av.dispose(); this.peers.delete(m.id); } this.pals.set(m.id, null); break; }
         case 'snap':
           for (const [id, x, y, z, yaw, a, v] of m.s) {
             const p = this.peers.get(id); if (!p) continue;
@@ -469,7 +488,7 @@ class App {
     // an invite link (?room=N, or a private room's code) puts friends in the same room
     const invited = inviteFromUrl(location.search);
     // the board owner token is sent only so the server can derive the same public pseudonym the board shows (a block then covers both)
-    this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: ROBES[prefs.look] ?? ROBES[0], room: invited, owner: ownerToken() });
+    this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: { ...(ROBES[prefs.look] ?? ROBES[0]), pet: this.companion.lookId() }, room: invited, owner: ownerToken() });
     setInterval(() => this.net.send({ t: 'ping', c: Date.now() }), 20000);
   }
 
@@ -481,6 +500,7 @@ class App {
     if (this.here?.quiet) setFaint(av.root, true);
     this.world.scene.add(av.root);
     this.peers.set(s.id, { av, tgt: new THREE.Vector3(...s.p), yaw: s.y, state: s });
+    this.pals.set(s.id, s.look.pet);
   }
 
   onPeerAct(id: string, k: string, d: any) {
@@ -501,6 +521,8 @@ class App {
     if (k === 'candle' && typeof d === 'string') this.world.apis[d]?.light();
     if (k === 'offering' && d) this.showOffering(d as Item, false);
     if (k === 'pet') this.onPeerPet(p, d);
+    if (k === 'companion' && p && typeof d === 'string') { p.state.look.pet = d; this.pals.set(id, d); }
+    if (k === 'cpat' && p) this.pals.react(id);
     if (k === 'koi' && Array.isArray(d) && d.length === 2) {
       const [x, z] = d.map(Number);
       if (Number.isFinite(x) && Number.isFinite(z)) {
@@ -560,6 +582,7 @@ class App {
     }
     this.updateNpcs(dt, now);
     this.updatePets(dt, now);
+    this.updateCompanions(dt, now);
     this.lotus.update(dt, now, c.pos, c.yaw, this.camera.position);
     // animals react to every visitor nearby, not just this one
     const vis = this.world.visitors; vis.length = 0; vis.push(c.pos);
@@ -698,7 +721,7 @@ class App {
     const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖', drum: '🥁', arhats: '🙏', meal: '🍚', garden: '🌱' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
-    html = this.petButtons() + (this.fest?.actionButton() ?? '') + html;
+    html = (this.companion?.actionButton() ?? '') + this.petButtons() + (this.fest?.actionButton() ?? '') + html;
     html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
     bar.innerHTML = html;
     bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => (b.dataset.a === 'festival' ? this.fest.startPractice() : this.doAction(b.dataset.a as ActionId | 'more'))));
@@ -829,6 +852,8 @@ class App {
         });
       }
       case 'garden': return this.garden.openPanel();
+      case 'companion': return this.companion.openPanel();
+      case 'companionPat': return this.companion.pat();
       case 'meal': return R.start({
         id: 'meal', title: t('action.meal'), pose: 'sit', interval: 5, target: 5, stand: zoneStand, face: zoneFace,
         onStart: () => S.bowl(),
@@ -900,6 +925,22 @@ class App {
     const n = this.koiFeeders.size;
     if (n >= 2 && now - this.koiCheer > 15) { this.koiCheer = now; toast('🐟 ' + t('koi.together', { n })); return true; }
     return false;
+  }
+
+  // ------------------------------------------------------------------ animal companions (Phase 5)
+  /** Each companion walks beside its owner: this visitor, and the nearest visitors in the room. */
+  updateCompanions(dt: number, now: number) {
+    const o = this.owners, c = this.controls;
+    const mine = o.get('me') ?? { pos: new THREE.Vector3(), yaw: 0, speed: 0, pose: 'idle', visible: true };
+    mine.pos.copy(c.pos); mine.yaw = c.yaw; mine.speed = this.me.speed; mine.pose = this.me.pose; mine.visible = true;
+    o.set('me', mine);
+    for (const k of o.keys()) if (k !== 'me' && !this.peers.has(k)) o.delete(k);
+    for (const [id, p] of this.peers) {
+      const q = o.get(id) ?? { pos: p.av.root.position, yaw: 0, speed: 0, pose: 'idle', visible: true };
+      q.pos = p.av.root.position; q.yaw = p.av.root.rotation.y; q.speed = p.av.speed; q.pose = p.av.pose; q.visible = p.av.root.visible;
+      o.set(id, q);
+    }
+    this.pals.update(now, dt, this.camera.position, o);
   }
 
   // ------------------------------------------------------------------ temple cats and puppies
@@ -1431,7 +1472,7 @@ class App {
 
   // ------------------------------------------------------------------ more / map / settings / help
   openMore() {
-    const items: ActionId[] = ['ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
+    const items: ActionId[] = ['companion', 'ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
     this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
       <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button></div>`);
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));

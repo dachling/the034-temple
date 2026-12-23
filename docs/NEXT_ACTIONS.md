@@ -7,7 +7,7 @@ KNOWN_ISSUES.md.
 ## State at 2026-12-22 (Malaysia time)
 
 - Live at https://www.the034.com (staging: https://staging.the034.com).
-- **To update the site**: push to `main`. CI runs the 242-check e2e suite (~20–37 min on
+- **To update the site**: push to `main`. CI runs the 248-check e2e suite (~20–37 min on
   GitHub's software-GPU runner). The server deploys the new commit within ~5 minutes of a
   green run (`deploy/auto-update.sh`, log `/var/log/the034-update.log`).
 - Brand: always **灵山寺 / Lingshan Temple Online** (owner decision 2026-12-20).
@@ -62,6 +62,8 @@ KNOWN_ISSUES.md.
 **Draw calls (2026-12-22)**: festival-day sweep found views up to 1,016 (bamboo grove, Mid-Autumn). Lantern strings now instance their lanterns per colour and merge poles and cords (about 34 → 9 calls each). Sweep after the fix: ordinary days worst 905 medium / 903 high; all 9 festival decoration days worst 921 medium / 917 high. CI #47 failed only on a 30 s tour page load; tour pages now wait for DOMContentLoaded with 90 s. **Live 2026-12-22 19:22 MYT at a7bd0d6 (CI #48 green, bundle index-DBgRqDrM.js).** The merged worktrees (wt-p5-halls, wt-p5-rooms, wt-p7-festivals, wt-p1-no3d) can be removed.
 
 **Phase 5 personal garden (2026-12-23)**: ~~personal gardens~~ built: 福田园 Field of Merit Garden (zone `garden`, east meadow) with the visitor's own plot, six plants, dedication of merit, daily watering, offering, 2 new passport seals (`do:garden`, `do:gardenOffer`; passport total now 59). 8 new e2e checks. **Live 2026-12-23 01:02 MYT at 203d16f** (CI #50 green, bundle index-BDfxEHw8.js; live screenshots of the gate, the plot panel and watering, no errors). **Owner decision 2026-12-22: no AI guide for now.** Next in the roadmap: animal companions, cooperative experiences, Phase 2 polish (materials, water, audio), mythical experiences.
+
+**Phase 5 animal companions (2026-12-23)**: ~~animal companions~~ built: adopt one of 3 kittens or 3 puppies with a name from a fixed list (no typed names); it follows at your shoulder, sits when you stop, lies down beside you when you meditate or pray; one pat a day builds the bond (new friends 1 day, good friends 3, inseparable 7); never hungry, never leaves; two-tap goodbye. Others in the room see the animal (never its name) and the hearts; the server accepts only the 6 ids. New passport seal `do:companionPat` (total 60). 6 new e2e checks (248 in all). Peer LOD: own companion +15–19 draw calls, at most ~+31 for seven.
 
 **Next engineering work**: keep under 1,000 calls; next cuts if scenery grows: pond (about 109 calls), waterfall (50), pet/NPC groups (about 12 each). Profile with world group names (`drawprofile.mjs`). KI-20 (low).
 

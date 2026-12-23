@@ -31,7 +31,7 @@ export type ActionId =
   | 'sit' | 'chant' | 'bell' | 'incense' | 'candle' | 'lantern' | 'lotus' | 'scripture'
   | 'circumambulate' | 'tea' | 'plaque' | 'memorial' | 'gratitude' | 'journal' | 'kneel'
   | 'fortune' | 'koi' | 'ask' | 'passport' | 'legend' | 'pet' | 'feedPet' | 'guide'
-  | 'drum' | 'arhats' | 'meal' | 'garden';
+  | 'drum' | 'arhats' | 'meal' | 'garden' | 'companion' | 'companionPat';
 
 export interface ZoneDef {
   id: string;
@@ -79,6 +79,8 @@ export interface AvatarLook {
   skin: number;
   hair: number;   // 0 = shaved (monk)
   kind: 'monk' | 'visitor';
+  /** the visitor's animal companion (companions.ts COMPANION_IDS), or '' */
+  pet?: string;
 }
 
 export interface Collider { x: number; z: number; r?: number; hw?: number; hd?: number; rot?: number }

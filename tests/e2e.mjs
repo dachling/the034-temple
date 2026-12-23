@@ -296,6 +296,64 @@ try {
   check('Multiplayer: visitors see each other', seen.includes('Tester B') && seenB.includes('Tester A'), `A sees ${seen}; B sees ${seenB}`);
   const sameRoom = await T(A.page, () => window.__t034.net.room) === await T(B.page, () => window.__t034.net.room);
   check('Multiplayer: auto-allocated to the same room', sameRoom);
+
+  // ------------------------------------------------------------------ animal companions (Phase 5): A adopts, B sees it walk along
+  {
+    const aId = await T(A.page, () => window.__t034.net.id);
+    await T(A.page, () => window.__t034.doAction('companion'));
+    await until(() => T(A.page, () => !!document.querySelector('#c-adopt')), 6000);
+    const cp = await T(A.page, () => ({ kinds: document.querySelectorAll('input[name="c-kind"]').length, names: document.querySelectorAll('#c-name option').length, raw: /comp\.[a-z]/.test(document.querySelector('#modal-body').textContent) }));
+    await T(A.page, () => { document.querySelector('input[name="c-kind"][value="dog0"]').checked = true; document.querySelector('#c-name').value = 'ruyi'; document.querySelector('#c-adopt').click(); });
+    await until(() => T(A.page, () => !!document.querySelector('#actions [data-a="companionPat"]') && !!window.__t034.pals.info().find((p) => p.owner === 'me')?.visible), 8000);
+    const mine = await T(A.page, () => ({ pal: window.__t034.pals.info().find((p) => p.owner === 'me'), btn: document.querySelector('#actions [data-a="companionPat"]')?.textContent, saved: JSON.parse(localStorage.getItem('t034.companion')) }));
+    let seenPal = null;
+    await until(async () => (seenPal = await T(B.page, (id) => window.__t034.pals.info().find((p) => p.owner === id) ?? null, aId))?.cid === 'dog0', 15000, 500);
+    check('Companions: choose one of six animals and a name; it joins you, and the visitor beside you sees it too',
+      cp.kinds === 6 && cp.names === 6 && !cp.raw && mine.pal?.cid === 'dog0' && mine.pal.visible && /Ruyi/.test(mine.btn ?? '') && mine.saved?.cid === 'dog0' && mine.saved.name === 'ruyi' && seenPal?.cid === 'dog0',
+      JSON.stringify({ cp, pal: mine.pal, btn: mine.btn, seenPal }));
+    // it follows: walk A away; the companion catches up and settles at A's side when A stops
+    const far = await T(A.page, async () => {
+      const a = window.__t034; a.controls.teleport(1.5, 36, Math.PI);
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 1; i <= 8; i++) { a.controls.teleport(1.5, 36 - i * 0.6, Math.PI); await wait(150); }
+      for (let i = 0; i < 40; i++) { const p = a.pals.info().find((x) => x.owner === 'me'); if (Math.hypot(p.x - 1.5, p.z - (36 - 4.8)) < 1.6 && !p.moving) break; await wait(250); }
+      const p = a.pals.info().find((x) => x.owner === 'me'); return { d: +Math.hypot(p.x - 1.5, p.z - 31.2).toFixed(2), moving: p.moving };
+    });
+    check('Companions: it follows you and stops beside you when you stop', far.d < 1.6 && !far.moving, JSON.stringify(far));
+    // pat: hearts for both visitors, a passport seal, and the first day of the bond
+    await T(A.page, () => window.__t034.doAction('companionPat'));
+    await until(async () => (await state(A.page)).act === 'companionPat', 8000);
+    const heartsA = await until(() => T(A.page, () => window.__t034.pals.hearts()), 5000, 200);
+    const heartsB = await until(() => T(B.page, () => window.__t034.pals.hearts()), 8000, 200);
+    await until(async () => (await state(A.page)).act === null, 30000, 300);
+    const c1 = await T(A.page, () => { const c = window.__t034.companion.info(); return { bond: c.bond, level: c.level, today: c.pattedToday, seal: !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:companionPat'] }; });
+    check('Companions: patting shows hearts to you and the visitor beside you, stamps the passport and starts your bond',
+      heartsA > 0 && heartsB > 0 && c1.bond === 1 && c1.level === 1 && c1.today && c1.seal, JSON.stringify({ heartsA, heartsB, ...c1 }));
+    // one bond day per day: a second pat today adds nothing; pats on two more days make you good friends
+    const patOn = async (d) => { if (d) await T(A.page, (x) => window.__t034.fest.setDate(x), d); await T(A.page, () => window.__t034.companion.pat()); await until(async () => (await state(A.page)).act === 'companionPat', 8000); await until(async () => (await state(A.page)).act === null, 30000, 300); return T(A.page, () => window.__t034.companion.info()); };
+    const again = await patOn(null);
+    const today = await T(A.page, () => window.__t034.companion.info().today);
+    const next = (k) => { const dt = new Date(today + 'T12:00:00Z'); dt.setUTCDate(dt.getUTCDate() + k); return dt.toISOString().slice(0, 10); };
+    await patOn(next(1)); const c3 = await patOn(next(2));
+    const toasts = await T(A.page, () => document.querySelector('#toasts').textContent);
+    await T(A.page, () => window.__t034.fest.setDate(null)).catch(() => {});
+    check('Companions: one bond day per day; three days of pats make you good friends',
+      again.bond === 1 && c3.bond === 3 && c3.level === 2 && toasts.includes('Good friends'), JSON.stringify({ again: again.bond, bond: c3.bond, level: c3.level }));
+    const ccalls = await T(A.page, () => { const a = window.__t034; a.renderer.render(a.world.scene, a.camera); return { calls: a.renderer.info.render.calls, tris: a.pals.tris() }; });
+    check('Companions: a companion costs few triangles and the view stays under 1000 draw calls', ccalls.calls < 1000 && ccalls.tris < 5000, JSON.stringify(ccalls));
+    // saying goodbye takes two taps; the companion leaves for everyone
+    await T(A.page, () => window.__t034.doAction('companion'));
+    await until(() => T(A.page, () => !!document.querySelector('#c-bye')), 6000);
+    await T(A.page, () => { document.querySelector('#c-bye').click(); });
+    const stillThere = await T(A.page, () => window.__t034.companion.s.cid);
+    await T(A.page, () => { document.querySelector('#c-bye').click(); });
+    await A.page.keyboard.press('Escape');
+    const gone = await until(() => T(B.page, (id) => !window.__t034.pals.info().some((p) => p.owner === id), aId), 15000, 500);
+    const goneA = await T(A.page, () => ({ cid: window.__t034.companion.s.cid, btn: !!document.querySelector('#actions [data-a="companionPat"]'), saved: JSON.parse(localStorage.getItem('t034.companion')) }));
+    check('Companions: saying goodbye (two taps) lets it go for you and for the room',
+      stillThere === 'dog0' && gone && goneA.cid === null && !goneA.btn && goneA.saved.cid === null, JSON.stringify({ stillThere, gone, goneA }));
+    await T(A.page, () => window.__t034.controls.teleport(1.5, 36, Math.PI));
+  }
   await T(B.page, () => window.__t034.controls.walkTo(0, 30));
   // slow CI machines: wait until B has stopped walking, then until A's view of B has caught up
   await until(async () => !(await T(B.page, () => !!window.__t034.controls.target)), 20000, 300);

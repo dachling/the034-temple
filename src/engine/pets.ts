@@ -115,7 +115,7 @@ function closedEyes(fur: THREE.Material, s: number, spots: [number, number, numb
   return g;
 }
 
-interface Rig {
+export interface Rig {
   root: THREE.Group; full: THREE.Group; low: THREE.Object3D;
   body: THREE.Group; head: THREE.Group; tail: THREE.Group; legsA: THREE.Group; legsB: THREE.Group;
   lids: THREE.Object3D; tongue?: THREE.Object3D; bowl: THREE.Group; food: THREE.Object3D;
@@ -123,7 +123,7 @@ interface Rig {
 }
 
 /** Build one animal (cat or puppy) facing +z, about 0.6 m tall. */
-function buildPet(def: PetDef): Rig {
+export function buildPet(def: PetDef): Rig {
   const cat = def.kind === 'cat';
   const furM = toon(def.fur, 0.12), lightM = toon(def.light ?? 0xfff6ec, 0.16), markM = toon(def.mark ?? def.fur, 0.1);
   const pink = toon(0xf7a8b8, 0.22), collarM = toon(def.collar, 0.25), gold = toon(0xf2c14e, 0.35);
@@ -243,7 +243,7 @@ function buildPet(def: PetDef): Rig {
 // ---------------------------------------------------------------------------
 // Floating hearts / "z" / note sprites (a small shared pool)
 // ---------------------------------------------------------------------------
-function iconTexture(kind: 'heart' | 'z') {
+export function iconTexture(kind: 'heart' | 'z') {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d')!;
   if (kind === 'heart') {
