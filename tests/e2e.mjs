@@ -925,13 +925,17 @@ try {
     await until(async () => (await co(A.page)).log.includes('rej:lap:far'), 10000, 300);
     await teleport(A.page, 'pagoda'); await teleport(B.page, 'pagoda');
     await until(async () => (await state(A.page)).zone === 'pagoda' && (await state(B.page)).zone === 'pagoda' && /Laps round the pagoda together: 0/.test((await co(B.page)).bar), 15000);
-    await T(A.page, () => window.__t034.coop.lap());
-    await until(async () => (await co(B.page)).s?.laps === 1, 15000, 300);
-    await T(B.page, () => window.__t034.coop.lap());
-    await until(async () => (await co(A.page)).s?.laps === 2, 15000, 300);
-    const two = { a: await co(A.page), b: await co(B.page) };
+    // a lap is declined as "far" until the server has the visitor's new position, so retry until it counts
+    // (only a counted lap starts the minimum lap time, so a retry is never "too quick")
+    const lapUntil = async (pg, n) => {
+      await until(async () => { if ((await co(pg)).s?.laps >= n) return true; await T(pg, () => window.__t034.coop.lap()); return false; }, 20000, 1500);
+      await until(async () => (await co(A.page)).s?.laps >= n && (await co(B.page)).s?.laps >= n, 15000, 300);
+    };
+    await lapUntil(A.page, 1);
     await T(A.page, () => window.__t034.coop.lap()); // a lap seconds after the last one does not count
     await until(async () => (await co(A.page)).log.includes('rej:lap:slow'), 10000, 300);
+    await lapUntil(B.page, 2);
+    const two = { a: await co(A.page), b: await co(B.page) };
     check('Round the pagoda: each visitor\'s laps add to the shared count shown to all; laps that are too far or too quick are declined',
       two.a.s?.laps === 2 && two.b.s?.laps === 2 && /2 \/ 3/.test(two.a.bar) && (await co(A.page)).log.includes('rej:lap:far') && (await co(A.page)).log.includes('rej:lap:slow') && (await co(A.page)).s?.laps === 2,
       JSON.stringify({ a: two.a.bar, b: two.b.bar, log: (await co(A.page)).log }));
@@ -970,6 +974,10 @@ try {
     check('No JavaScript errors during cooperative practice', coopErrs.length === 0, coopErrs.join(' | '));
   }
 
+  // Phase 6 wonders on light graphics: fewer apsaras, lotuses and cranes, no falling flowers or motes
+  const lowW = await T(B.page, () => window.__t034.wonders.fx.info().items);
+  check('Wonders: light graphics draw a simpler set', lowW.apsaras.counts.flyers === 2 && lowW.apsaras.counts.flowers === 0 && lowW.moonLotus.counts.flowers === 5 && lowW.moonLotus.counts.motes === 0 && lowW.cranes.counts.cranes === 3,
+    JSON.stringify({ a: lowW.apsaras.counts, l: lowW.moonLotus.counts, c: lowW.cranes.counts }));
   const roomA = await T(A.page, () => window.__t034.net.room);
   // visitor B is finished; closing it frees the CI machine's CPU so the friend's page can load and connect
   await B.ctx.close().catch(() => {});
@@ -1457,6 +1465,99 @@ try {
       // (the title is written the same in Simplified and Traditional Chinese, so five different titles)
       Object.values(glangs).every((v) => !v.raw) && new Set(Object.values(glangs).map((v) => v.title)).size === 5 && glangs['zh-Hans'].stage === '梅花' && g6.kind === null && g6.shown === '' && g6.offered === 1,
       JSON.stringify({ kind: g6.kind, shown: g6.shown, offered: g6.offered }) + ' ' + Object.entries(glangs).map(([k, v]) => `${k}: ${v.title} ${v.stage}`).join(' ; '));
+
+    // ---------------------------------------------------------------- wonders (Phase 6), on the same visitor:
+    // the rules are pure; each wonder is then forced through the test hook, witnessed, and measured
+    const wi = () => T(F.page, () => window.__t034.wonders.info());
+    const callsNow = () => T(F.page, () => { const a = window.__t034; a.renderer.render(a.world.scene, a.camera); return a.renderer.info.render.calls; });
+    const allHidden = () => until(() => T(F.page, () => Object.values(window.__t034.wonders.info().fx.items).every((v) => !v.visible)), 30000, 300);
+    await decorAt('2027-06-10');
+    await T(F.page, () => { const w = window.__t034.wonders; w.setAuto(false); w.force(null); });
+    const wr = await T(F.page, () => {
+      const r = (o) => window.__t034.wonders.rules(o).join(','), d = '2027-06-10';
+      return {
+        dawn: r({ date: d, frac: 0.27 }), dusk: r({ date: d, frac: 0.76 }), noon: r({ date: d, frac: 0.45 }), night: r({ date: d, frac: 0.95 }),
+        first: r({ date: '2027-02-06', frac: 0.45 }), fifteen: r({ date: '2027-05-20', frac: 0.45 }), wet15: r({ date: '2027-05-20', frac: 0.45, weather: 'rain' }),
+        fullMoon: r({ date: '2027-05-20', frac: 0.95 }), fullMoon16: r({ date: '2027-05-21', frac: 0.05 }),
+        cleared: r({ date: d, frac: 0.5, sinceRain: 30 }), clearedLong: r({ date: d, frac: 0.5, sinceRain: 600 }), practice: r({ date: d, frac: 0.5, sincePractice: 10 }),
+      };
+    });
+    const wantRules = { dawn: 'apsaras,cranes', dusk: 'apsaras', noon: '', night: '', first: 'auspicious', fifteen: 'auspicious', wet15: '', fullMoon: 'moonLotus', fullMoon16: 'moonLotus', cleared: 'rainbow', clearedLong: '', practice: 'apsaras' };
+    check('Wonders: rules by time of day, lunar date (1st/15th, full moon), weather and practice', JSON.stringify(wr) === JSON.stringify(wantRules), JSON.stringify(wr));
+    // the journal lists every wonder; those not yet witnessed show only a hint of when and where
+    await jsClick('#btn-explore'); await until(() => T(F.page, () => !!document.querySelector('.explorer .wonders')), 6000);
+    const wj0 = await T(F.page, () => ({ n: document.querySelectorAll('.wonders .wonder').length, on: document.querySelectorAll('.wonders .wonder.on').length, hints: [...document.querySelectorAll('.wonders .wonder p')].filter((p) => p.textContent.startsWith('When and where')).length, raw: /wonders?\.[a-z]/.test(document.querySelector('.explorer').textContent) }));
+    await F.page.keyboard.press('Escape');
+    check('Wonders: the Explorer\'s Journal lists the five wonders, with a hint for each one not yet seen', wj0.n === 5 && wj0.hints + wj0.on === 5 && !wj0.raw, JSON.stringify(wj0));
+    // each wonder forced where it appears: it fades in, is witnessed after two seconds in view, and stays within budget
+    const WV = { apsaras: [[2, 6], [0, -30], 0.08, 'Flying Apsaras'], auspicious: [[0, 60], [22, 30], 0.08, 'Auspicious Clouds and Buddha-Light'], rainbow: [[0, 30], [-175, -240], 0.1, 'Rainbow after Rain'], moonLotus: [[-62, 44], [-62, 30], 0.5, 'Lotuses under the Full Moon'], cranes: [[72, -62], [100, -84], 0.08, 'Cranes at Sunrise'] };
+    const wres = {};
+    for (const [id, [at, look, pitch, name]] of Object.entries(WV)) {
+      await T(F.page, ([at, look, pitch]) => { const a = window.__t034; a.wonders.force(null); a.controls.teleport(at[0], at[1], Math.atan2(look[0] - at[0], look[1] - at[1])); a.controls.camPitch = pitch; }, [at, look, pitch]);
+      await allHidden(); await frames();
+      const base = await callsNow();
+      await T(F.page, (id) => window.__t034.wonders.force(id), id);
+      const seen = await until(() => T(F.page, (id) => (window.__t034.wonders.info().seen[id]?.n ?? 0) >= 1 && window.__t034.wonders.fx.items[id].level >= 1, id), 60000, 400);
+      await frames();
+      const on = await callsNow();
+      const fx = (await wi()).fx.items[id];
+      wres[id] = { seen: !!seen, base, on, meshes: fx.meshes, visible: fx.visible };
+      if (id === 'apsaras') await snap(F.page, `${SHOTS}/wonder-apsaras.png`);
+      check(`Wonders: ${name} appears when forced, is witnessed and adds at most 25 draw calls`, seen && fx.visible && fx.meshes <= 6 && on - base <= 25 && on < 1000, JSON.stringify(wres[id]));
+    }
+    await T(F.page, () => window.__t034.wonders.force(null));
+    const hid = await allHidden(); await frames();
+    const hidCost = await T(F.page, () => { const a = window.__t034; let drawn = 0; a.wonders.fx.group.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible) { let p = o, shown = true; while (p) { if (!p.visible) shown = false; p = p.parent; } if (shown) drawn++; } }); return drawn; });
+    check('Wonders: a wonder that is not showing costs nothing to draw (hidden)', hid && hidCost === 0, JSON.stringify({ hid, hidCost }));
+    // the record: seals beside the passport (not in its total), the journal entries with their legends, saved on the device
+    const wp = await T(F.page, () => { const st = JSON.parse(localStorage.getItem('t034.wonders') ?? '{}'); const seals = JSON.parse(localStorage.getItem('t034.passport')).seals; const re = window.__t034.wonders.load(); return { stored: Object.keys(st.seen ?? {}).sort().join(), counts: Object.values(st.seen ?? {}).every((r) => r.n >= 1 && r.first > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.last)), seals: Object.keys(seals).filter((k) => k.startsWith('wonder:')).length, reloaded: Object.keys(re).length }; });
+    await jsClick('#btn-explore'); await until(() => T(F.page, () => !!document.querySelector('.explorer .wonders')), 6000);
+    const wj1 = await T(F.page, () => ({ on: document.querySelectorAll('.wonders .wonder.on').length, legend: document.querySelector('.wonders [data-wonder="apsaras"] p')?.textContent ?? '', count: document.querySelector('#wonders-n')?.textContent ?? '' }));
+    await F.page.keyboard.press('Escape');
+    let wpp = null;
+    const readW = () => { const seals = Object.keys(JSON.parse(localStorage.getItem('t034.passport')).seals); return { on: document.querySelectorAll('.wonder-seals .seal.on').length, count: Number(document.querySelector('#passport-n').textContent.match(/\d+/)?.[0]), regular: seals.filter((k) => !k.startsWith('fest:') && !k.startsWith('wonder:')).length }; };
+    await until(async () => { if (wpp) await F.page.keyboard.press('Escape'); await jsClick('#btn-passport'); await until(() => T(F.page, () => !!document.querySelector('.wonder-seals')), 4000); wpp = await T(F.page, readW); return wpp.count === wpp.regular; }, 10000, 500);
+    await F.page.keyboard.press('Escape');
+    check('Wonders: each one witnessed is saved on the device, sealed beside the passport (not in its total) and told in the journal',
+      wp.stored === 'apsaras,auspicious,cranes,moonLotus,rainbow' && wp.counts && wp.seals === 5 && wp.reloaded === 5 && wj1.on === 5 && /Dunhuang/.test(wj1.legend) && /5 of 5/.test(wj1.count) && wpp.on === 5 && wpp.count === wpp.regular,
+      JSON.stringify({ wp, wj1: { on: wj1.on, count: wj1.count }, wpp }));
+    // the rules in the running temple: a practice completed in the Main Buddha Hall calls the apsaras; rain clearing brings a rainbow
+    await T(F.page, () => window.__t034.wonders.setAuto(true));
+    await teleport(F.page, 'mahavira');
+    await until(async () => (await state(F.page)).zone === 'mahavira', 8000);
+    await T(F.page, () => window.__t034.runner.start({ id: 'wonderTest', title: 'test', pose: 'palms', duration: 1 }));
+    const byPractice = await until(() => T(F.page, () => window.__t034.wonders.info().due.includes('apsaras')), 20000, 300);
+    await T(F.page, () => window.__t034.world.setWeather('rain', true)); await frames(3);
+    await T(F.page, () => window.__t034.world.setWeather('clear', true));
+    const byRain = await until(() => T(F.page, () => window.__t034.wonders.info().due.includes('rainbow')), 20000, 300);
+    await T(F.page, () => window.__t034.wonders.setAuto(false));
+    check('Wonders: in the temple, a practice in the Main Buddha Hall calls the apsaras and rain clearing brings a rainbow', byPractice && byRain, JSON.stringify({ byPractice, byRain }));
+    // reduced motion: the lotuses are open at once (no unfolding); otherwise they unfold slowly
+    await T(F.page, () => window.__t034.wonders.force(null)); await allHidden();
+    await F.page.emulateMedia({ reducedMotion: 'reduce' });
+    await T(F.page, () => window.__t034.wonders.force('moonLotus'));
+    await until(() => T(F.page, () => window.__t034.wonders.fx.items.moonLotus.level > 0.15), 20000, 200);
+    const calmW = await wi();
+    await T(F.page, () => window.__t034.wonders.force(null)); await allHidden();
+    await F.page.emulateMedia({ reducedMotion: 'no-preference' });
+    await T(F.page, () => window.__t034.wonders.force('moonLotus'));
+    await until(() => T(F.page, () => window.__t034.wonders.fx.items.moonLotus.level > 0.15), 20000, 200);
+    const liveW = await wi();
+    await T(F.page, () => window.__t034.wonders.force(null));
+    const cl = calmW.fx.items.moonLotus, lv = liveW.fx.items.moonLotus;
+    check('Wonders: reduced motion shows them calm (lotuses already open); medium graphics draw the full set',
+      calmW.calm && calmW.fx.calm && cl.counts.open === 1 && !liveW.calm && lv.counts.open < 1 && liveW.fx.items.apsaras.counts.flyers === 4 && lv.counts.flowers === 9,
+      JSON.stringify({ calm: [calmW.calm, cl.counts.open], live: [liveW.calm, lv.counts.open], q: liveW.quality }));
+    // the journal in six languages
+    const wl = {};
+    for (const lg of ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja']) {
+      await F.page.selectOption('#hud-lang', lg); await T(F.page, () => window.__t034.openExplorer());
+      wl[lg] = await T(F.page, () => { const m = document.querySelector('#modal-body'); return { raw: /\bwonders?\.[a-zA-Z]/.test(m.textContent), title: m.querySelector('#explore-h-wonders')?.textContent ?? '', name: m.querySelector('.wonders .wonder b')?.textContent ?? '' }; });
+    }
+    await F.page.selectOption('#hud-lang', 'en'); await F.page.keyboard.press('Escape');
+    check('Wonders: journal section in all 6 languages', Object.values(wl).every((v) => !v.raw && v.title) && new Set(Object.values(wl).map((v) => v.name)).size >= 5 && wl['zh-Hans'].name === '飞天',
+      Object.entries(wl).map(([k, v]) => `${k}: ${v.title} / ${v.name}`).join(' ; '));
+    await T(F.page, () => window.__t034.wonders.setAuto(true));
     check('No JavaScript errors in the festival visitor', F.errors.length === 0, F.errors.join(' | '));
     await F.ctx.close();
   }

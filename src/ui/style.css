@@ -235,3 +235,7 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .coop-verse .coop-text { font-size: 17px; line-height: 1.6; margin: 0 0 6px; }
 .coop-verse .coop-src { font-size: 12px; opacity: .8; margin: 0; }
 @media (max-width: 600px) { .coop-bar { top: 124px; font-size: 13px; } }
+/* Phase 6: wonders in the Explorer's Journal */
+.finds .wonder { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.03); }
+.finds .wonder.on { background: rgba(201, 162, 74, 0.12); }
+.finds .wonder p { margin: 3px 0 0; }
