@@ -1252,8 +1252,9 @@ try {
     // practices, keyboard only where it matters
     await p.goto(`${BASE}/tour/?medSeconds=2`, TOUR_NAV);
     await p.evaluate(() => localStorage.removeItem('t034.passport'));
-    await p.reload(TOUR_NAV);
-    await p.waitForSelector('#p-guanyin button[data-do="candle"]', { timeout: 60000 });
+    // full load (pictures settled) so buttons stop moving before the clicks; slow CI needs more than 30 s
+    await p.reload({ waitUntil: 'load', timeout: 120000 });
+    p.setDefaultTimeout(90000);
     await p.focus('#p-guanyin button[data-do="candle"]'); await p.keyboard.press('Enter');
     await p.click('#p-bell button[data-do="bell"]');
     await p.click('#p-incense button[data-do="incense"]');
