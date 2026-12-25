@@ -208,6 +208,21 @@ export class SoundEngine {
     o.start(t); o.stop(t + 1.8); o2.start(t); o2.stop(t + 0.7); n.start(t, Math.random()); n.stop(t + 0.2);
   }
 
+  /** The guardian ward answering a blow: a low resonant hum, with a soft hiss of sparks. */
+  ward(pos?: { x: number; y: number; z: number }) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime, hum = this.out('bell');
+    for (const [f, a] of [[55, 0.3], [82.4, 0.2], [110, 0.16], [164.8, 0.06]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a, t + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 9);
+      lfo.frequency.value = 2.1; lg.gain.value = a * 0.18; lfo.connect(lg).connect(g.gain);
+      o.connect(g).connect(hum); o.start(t); o.stop(t + 9.2); lfo.start(t); lfo.stop(t + 9.2);
+    }
+    const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain(); n.buffer = this.noise!; n.loop = true;
+    hp.type = 'bandpass'; hp.frequency.value = 5200; hp.Q.value = 0.8; ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(0.09, t + 0.2); ng.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+    n.connect(hp).connect(ng).connect(this.out('bell', pos)); n.start(t, Math.random()); n.stop(t + 3.4);
+  }
+
   /** Small singing bowl / hand bell, used for meditation start/end. */
   bowl() {
     if (!this.ctx) return;

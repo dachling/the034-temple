@@ -1,3 +1,4 @@
+import type { GuestId } from './immortals';
 // Shared engine types. Nothing in src/engine may import from src/temples:
 // a temple is pure configuration handed to the engine at boot.
 
@@ -65,6 +66,8 @@ export interface TempleConfig {
   zones: ZoneDef[];
   scriptures: ScriptureDef[];
   npcs: { name: Localised; route: Vec2[]; robe: number; speed: number; pose?: PoseId }[];
+  /** Legendary guests who follow a closed route: height above the ground, starting point (0–1 of the route) */
+  guests: { id: GuestId; name: Localised; route: Vec2[]; fly: number; phase: number; speed: number }[];
   pagodaCenter?: Vec2;
   pagodaRadius?: number;
   pondCenter?: Vec2;
@@ -81,6 +84,8 @@ export interface AvatarLook {
   skin: number;
   hair: number;   // 0 = shaved (monk)
   kind: 'monk' | 'visitor';
+  /** little round sunglasses */
+  shades?: boolean;
   /** the visitor's animal companion (companions.ts COMPANION_IDS), or '' */
   pet?: string;
 }

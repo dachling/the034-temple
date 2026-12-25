@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { World, dayFraction } from '../engine/world';
 import { Controls } from '../engine/controls';
 import { Avatar, ROBES } from '../engine/avatar';
+import { Immortal } from '../engine/immortals';
+import { CORNER_THEMES, FestiveCorner, cornerTheme, type CornerTheme } from '../engine/festive';
+import { RISE, Ward, WARD_HITS, WARD_LENGTH, WARD_OFFSET, WARD_PERIOD } from '../engine/ward';
 import { SoundEngine, CHANNELS, DEFAULT_AUDIO, type AudioPrefs, type Channel } from '../engine/audio';
 import { Net, type GroupSession, type PeerState, type RoomInfo, type RoomHere, type RoomKind } from '../engine/net';
 import { ActivityRunner, type ActivitySpec } from '../engine/activity';
@@ -109,10 +112,14 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
 // ---------------------------------------------------------------------------
 /** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
-interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; background?: boolean }
+interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showWard: boolean; background?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
+/** the guardian dome covers the whole walled compound */
+const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } = { centre: [0, -3], radii: [68, 50, 96] };
+/** the Festive Corner: between the pagoda and the path to Sudhana's shrine, facing the entrance path */
+const CORNER = { x: 23.5, z: 42.3, yaw: -1.03, r: 2.9 };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true };
+const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showWard: true };
 const prefs: Prefs = (() => {
   try {
     const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}');
@@ -168,8 +175,8 @@ const looksEl = $('entry-looks');
 ROBES.forEach((r, i) => {
   const b = document.createElement('button');
   b.className = 'look' + (i === prefs.look ? ' sel' : '');
-  b.style.background = '#' + r.robe.toString(16).padStart(6, '0');
-  b.style.setProperty('--sash', '#' + r.sash.toString(16).padStart(6, '0'));
+  // a small portrait of the figure (public/looks, made by scripts/look-shots.mjs); the robe colour shows until it loads
+  b.style.background = `#${r.robe.toString(16).padStart(6, '0')} url(/looks/${i}.webp) center / cover`;
   b.title = r.kind === 'monk' ? t('entry.monk') : t('entry.visitor');
   // screen readers hear "Monk's robe 2, selected" instead of an unnamed coloured circle
   b.setAttribute('aria-label', `${b.title} ${i + 1}`); b.setAttribute('aria-pressed', String(i === prefs.look));
@@ -261,6 +268,8 @@ class App {
   me!: Avatar;
   peers = new Map<string, Peer>();
   npcs: { av: Avatar; def: (typeof CFG.npcs)[number]; len: number; segs: number[] }[] = [];
+  /** the Eight Immortals and other legendary guests */
+  guests: { av: Immortal; def: (typeof CFG.guests)[number]; len: number; segs: number[] }[] = [];
   net!: Net;
   runner!: ActivityRunner;
   /** how this start-up went, for the About panel and the tests */
@@ -393,6 +402,12 @@ class App {
       send: (k, d) => this.net?.send(k === 'cpat' ? { t: 'act', k: 'cpat' } : { t: 'act', k: 'companion', d: d ?? '' }),
       changed: () => this.renderActions(),
     });
+    const corners: [number, number][] = [[-43, 60], [43, 60], [-43, -66], [43, -66]];
+    this.ward = new Ward({ ...WARD_DOME, pillars: corners, groundY: (x, z) => this.world.groundY(x, z), low: this.world.settings.quality === 'low' });
+    this.world.scene.add(this.ward.group);
+    this.corner = new FestiveCorner(CORNER.x, this.world.groundY(CORNER.x, CORNER.z), CORNER.z, CORNER.yaw);
+    this.world.scene.add(this.corner.root); this.world.colliders.push({ x: CORNER.x, z: CORNER.z, r: CORNER.r });
+    this.world.colliders.push(...corners.map(([x, z]) => ({ x, z, r: 0.85 })));
     this.wonders = new Wonders({
       world: this.world, runner: this.runner, sound: this.sound, camera: () => this.camera, toast, esc,
       today: () => this.fest.today, zone: () => this.zone?.id ?? null, reduced: () => reducedMotion.matches,
@@ -441,6 +456,7 @@ class App {
     this.captions.texts();
     this.me.setName(prefs.name, { self: true });
     for (const n of this.npcs) n.av.setName(L(n.def.name), { npc: true });
+    for (const g of this.guests) g.av.setName(L(g.def.name));
     this.renderActions();
     this.renderActivity();
     this.renderRooms();
@@ -461,6 +477,59 @@ class App {
       this.world.scene.add(av.root);
       this.npcs.push({ av, def, len, segs });
     }
+    for (const def of CFG.guests) {
+      const av = new Immortal(def.id, L(def.name));
+      const segs = def.route.map((a, i) => { const b = def.route[(i + 1) % def.route.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); });
+      this.world.scene.add(av.root);
+      this.guests.push({ av, def, len: segs.reduce((x, y) => x + y, 0), segs });
+    }
+  }
+
+  /** the guardian ward: shared by everyone every 20 minutes, or watched on request (then it starts where you are looking) */
+  ward!: Ward; wardOwn: { at: number; facing: number } | null = null; private wardLast = -1;
+  /** automated browsers see it only on request, so that it never lands in the middle of another test */
+  wardAuto = !(navigator as Navigator & { webdriver?: boolean }).webdriver;
+  watchWard() {
+    // the strike lands where the visitor is looking: walk along the view until it meets the dome at the strike's height
+    const d = this.camera.getWorldDirection(new THREE.Vector3()), [rx, , rz] = WARD_DOME.radii, l = Math.hypot(d.x, d.z) || 1, p = this.controls.pos;
+    let x = 0, z = 0; for (let s = 0; s < 200; s++) { x = (p.x + (d.x / l) * s - WARD_DOME.centre[0]) / rx; z = (p.z + (d.z / l) * s - WARD_DOME.centre[1]) / rz; if (s > 12 && Math.hypot(x, z) > Math.cos(RISE)) break; }
+    this.wardOwn = { at: performance.now(), facing: Math.atan2(x, z) }; this.wardLast = -1;
+  }
+  updateWard() {
+    let s = -1, facing = Math.PI;
+    if (this.wardOwn) { s = (performance.now() - this.wardOwn.at) / 1000; facing = this.wardOwn.facing; if (s >= WARD_LENGTH) { this.wardOwn = null; s = -1; } }
+    else if (this.wardAuto && prefs.showWard) s = ((this.net.serverNow() / 1000 + WARD_PERIOD - WARD_OFFSET) % WARD_PERIOD);
+    if (s >= WARD_LENGTH) s = -1;
+    const last = this.wardLast, crossed = (x: number) => last >= 0 && last < x && s >= x && s < x + 3; this.wardLast = s;
+    this.ward.update(s, facing, { night: this.world.night, calm: reducedMotion.matches, height: this.renderer.domElement.height, fov: this.camera.fov });
+    if (s < 0) return;
+    if (crossed(1)) toast('🌑 ' + t('ward.start'), 6500);
+    if (crossed(WARD_HITS[0] + 1.5)) toast('✨ ' + t('ward.hold'), 7500);
+    if (crossed(WARD_LENGTH - 14)) { toast('🪷 ' + t('ward.end'), 7500); this.sound.bowl(); }
+    if (WARD_HITS.some(crossed)) this.sound.ward(this.ward.at);
+  }
+
+  /** the Festive Corner follows the calendar; a visitor may look at another season's display (this visit only) */
+  corner!: FestiveCorner; cornerPick: CornerTheme | null = null; private cornerKey = ''; private cornerNear = false;
+  cornerTheme() { return this.cornerPick ?? cornerTheme(this.fest.today); }
+  updateCorner(dt: number, now: number) {
+    const key = `${ymdKey(this.fest.today)}|${this.cornerPick}|${lang()}`;
+    if (key !== this.cornerKey) { this.cornerKey = key; const th = this.cornerTheme(); this.corner.show(th, th === 'quiet' ? '' : t('corner.who.' + th)); }
+    const d = this.controls.pos.distanceTo(this.corner.root.position), h = this.corner.host;
+    this.corner.root.visible = d < 60;
+    if (!h) return;
+    if (d < 7.5 && !this.cornerNear) h.say(t('corner.hi.' + this.corner.theme), now, 6);
+    this.cornerNear = d < (this.cornerNear ? 10 : 7.5);
+    h.showLabel(prefs.showNames && d < 24); if (d < 60) h.update(dt, now);
+  }
+  openCorner() {
+    const cur = this.cornerTheme();
+    this.modal(`<h2>🎄 ${t('corner.title')}</h2><p class="small">${t('corner.intro')}</p><div class="zone-list">${CORNER_THEMES.map((k) => `<button data-c="${k}">${t('corner.' + k)}${k === cur ? ` ✓ <span class="tiny">${t('corner.today')}</span>` : ''}</button>`).join('')}</div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-c]').forEach((b) => (b.onclick = () => { this.closeModal(); this.visitCorner(b.dataset.c as CornerTheme); }));
+  }
+  visitCorner(th: CornerTheme) {
+    this.cornerPick = th === cornerTheme(this.fest.today) ? null : th; this.cornerNear = false;
+    const a = CORNER.yaw; this.controls.teleport(CORNER.x + Math.sin(a) * 6.2, CORNER.z + Math.cos(a) * 6.2, a + Math.PI); this.controls.camYaw = a + 0.28; this.controls.camPitch = 0.12;
   }
 
   updateNpcs(dt: number, now: number) {
@@ -492,6 +561,20 @@ class App {
       n.av.root.rotation.y += diff * Math.min(1, dt * 5);
       n.av.speed = speed;
       n.av.update(dt, now);
+    }
+    // legendary guests: same shared clock; hidden when far away, so they cost nothing there
+    for (const g of this.guests) {
+      const r = g.def.route, p = g.av.root;
+      let d = (tSec * g.def.speed + g.def.phase * g.len) % g.len, i = 0;
+      while (i < r.length - 1 && d > g.segs[i]) d -= g.segs[i++];
+      const a = r[i], b = r[(i + 1) % r.length], f = d / g.segs[i], x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f;
+      p.position.set(x, this.world.groundY(x, z) + g.def.fly, z);
+      p.visible = prefs.showGuests && this.controls.pos.distanceToSquared(p.position) < 40 * 40;
+      if (!p.visible) continue;
+      g.av.showLabel(prefs.showNames && this.controls.pos.distanceToSquared(p.position) < 22 * 22);
+      let turn = Math.atan2(b[0] - a[0], b[1] - a[1]) - p.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      p.rotation.y += turn * Math.min(1, dt * 1.6);
+      g.av.speed = g.def.speed; g.av.update(dt, now);
     }
   }
 
@@ -623,6 +706,8 @@ class App {
       p.av.update(dt, now);
     }
     this.updateNpcs(dt, now);
+    this.updateWard();
+    this.updateCorner(dt, now);
     this.updatePets(dt, now);
     this.updateCompanions(dt, now);
     this.lotus.update(dt, now, c.pos, c.yaw, this.camera.position);
@@ -1521,7 +1606,9 @@ class App {
   openMore() {
     const items: ActionId[] = ['companion', 'ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
     this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
-      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button></div>`);
+      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button><button data-x="corner">🎄 ${t('corner.title')}</button><button data-x="ward">✨ ${t('ward.watch')}</button></div>`);
+    $('modal-body').querySelector<HTMLButtonElement>('[data-x=corner]')!.onclick = () => this.openCorner();
+    $('modal-body').querySelector<HTMLButtonElement>('[data-x=ward]')!.onclick = () => { this.closeModal(); this.watchWard(); };
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=visitors]')!.onclick = () => this.openVisitors();
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=map]')!.onclick = () => this.openMap();
@@ -1575,6 +1662,8 @@ class App {
         <label for="s-weather">${t('settings.weather')}</label><select id="s-weather">${(['auto', 'clear', 'cloudy', 'rain', 'snow', 'mist'] as const).map((q) => opt(q, prefs.weather, t('weather.' + q))).join('')}</select>
         <label for="s-names">${t('settings.names')}</label><input type="checkbox" id="s-names" ${prefs.showNames ? 'checked' : ''}>
         <label for="s-npcs">${t('settings.npcs')}</label><input type="checkbox" id="s-npcs" ${prefs.showNpcs ? 'checked' : ''}>
+        <label for="s-guests">${t('settings.guests')}</label><input type="checkbox" id="s-guests" ${prefs.showGuests ? 'checked' : ''}>
+        <label for="s-ward">${t('settings.ward')}</label><input type="checkbox" id="s-ward" ${prefs.showWard ? 'checked' : ''}>
         <label for="s-bg" title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
       </div>
       <h3>${t('settings.sound')}</h3>
@@ -1595,7 +1684,7 @@ class App {
       prefs.quality = $<HTMLSelectElement>('s-quality').value as Quality;
       prefs.season = $<HTMLSelectElement>('s-season').value as Season;
       prefs.showNames = $<HTMLInputElement>('s-names').checked;
-      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked;
+      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked;
       prefs.background = $<HTMLInputElement>('s-bg').checked;
       this.sound.setBackground(prefs.background, L(CFG.name));
       const nm = $<HTMLInputElement>('s-name').value.trim().slice(0, 20);

@@ -160,6 +160,14 @@ const zones: ZoneDef[] = [
   z('willow', 'Willow and Sweet Dew', '杨枝甘露', '楊枝甘露', 'Ranting Willow & Embun Manis', '버들가지와 감로', '楊枝と甘露', [36.5, 18], 4.5, ['legend'], [34.8, 18], [38, 18]),
 ];
 
+/** Closed walks for the legendary guests, clear of trees, halls and the monks' own rounds (south court, west, east, north) */
+const LOOPS: Record<'S' | 'W' | 'E' | 'N', [number, number][]> = {
+  S: [[-8, 54], [2, 48], [9, 28], [-9, 20], [-7, 28], [-9, 46], [-6, 52]],
+  W: [[-24, 54], [-23, 33], [-41, 20], [-29, 50]],
+  E: [[13, 50], [34, 52], [42, 39], [40, 24], [19, 13], [14, 22], [14, 35], [17, 43]],
+  N: [[-22, 11], [-23, 9], [-22, -20], [-40, -23], [-40, -41], [-17, -51], [-7, -49], [16, -50], [34, -44], [41, -39], [40, -23], [21, -10], [24, 10], [13, 15], [-20, 14]],
+};
+
 export const THE034: TempleConfig = {
   id: 'the034',
   name: { en: 'Lingshan Temple', 'zh-Hans': '灵山寺', 'zh-Hant': '靈山寺', ms: 'Kuil Lingshan', ko: '영산사', ja: '霊山寺' },
@@ -187,6 +195,21 @@ export const THE034: TempleConfig = {
     { name: { en: 'Venerable An', 'zh-Hans': '安法师', 'zh-Hant': '安法師', ko: '안 스님', ja: '安法師' }, route: [[32.5, 2.2]], robe: 0xb9b4a8, speed: 0, pose: 'meditate' },
     { name: { en: 'Venerable Shan', 'zh-Hans': '善法师', 'zh-Hant': '善法師', ko: '선 스님', ja: '善法師' }, route: [[-58, 13.2]], robe: 0xc98b3a, speed: 0, pose: 'tea' },
     { name: { en: 'Venerable Yuan', 'zh-Hans': '圆法师', 'zh-Hant': '圓法師', ko: '원 스님', ja: '円法師' }, route: [[-15, 8], [-15, -46], [15, -46], [15, 8]], robe: 0x8f9a8a, speed: 0.8 },
+  ],
+  // Legendary guests (owner, 2026-12-26): the Eight Immortals (八仙) on clouds, and four more on a cloud or their own animals
+  guests: [
+    { id: 'tieguai', name: { en: 'Li Tieguai', 'zh-Hans': '李铁拐', 'zh-Hant': '李鐵拐', ko: '이철괴', ja: '李鉄拐' }, route: LOOPS.E, fly: 0.95, phase: 0.67, speed: 0.75 },
+    { id: 'xiangu', name: { en: 'He Xiangu', 'zh-Hans': '何仙姑', 'zh-Hant': '何仙姑', ko: '하선고', ja: '何仙姑' }, route: LOOPS.S, fly: 1.15, phase: 0.25, speed: 0.75 },
+    { id: 'dongbin', name: { en: 'Lü Dongbin', 'zh-Hans': '吕洞宾', 'zh-Hant': '呂洞賓', ko: '여동빈', ja: '呂洞賓' }, route: LOOPS.S, fly: 1.3, phase: 0, speed: 0.75 },
+    { id: 'guolao', name: { en: 'Zhang Guolao', 'zh-Hans': '张果老', 'zh-Hant': '張果老', ko: '장과로', ja: '張果老' }, route: LOOPS.W, fly: 0.9, phase: 0, speed: 0.75 },
+    { id: 'caihe', name: { en: 'Lan Caihe', 'zh-Hans': '蓝采和', 'zh-Hant': '藍采和', ko: '남채화', ja: '藍采和' }, route: LOOPS.W, fly: 1.2, phase: 0.67, speed: 0.75 },
+    { id: 'zhongli', name: { en: 'Zhongli Quan', 'zh-Hans': '汉钟离', 'zh-Hant': '漢鍾離', ko: '한종리', ja: '漢鍾離' }, route: LOOPS.E, fly: 1, phase: 0, speed: 0.75 },
+    { id: 'xiangzi', name: { en: 'Han Xiangzi', 'zh-Hans': '韩湘子', 'zh-Hant': '韓湘子', ko: '한상자', ja: '韓湘子' }, route: LOOPS.E, fly: 1.25, phase: 0.33, speed: 0.75 },
+    { id: 'guojiu', name: { en: 'Cao Guojiu', 'zh-Hans': '曹国舅', 'zh-Hant': '曹國舅', ko: '조국구', ja: '曹国舅' }, route: LOOPS.N, fly: 1.1, phase: 0, speed: 0.75 },
+    { id: 'change', name: { en: "Chang'e", 'zh-Hans': '嫦娥', 'zh-Hant': '嫦娥', ko: '항아', ja: '嫦娥' }, route: LOOPS.S, fly: 1.5, phase: 0.75, speed: 0.75 },
+    { id: 'shouxing', name: { en: "Shouxing, Longevity Star", 'zh-Hans': '寿星', 'zh-Hant': '壽星', ko: '수성노인', ja: '寿老人' }, route: LOOPS.N, fly: 1.9, phase: 0.5, speed: 0.75 },
+    { id: 'magu', name: { en: "Magu", 'zh-Hans': '麻姑', 'zh-Hant': '麻姑', ko: '마고', ja: '麻姑' }, route: LOOPS.W, fly: 0, phase: 0.33, speed: 0.75 },
+    { id: 'caishen', name: { en: "Caishen, God of Wealth", 'zh-Hans': '财神', 'zh-Hant': '財神', ko: '재물신', ja: '財神' }, route: LOOPS.S, fly: 0, phase: 0.5, speed: 0.75 },
   ],
 };
 // Phase 6: cooperative practice. The 共燃心灯 lamp stand in the Main Buddha Hall and its place (see coop.ts)

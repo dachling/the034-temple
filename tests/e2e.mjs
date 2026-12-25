@@ -286,7 +286,7 @@ try {
 
   // ------------------------------------------------------------------ multiplayer
   // B and the invited friend only test multiplayer, so they render at low quality to spare the slow CI machine
-  const B = await visitor('Tester B', { look: 3, quality: 'low' });
+  const B = await visitor('Tester B', { look: 1, quality: 'low' });
   await T(B.page, () => window.__t034.controls.teleport(0, 37, Math.PI));
   await T(A.page, () => window.__t034.controls.teleport(1.5, 36, Math.PI));
   // slow CI: wait until B is online and both have seen each other, instead of a fixed pause
@@ -387,6 +387,22 @@ try {
   check('Multiplayer: group meditation session broadcast', !(await B.page.isHidden('#session-banner')) && /meditation/i.test(await B.page.textContent('#session-banner')));
   const npcLabel = await T(A.page, () => window.__t034.npcs.length);
   check('AI monks present and labelled separately', npcLabel >= 5);
+  const riders = await T(A.page, () => { const a = window.__t034; return a.guests.map((n) => ({ id: n.def.id, up: +(n.av.root.position.y - a.world.groundY(n.av.root.position.x, n.av.root.position.z)).toFixed(2), name: !!n.def.name['zh-Hans'], meshes: (() => { let k = 0; n.av.root.traverse((o) => { if (o.isMesh) k++; }); return k; })() })); });
+  check('Legendary guests: the Eight Immortals and four more, on clouds or their animals, few draw calls each', new Set(riders.map((r) => r.id)).size === 12 && riders.every((r) => (['magu', 'caishen'].includes(r.id) ? Math.abs(r.up) < 0.05 : r.up > 0.7) && r.name && r.meshes <= 8), JSON.stringify(riders)); // 8: rider, animal and its walking legs
+  const bShades = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B')?.state.look.shades); // checked near the end, after B has left
+  // the guardian ward: four carved pillars all year; on request the spirit strikes, the dome answers, and it all clears away
+  const wardQuiet = await T(A.page, () => { const w = window.__t034.ward; return w.t === -1 && w.group.children.length === 3 && !w.group.children[2].visible; });
+  await T(A.page, () => { const a = window.__t034; a.watchWard(); a.wardOwn.at -= 11000; });
+  const wardHit = await until(() => T(A.page, () => { const w = window.__t034.ward; return w.t > 10.5 && w.group.children[2].visible && w.u.uPower.value > 0.3; }), 60000);
+  await T(A.page, () => { window.__t034.wardOwn.at -= 90000; });
+  const wardGone = await until(() => T(A.page, () => { const w = window.__t034.ward; return w.t === -1 && !w.group.children[2].visible; }), 60000);
+  check('Guardian ward: quiet pillars, the dome answers the spirit, then calm returns', wardQuiet && wardHit && wardGone, JSON.stringify({ wardQuiet, wardHit, wardGone }));
+  // the Festive Corner follows the calendar, and any display can be viewed on request
+  const cornerRules = await T(A.page, () => { const f = window.__t034.fest, keep = f.forced ? f.today : null, out = {}; for (const d of ['2026-12-25', '2027-02-06', '2027-02-20', '2026-09-25', '2027-04-10']) { f.setDate(d); out[d] = window.__t034.cornerTheme(); } f.setDate(keep ? [keep.y, String(keep.m).padStart(2, '0'), String(keep.d).padStart(2, '0')].join('-') : null); return out; });
+  const cornerSeen = {};
+  for (const th of ['newYear', 'moon', 'quiet', 'xmas']) { await T(A.page, (k) => { window.__t034.cornerPick = k; }, th); cornerSeen[th] = await until(() => T(A.page, (k) => { const c = window.__t034.corner; return c.theme === k && (k === 'quiet' ? !c.host : !!c.host); }, th), 60000); }
+  await T(A.page, () => { window.__t034.cornerPick = null; });
+  check('Festive Corner: Santa at Christmas, Caishen at New Year, Chang\u2019e at Mid-Autumn, lanterns in between', JSON.stringify(Object.values(cornerRules)) === JSON.stringify(['xmas', 'newYear', 'newYear', 'moon', 'quiet']) && Object.values(cornerSeen).every(Boolean), JSON.stringify({ cornerRules, cornerSeen }));
 
   // reconnection keeps identity
   const idBefore = await T(B.page, () => window.__t034.net.id);
@@ -1156,6 +1172,10 @@ try {
   }
 
   // ------------------------------------------------------------------ accessibility basics (PL-07)
+  // the visitor is a novice monk: six portraits to choose from, and others see the look that was chosen (sunglasses included)
+  const portraits = await Promise.all([0, 1, 2, 3, 4, 5].map(async (n) => { const r = await fetch(`${BASE}/looks/${n}.webp`); return r.status === 200 && r.headers.get('content-type') === 'image/webp'; }));
+  const worn = await T(A.page, () => { const a = window.__t034; return { looks: document.querySelectorAll('#entry-looks .look').length, kind: a.me.look.kind }; });
+  check('Visitor: novice-monk looks with portraits; sunglasses are seen by others', portraits.every(Boolean) && worn.looks === 6 && worn.kind === 'monk' && bShades === true, JSON.stringify({ portraits, ...worn, bShades }));
   const looks = await T(A.page, () => [...document.querySelectorAll('#entry-looks .look')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]));
   await A.page.focus('#btn-help'); await A.page.keyboard.press('Enter');
   await until(() => A.page.isVisible('#modal'), 5000);

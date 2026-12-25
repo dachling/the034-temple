@@ -32,7 +32,7 @@ const coop = createCoop({ dataFile: process.env.DATA_FILE ?? 'data/store.json', 
 // Presence
 // ---------------------------------------------------------------------------
 type Pose = string;
-interface Look { robe: number; sash: number; skin: number; hair: number; kind: string; pet: string }
+interface Look { robe: number; sash: number; skin: number; hair: number; kind: string; shades: boolean; pet: string }
 /** animal companions a visitor may walk with (src/engine/companions.ts COMPANION_IDS) */
 const COMPANION = /^(cat|dog)[0-2]$/;
 const petOf = (v: unknown) => (typeof v === 'string' && COMPANION.test(v) ? v : '');
@@ -386,7 +386,7 @@ wss.on('connection', (ws, req) => {
       const look = m.look ?? {};
       c = {
         ws, id, token, ip, temple: m.temple, name: clean(m.name, 20) || 'Visitor',
-        look: { robe: num(look.robe, 0xffffff), sash: num(look.sash, 0xffffff), skin: num(look.skin, 0xffffff), hair: num(look.hair, 0xffffff), kind: look.kind === 'monk' ? 'monk' : 'visitor', pet: petOf(look.pet) },
+        look: { robe: num(look.robe, 0xffffff), sash: num(look.sash, 0xffffff), skin: num(look.skin, 0xffffff), hair: num(look.hair, 0xffffff), kind: look.kind === 'monk' ? 'monk' : 'visitor', shades: look.shades === true, pet: petOf(look.pet) },
         p: [0, 0, 97], y: Math.PI, a: 'idle', v: 0, dirty: true, msgs: 0, acts: 0, au, made: 0,
       };
       // the room asked for (an invite on first load, the current room on reconnects) wins over the resume ticket's

@@ -15,6 +15,10 @@ Standing decisions by the owner. A new session on another computer must follow t
 | 2026-12-22 | **No AI guide for now.** 小莲, Ask a monk and every guide stay rule-based; no paid AI service. |
 | 2026-12-20 | No real chanting recordings until licensing is settled (KI-3). No donations or payments on the site (owner's legal and payment call). |
 | 2026-12-26 | **Keep the night crickets and the owl** in the ambience. |
+| 2026-12-26 | **Visitors look like little novice monks** (from the owner's photo: grey crossed robe, black open vest, long wooden beads, shaven head, one with round sunglasses). Outfit and style only; the faces are original. |
+| 2026-12-26 | **Keep the AI Venerables** and add legendary guests beside them: the 八仙 on clouds, 嫦娥 on a cloud with the jade rabbit, 麻姑 on a deer, 寿星 on a crane, 财神 on a black tiger. They are visiting guests of 灵山寺, not Buddhist figures of worship. |
+| 2026-12-26 | **Guardian ward scene**: a dark spirit strikes an invisible golden dome and is driven off; keep it gentle for children (slow swells of light, no flashing). |
+| 2026-12-26 | **Festive Corner**: Santa Claus at Christmas, 财神 at Chinese New Year (嫦娥 at Mid-Autumn and a lantern tree in between were added to fill the year). |
 | 2026-12-22/23 | Standing authority ("Approve all", "Proceed to do whatever necessary until full completion", "Keep going, expedite"): build, merge into `main`, push and let it deploy **once the full e2e and the draw-call sweeps pass locally**. No need to ask before each merge. |
 
 Always ask the owner first, even with that authority:
