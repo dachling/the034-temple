@@ -98,11 +98,9 @@ Do **not** touch MX, SPF/TXT, DKIM, DMARC or any other existing records. Export 
 | Item | Value |
 |---|---|
 | Location | Malaysia (confirmed by owner, 2026-12-18) |
-| Hostname | `srv2288034.hstgr.cloud` |
-| IPv4 | `187.52.115.127` |
-| IPv6 | `2a02:4780:5e:c8d0::1` |
+| IPv4 / IPv6 | see hPanel → VPS → Overview (not kept in this public repo) |
 
-Records to enter at GoDaddy: A `@` → `187.52.115.127`, A `staging` → `187.52.115.127`, AAAA `@` → `2a02:4780:5e:c8d0::1`, AAAA `staging` → `2a02:4780:5e:c8d0::1`, CNAME `www` → `@` (usually already present). TTL 600.
+Records at GoDaddy: A `@` and A `staging` → the server IPv4; AAAA `@` and AAAA `staging` → the server IPv6; CNAME `www` → `@`. TTL 600.
 
 ### GoDaddy steps (the034.com DNS is at GoDaddy)
 

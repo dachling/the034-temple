@@ -2,7 +2,7 @@
 
 | ID | Severity | Issue | Plan |
 |---|---|---|---|
-| KI-1 | — | ~~Not deployed~~: **live 2026-12-19** at https://www.the034.com and https://staging.the034.com (Hostinger KVM 2, 187.52.115.127; GoDaddy A/AAAA records). Auto-deploys from `main` after CI passes | — |
+| KI-1 | — | ~~Not deployed~~: **live 2026-12-19** at https://www.the034.com and https://staging.the034.com (Hostinger KVM 2, Malaysia; GoDaddy A/AAAA records). Auto-deploys from `main` after CI passes | — |
 | KI-15 | Info | Fortune verses, monk answers and passport labels (v1.1) need native-speaker review like KI-4 | Include in the KI-4 review |
 | KI-16 | Info | Vite's native bundler (rolldown) is blocked by Windows Application Control on the owner's PC, so local builds there need a workaround; CI and the server build normally | Build in CI / on the server |
 | KI-2 | — | ~~No path-finding~~: **fixed 2026-12-18** (grid A* with path smoothing, 5–32 ms per route) | — |
