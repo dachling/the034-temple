@@ -7,30 +7,7 @@ www.the034.com {
 the034.com {
 	redir https://www.the034.com{uri} permanent
 }
-# The private test temple: new work is tried here first (deploy/test-temple.sh). Opened once with the private link
-# (deploy/test-link.sh prints it), after which a cookie lets that browser in. Search engines are told to stay away.
-test.the034.com {
-	encode zstd gzip
-	header X-Robots-Tag "noindex, nofollow"
-	# version and health only: no visitor data
-	handle /healthz {
-		reverse_proxy temple-test:8787
-	}
-	@key query key={$TEST_KEY}
-	handle @key {
-		header Cache-Control "no-store"
-		header Set-Cookie "temple_test={$TEST_KEY}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax"
-		redir / 302
-	}
-	@inside header_regexp Cookie "(^|; )temple_test={$TEST_KEY}(;|$)"
-	handle @inside {
-		reverse_proxy temple-test:8787
-	}
-	handle {
-		header Content-Type "text/html; charset=utf-8"
-		respond "<!doctype html><meta name=viewport content='width=device-width'><title>灵山寺 · Test temple</title><body style='font:18px system-ui;max-width:28em;margin:18vh auto;padding:0 20px;text-align:center'><h1>灵山寺</h1><p>This is a private test temple. Please open it with your private link.</p><p><a href='https://www.the034.com/'>Visit the real temple</a></p>" 401
-	}
-}
 staging.the034.com {
-	redir https://test.the034.com{uri} 302
+	encode zstd gzip
+	reverse_proxy temple-staging:8787
 }
