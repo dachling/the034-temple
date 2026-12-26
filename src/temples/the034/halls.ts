@@ -33,14 +33,37 @@ export const HALLS = {
   dining: hallAt(60, -9.5, -PI / 2, 12, 9),
   guest: hallAt(28, 73, -PI / 2, 10, 8),
   teahouse: hallAt(-28, 74, PI / 2, 10, 8),
+  guandi: hallAt(-28, -57.5, 0, 13, 9),
 };
 export const DRUM_TOWER: Vec2 = [36, 36];
 
-const K = HALLS.ksitigarbha, A = HALLS.arhats, Y = HALLS.medicine, F = HALLS.dining, G = HALLS.guest, T = HALLS.teahouse;
+const K = HALLS.ksitigarbha, A = HALLS.arhats, Y = HALLS.medicine, F = HALLS.dining, G = HALLS.guest, T = HALLS.teahouse, U = HALLS.guandi;
 const hall = (h: Hall, plaque: string, extra: Record<string, unknown> = {}): StructureDef =>
   ({ type: 'hall', pos: [h.x, h.z], rot: h.rot, params: { w: h.w, d: h.d, h: 4.8, plaque, ...extra } });
 const inside = (h: Hall, type: StructureDef['type'], lx: number, lz: number, params: Record<string, unknown> = {}): StructureDef =>
   ({ type, pos: at(h, lx, lz), rot: h.rot, params: { y: floor(h), ...params } });
+
+/** the eighteen arhats' popular names, in the order they stand (see engine/arhats.ts) */
+export const ARHAT_NAMES = ([
+  ['Joyful Arhat', '欢喜罗汉', '歡喜羅漢', 'Arhat Gembira', '환희나한', '歓喜羅漢'],
+  ['Bowl-lifting Arhat', '举钵罗汉', '舉鉢羅漢', 'Arhat Penjunjung Mangkuk', '거발나한', '挙鉢羅漢'],
+  ['Pagoda-bearing Arhat', '托塔罗汉', '托塔羅漢', 'Arhat Pembawa Pagoda', '탁탑나한', '托塔羅漢'],
+  ['Quietly Seated Arhat', '静坐罗汉', '靜坐羅漢', 'Arhat Duduk Tenang', '정좌나한', '静坐羅漢'],
+  ['Open-heart Arhat', '开心罗汉', '開心羅漢', 'Arhat Berhati Terbuka', '개심나한', '開心羅漢'],
+  ['Stretching Arhat', '探手罗汉', '探手羅漢', 'Arhat Mengangkat Tangan', '탐수나한', '探手羅漢'],
+  ['Deer-riding Arhat', '坐鹿罗汉', '坐鹿羅漢', 'Arhat Penunggang Rusa', '좌록나한', '坐鹿羅漢'],
+  ['Laughing Lion Arhat', '笑狮罗汉', '笑獅羅漢', 'Arhat Singa Ketawa', '소사나한', '笑獅羅漢'],
+  ['Dragon-taming Arhat', '降龙罗汉', '降龍羅漢', 'Arhat Penjinak Naga', '항룡나한', '降龍羅漢'],
+  ['Tiger-taming Arhat', '伏虎罗汉', '伏虎羅漢', 'Arhat Penjinak Harimau', '복호나한', '伏虎羅漢'],
+  ['River-crossing Arhat', '过江罗汉', '過江羅漢', 'Arhat Penyeberang Sungai', '과강나한', '過江羅漢'],
+  ['Elephant-riding Arhat', '骑象罗汉', '騎象羅漢', 'Arhat Penunggang Gajah', '기상나한', '騎象羅漢'],
+  ['Contemplative Arhat', '沉思罗汉', '沉思羅漢', 'Arhat Bertafakur', '침사나한', '沈思羅漢'],
+  ['Ear-cleaning Arhat', '挖耳罗汉', '挖耳羅漢', 'Arhat Mengorek Telinga', '알이나한', '挖耳羅漢'],
+  ['Cloth-sack Arhat', '布袋罗汉', '布袋羅漢', 'Arhat Berkarung Kain', '포대나한', '布袋羅漢'],
+  ['Plantain Arhat', '芭蕉罗汉', '芭蕉羅漢', 'Arhat Pokok Pisang', '파초나한', '芭蕉羅漢'],
+  ['Long-eyebrow Arhat', '长眉罗汉', '長眉羅漢', 'Arhat Berkening Panjang', '장미나한', '長眉羅漢'],
+  ['Doorkeeper Arhat', '看门罗汉', '看門羅漢', 'Arhat Penjaga Pintu', '간문나한', '看門羅漢'],
+] as const).map(([en, hs, ht, ms, ko, ja]) => ({ en, 'zh-Hans': hs, 'zh-Hant': ht, ms, ko, ja }));
 
 export const HALL_STRUCTURES: StructureDef[] = [
   // paths: through the new wall gates (z = -20) into each side court, a walk along the hall fronts, and a link from the
@@ -58,17 +81,24 @@ export const HALL_STRUCTURES: StructureDef[] = [
 
   // 地藏殿 Ksitigarbha Hall: the bodhisattva with his ringed staff and glowing jewel, an offering altar for candles
   hall(K, '地藏殿', { look: { color: 0xffc48a, intensity: 9, fill: 0.42, range: 16 } }),
-  inside(K, 'ksitigarbha', 0, -2.9, { scale: 0.82, plinth: 0.55, id: 'ksitigarbha' }),
+  inside(K, 'ksitigarbha', 0, -2.9, { scale: 1.6, plinth: 0.6, id: 'ksitigarbha' }),
   inside(K, 'altar', 0, -0.75, { w: 3.2, id: 'ksitigarbhaAltar' }),
 
   // 羅漢堂 Arhat Hall: the eighteen arhats along three walls
   hall(A, '羅漢堂', { look: { color: 0xffd6a0, intensity: 9, fill: 0.45, range: 18 } }),
-  inside(A, 'arhats', 0, 0, { w: A.w, d: A.d, id: 'arhats' }),
+  inside(A, 'arhats', 0, 0, { w: A.w, d: A.d, id: 'arhats', names: ARHAT_NAMES }),
 
   // 藥師殿 Medicine Buddha Hall: Bhaisajyaguru with his lapis medicine bowl, under a cool lapis-tinted light
   hall(Y, '藥師殿', { h: 5.4, look: { color: 0xdde6ff, intensity: 9, fill: 0.45, range: 16 } }),
   inside(Y, 'medicineBuddha', 0, -1.5, { scale: 0.72, id: 'medicineBuddha' }),
   inside(Y, 'altar', 0, -0.55, { w: 3.2, id: 'medicineAltar' }),
+
+  // 關帝殿 Hall of Lord Guan, protector of the temple (owner, 2026-12-26), in the quiet north-west corner of the compound,
+  // the partner of the Putuo shrine in the north-east corner
+  { type: 'path', pos: [0, 0], params: { points: [[-15, -47.5], [-22, -48.6], [-28, -51]], width: 2 } },
+  hall(U, '關帝殿', { h: 5.0, look: { color: 0xffcf98, intensity: 9, fill: 0.45, range: 16 } }),
+  inside(U, 'guandi', -0.7, -2.55, { scale: 1.55, plinth: 0.9, id: 'guandi' }),
+  inside(U, 'altar', -0.7, 0.05, { w: 3.0, id: 'guandiAltar' }),
 
   // 素食堂 vegetarian dining hall (五觀堂): long tables, bowls and chopsticks at every place
   hall(F, '素食堂', { h: 4.4, dougong: false, tileEnds: 'shou' }),
@@ -95,6 +125,7 @@ export const HALL_ZONES: ZoneDef[] = [
   z('ksitigarbha', 'Ksitigarbha Hall', '地藏殿', '地藏殿', 'Dewan Ksitigarbha', '지장전', '地蔵堂', at(K, 0, 0.5), 6, ['legend', 'candle', 'kneel', 'chant'], at(K, 0, 1.4), at(K, 0, -2.9)),
   z('arhats', 'Arhat Hall', '罗汉堂', '羅漢堂', 'Dewan Arhat', '나한전', '羅漢堂', at(A, 0, 0.5), 6.5, ['arhats', 'legend', 'kneel'], at(A, 0, 1.6), at(A, 0, -4)),
   z('medicine', 'Medicine Buddha Hall', '药师殿', '藥師殿', 'Dewan Buddha Penyembuh', '약사전', '薬師堂', at(Y, 0, 0.5), 6, ['legend', 'candle', 'kneel', 'chant'], at(Y, 0, 1.4), at(Y, 0, -2.6)),
+  z('guandi', 'Hall of Lord Guan', '关帝殿', '關帝殿', 'Dewan Dewa Guan', '관제전', '関帝殿', at(U, 0, 0.5), 6, ['legend', 'candle', 'kneel'], at(U, 0, 2.2), at(U, 0, -2.6)),
   z('dining', 'Vegetarian Dining Hall', '素食堂', '素食堂', 'Dewan Makan Vegetarian', '공양간', '斎堂', at(F, 0, 0.5), 6, ['meal', 'legend', 'gratitude'], at(F, 0.6, 2.75), at(F, 0.6, 1.98)),
   z('guest', 'Guest Hall', '客堂', '客堂', 'Dewan Tetamu', '객당', '客殿', at(G, 0, 0.6), 5, ['ask', 'passport', 'legend'], at(G, 0, 0.4), at(G, 0, -1.44)),
   z('teahouse', 'Tea House', '茶室', '茶室', 'Rumah Teh', '다실', '茶室', at(T, 0, 0.4), 5, ['tea', 'legend', 'sit'], at(T, -2.4, 1.75), at(T, -2.4, 0.6)),
@@ -102,7 +133,7 @@ export const HALL_ZONES: ZoneDef[] = [
 
 /** Little Lotus etiquette note per new zone (keys of lotus.et.*). */
 export const HALL_ETIQUETTE: Record<string, string> = {
-  drum: 'drum', ksitigarbha: 'memorial', arhats: 'arhats', medicine: 'healing', dining: 'dining', guest: 'guest', teahouse: 'tea',
+  drum: 'drum', ksitigarbha: 'memorial', arhats: 'arhats', medicine: 'healing', guandi: 'guandi', dining: 'dining', guest: 'guest', teahouse: 'tea',
 };
 
 /** Passport stamps for the three new practices (runner id → label key). */
@@ -112,6 +143,32 @@ export const HALL_STAMPS: [string, string][] = [['drum', 'action.drum'], ['arhat
 // Stories (all six languages)
 // ---------------------------------------------------------------------------------------------------------------
 export const HALL_LEGENDS: Record<string, Legend> = {
+  guandi: {
+    "title": {
+      "en": "Lord Guan, protector of the temple",
+      "zh-Hans": "伽蓝护法关圣帝君",
+      "zh-Hant": "伽藍護法關聖帝君",
+      "ms": "Dewa Guan, pelindung kuil",
+      "ko": "가람을 지키는 관성제군",
+      "ja": "伽藍を守る関聖帝君"
+    },
+    "body": {
+      "en": "Guan Yu was a general at the end of the Han dynasty, remembered for loyalty. When Cao Cao held him and showered him with gifts, he sealed every gift, left it behind, and went back to his sworn lord. After his death, Buddhist tradition tells, the monk Zhiyi was meditating on Yuquan Mountain when Lord Guan appeared to him, offered to help build a monastery there, and asked to receive the precepts. So a man of war became a guardian of peace. Many Chinese Buddhist temples honour him as a Sangharama protector. Here he sits with his blade at rest, with Zhou Cang and Guan Ping beside him, and his horse, Red Hare. He invites a question: to whom, and to what, will you be true?",
+      "zh-Hans": "关羽是东汉末年的将领，以忠义为后人敬重。曹操留他在营中，厚加赏赐，他却把所有赏赐封存留下，告辞而去，回到刘备身边。佛教传说，他去世之后，智者大师在玉泉山静坐，关公显现，愿意帮助兴建寺院，并请求受戒。从此，沙场上的武将成了安宁的守护者。许多汉传寺院尊他为伽蓝护法。在这里，他静坐而刀已止息，周仓与关平侍立两旁，赤兔马守在身边。他仿佛在问：你愿意忠于谁，又忠于什么？",
+      "zh-Hant": "關羽是東漢末年的將領，以忠義為後人敬重。曹操留他在營中，厚加賞賜，他卻把所有賞賜封存留下，告辭而去，回到劉備身邊。佛教傳說，他去世之後，智者大師在玉泉山靜坐，關公顯現，願意幫助興建寺院，並請求受戒。從此，沙場上的武將成了安寧的守護者。許多漢傳寺院尊他為伽藍護法。在這裡，他靜坐而刀已止息，周倉與關平侍立兩旁，赤兔馬守在身邊。他彷彿在問：你願意忠於誰，又忠於什麼？",
+      "ms": "Guan Yu ialah seorang jeneral pada akhir Dinasti Han yang dikenang kerana kesetiaannya. Apabila Cao Cao menahannya dan memberinya banyak hadiah, beliau mengunci semua hadiah itu, meninggalkannya, lalu kembali kepada tuannya. Menurut tradisi Buddha, selepas kematiannya, sami Zhiyi sedang bermeditasi di Gunung Yuquan apabila Dewa Guan muncul, menawarkan bantuan untuk membina biara, dan memohon menerima sila. Maka seorang pahlawan perang menjadi penjaga kedamaian. Banyak kuil Buddha Cina menghormatinya sebagai pelindung biara. Di sini beliau duduk dengan senjatanya direhatkan, ditemani Zhou Cang dan Guan Ping, serta kudanya, Arnab Merah. Beliau seolah-olah bertanya: kepada siapa, dan kepada apa, anda akan setia?",
+      "ko": "관우는 후한 말의 장수로, 충의로 기억됩니다. 조조가 그를 붙잡아 두고 많은 선물을 주었지만, 그는 모든 선물을 봉해 남겨 두고 유비에게 돌아갔습니다. 불교 전승에 따르면 그가 세상을 떠난 뒤 지의 대사가 옥천산에서 좌선할 때 관우가 나타나 절을 짓는 일을 돕겠다고 하고 계를 받기를 청했습니다. 이렇게 전장의 장수는 평화의 수호자가 되었습니다. 많은 중국 사찰에서 그를 가람의 수호신으로 모십니다. 이곳에서 그는 칼을 쉬게 하고 앉아 있으며, 주창과 관평이 곁에 서 있고 적토마가 함께합니다. 그가 묻는 듯합니다. 당신은 누구에게, 무엇에 진실하겠습니까?",
+      "ja": "関羽は後漢末の武将で、忠義の人として記憶されています。曹操は彼を引き留めて多くの品を贈りましたが、関羽はすべてに封をして残し、劉備のもとへ帰りました。仏教の伝承では、没後、智者大師が玉泉山で坐禅をしていると関羽が現れ、寺を建てる手助けを申し出て、戒を授かることを願ったといいます。こうして戦場の武将は安らぎの守り手となりました。多くの中国寺院が伽藍の護法神として敬っています。ここでは刀を休めて坐り、周倉と関平が傍らに立ち、赤兎馬が寄り添っています。あなたは誰に、何に、誠実でありたいですか。"
+    },
+    "source": {
+      "en": "History: Chen Shou, Records of the Three Kingdoms (三国志), biography of Guan Yu. The Yuquan Mountain story: Zhipan, Fozu Tongji (佛祖统纪), life of Zhiyi. Zhou Cang and Red Hare as his companion belong to later storytelling.",
+      "zh-Hans": "史事见陈寿《三国志·关羽传》；玉泉山受戒之说见宋志磐《佛祖统纪》智者大师传。周仓及关公骑赤兔马之事出自后世演义。",
+      "zh-Hant": "史事見陳壽《三國志·關羽傳》；玉泉山受戒之說見宋志磐《佛祖統紀》智者大師傳。周倉及關公騎赤兔馬之事出自後世演義。",
+      "ms": "Sejarah: Chen Shou, Catatan Tiga Negara (三国志), riwayat Guan Yu. Kisah Gunung Yuquan: Zhipan, Fozu Tongji (佛祖统纪), riwayat Zhiyi. Zhou Cang dan kuda Arnab Merah berasal daripada cerita kemudian.",
+      "ko": "역사: 진수 『삼국지』 관우전. 옥천산 이야기: 지반 『불조통기』 지의전. 주창과 적토마를 탄 관우는 후대 이야기에서 나왔습니다.",
+      "ja": "史実：陳寿『三国志』関羽伝。玉泉山の話：志磐『仏祖統紀』智者大師の伝。周倉と、赤兎馬に乗る関羽は後世の物語によります。"
+    }
+  },
   ksitigarbha: {
     title: { en: 'Ksitigarbha and his great vow', 'zh-Hans': '地藏菩萨的大愿', 'zh-Hant': '地藏菩薩的大願', ms: 'Ksitigarbha dan ikrar agungnya', ko: '지장보살의 큰 서원', ja: '地蔵菩薩の大願' },
     body: {
@@ -266,6 +323,7 @@ export const HALL_DICTS: Record<Lang, Record<string, string>> = {
     'lotus.et.drum': 'Strike the drum slowly and evenly, and let each beat roll away before the next.',
     'lotus.et.arhats': 'Walk along the rows quietly. Counting the arhats is a gentle custom: bow to each one as you pass.',
     'lotus.et.healing': 'Here people pray for the health of those they love. A quiet wish for someone who is unwell is a kind offering.',
+    'lotus.et.guandi': 'Lord Guan stands for keeping your word. Bow once, and think of one promise you mean to keep.',
     'lotus.et.dining': 'Meals here are eaten in silence. Take only what you will finish, and give thanks before you eat.',
     'lotus.et.guest': 'Guests are welcome here. Greet the guest master with palms together, and ask anything you like.',
   },
@@ -281,6 +339,7 @@ export const HALL_DICTS: Record<Lang, Record<string, string>> = {
     'lotus.et.drum': '击鼓要慢而均匀，让每一声都传开了再击下一声。',
     'lotus.et.arhats': '沿着罗汉的行列静静地走。数罗汉是温和的习俗：经过每一尊时都礼敬一下。',
     'lotus.et.healing': '人们在这里为所爱的人祈求健康。为生病的人静静地许一个愿，就是一份温暖的供养。',
+    'lotus.et.guandi': '关圣帝君代表信守诺言。礼敬一下，想一个你愿意守住的承诺。',
     'lotus.et.dining': '在这里用斋要保持安静。取用自己吃得完的份量，吃之前先心怀感恩。',
     'lotus.et.guest': '这里欢迎每一位客人。合掌向知客师问好，有什么都可以问。',
   },
@@ -296,6 +355,7 @@ export const HALL_DICTS: Record<Lang, Record<string, string>> = {
     'lotus.et.drum': '擊鼓要慢而均勻，讓每一聲都傳開了再擊下一聲。',
     'lotus.et.arhats': '沿著羅漢的行列靜靜地走。數羅漢是溫和的習俗：經過每一尊時都禮敬一下。',
     'lotus.et.healing': '人們在這裡為所愛的人祈求健康。為生病的人靜靜地許一個願，就是一份溫暖的供養。',
+    'lotus.et.guandi': '關聖帝君代表信守諾言。禮敬一下，想一個你願意守住的承諾。',
     'lotus.et.dining': '在這裡用齋要保持安靜。取用自己吃得完的份量，吃之前先心懷感恩。',
     'lotus.et.guest': '這裡歡迎每一位客人。合掌向知客師問好，有什麼都可以問。',
   },
@@ -314,6 +374,7 @@ export const HALL_DICTS: Record<Lang, Record<string, string>> = {
     'lotus.et.drum': 'Palu gendang perlahan-lahan dan sekata, dan biarkan setiap bunyi reda sebelum yang seterusnya.',
     'lotus.et.arhats': 'Berjalanlah dengan tenang di sepanjang barisan. Mengira arhat ialah adat yang lembut: tunduk hormat kepada setiap seorang semasa melintas.',
     'lotus.et.healing': 'Di sini orang mendoakan kesihatan insan tersayang. Doa yang tenang untuk seseorang yang sakit ialah persembahan yang baik.',
+    'lotus.et.guandi': 'Dewa Guan melambangkan orang yang menepati janji. Tunduk sekali, dan fikirkan satu janji yang mahu anda tepati.',
     'lotus.et.dining': 'Makanan di sini dinikmati dalam senyap. Ambil hanya yang dapat dihabiskan, dan bersyukurlah sebelum makan.',
     'lotus.et.guest': 'Tetamu dialu-alukan di sini. Sapa guru penyambut dengan kedua tapak tangan dirapatkan, dan tanyalah apa sahaja.',
   },
@@ -332,6 +393,7 @@ export const HALL_DICTS: Record<Lang, Record<string, string>> = {
     'lotus.et.drum': '북은 천천히 고르게 치고, 소리가 잦아든 뒤에 다음을 치세요.',
     'lotus.et.arhats': '나한 줄을 따라 조용히 걸으세요. 나한 세기는 정다운 풍습이에요. 지날 때마다 한 분씩 절해요.',
     'lotus.et.healing': '이곳에서는 사랑하는 이의 건강을 빌어요. 아픈 사람을 위한 조용한 소원은 따뜻한 공양이에요.',
+    'lotus.et.guandi': '관성제군은 약속을 지키는 마음을 상징합니다. 한 번 절하고, 지키고 싶은 약속 하나를 떠올려 보세요.',
     'lotus.et.dining': '이곳의 공양은 말없이 해요. 다 먹을 만큼만 덜고, 먹기 전에 감사해요.',
     'lotus.et.guest': '이곳은 손님을 반기는 곳이에요. 합장하고 지객 스님께 인사한 뒤 무엇이든 물어보세요.',
   },
@@ -350,6 +412,7 @@ export const HALL_DICTS: Record<Lang, Record<string, string>> = {
     'lotus.et.drum': '太鼓はゆっくり均等に打ち、響きが消えてから次を打ちましょう。',
     'lotus.et.arhats': '羅漢の列に沿って静かに歩きましょう。羅漢を数えるのは穏やかな習わしです。通るたびに一体ずつ礼拝します。',
     'lotus.et.healing': 'ここでは大切な人の健康を祈ります。病む人へのひそかな願いは、温かな供養です。',
+    'lotus.et.guandi': '関聖帝君は約束を守る心の象徴です。一度お辞儀をして、守りたい約束を一つ思い浮かべてください。',
     'lotus.et.dining': 'ここでの食事は静かにいただきます。食べきれる分だけ取り、食べる前に感謝しましょう。',
     'lotus.et.guest': 'ここはお客を歓迎する場所です。合掌して知客の僧にあいさつし、何でも尋ねてください。',
   },

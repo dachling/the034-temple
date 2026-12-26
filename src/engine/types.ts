@@ -20,6 +20,7 @@ export type StructureType =
   | 'buddhaTriad' | 'guardianLions'
   | 'hiddenPlaces' | 'meritGarden' | 'gardenPlot'
   | 'lampStand' | 'lampFlames'
+  | 'guanyinDragon' | 'lapisBuddha' | 'sweeperMonk' | 'guandi'
   | 'ksitigarbha' | 'medicineBuddha' | 'arhats' | 'drumTower' | 'drum' | 'furnishing';
 
 export interface StructureDef {

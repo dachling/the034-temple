@@ -766,6 +766,7 @@ class App {
     const vis = this.world.visitors; vis.length = 0; vis.push(c.pos);
     for (const p of this.peers.values()) vis.push(p.av.root.position);
     this.world.update(now, dt, this.camera.position, c.pos, this.camera);
+    const sweeper = this.world.apis.sweeper; if (sweeper) sweeper.tag(prefs.showNames ? L((sweeper.now() as { name: Parameters<typeof L>[0] }).name) : ''); // the name of the form the old monk is showing
     this.fest.update(now, dt);
     this.wonders.update(now, dt);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
@@ -1029,7 +1030,7 @@ class App {
             const p = api?.spot(Math.max(0, (api.lit() as number)), 0) as [number, number] | undefined;
             if (p && !this.controls.moving()) this.controls.yaw = Math.atan2(p[0] - this.controls.pos.x, p[1] - this.controls.pos.z);
           },
-          status: () => t('act.arhatsHint', { n: Math.min(total, R.count + 1), total }),
+          status: () => { const n = Math.min(total, R.count + 1), who = api?.name?.(n - 1) as Parameters<typeof L>[0] | undefined; return (who ? L(who) + ' · ' : '') + t('act.arhatsHint', { n, total }); },
           onEnd: (done) => { api?.highlight(-1); if (done) toast(t('done.arhats')); },
         });
       }

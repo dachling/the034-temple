@@ -137,7 +137,7 @@ function leave(c: Client) {
 const clean = (s: unknown, max: number) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
 const num = (n: unknown, lim = 1000) => { const x = Number(n); return Number.isFinite(x) ? Math.max(-lim, Math.min(lim, x)) : 0; };
 const POSES = new Set(['idle', 'walk', 'sit', 'kneel', 'bow', 'prostrate', 'palms', 'meditate', 'incense', 'beads', 'tea', 'bell', 'woodfish', 'greet', 'read']);
-const ALTARS = new Set(['mainAltar', 'guanyinAltar', 'memorialAltar', 'ksitigarbhaAltar', 'medicineAltar']);
+const ALTARS = new Set(['mainAltar', 'guanyinAltar', 'memorialAltar', 'ksitigarbhaAltar', 'medicineAltar', 'guandiAltar']);
 
 function onMessage(c: Client, raw: string) {
   if (++c.msgs > 40) return; // per-second budget, reset by interval

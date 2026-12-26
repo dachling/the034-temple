@@ -51,12 +51,14 @@ const structures: StructureDef[] = [
   { type: 'altar', pos: [0, -1.0], params: { y: 0.6, w: 5.5, id: 'mainAltar' } },
   // Guanyin Hall (west), Meditation Hall (east)
   { type: 'hall', pos: [-32, 0], rot: PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '觀音殿', look: { color: 0xeef0ff, intensity: 8, fill: 0.4, range: 16 } } },
-  { type: 'guanyin', pos: [-35.6, 0], rot: PI / 2, params: { y: 0.6, scale: 0.9 } },
+  { type: 'guanyinDragon', pos: [-36.1, 0], rot: PI / 2, params: { y: 0.6, scale: 1.42, plinth: 0.55, id: 'guanyinDragon' } },
   { type: 'altar', pos: [-33.3, 0], rot: PI / 2, params: { y: 0.6, w: 3.6, id: 'guanyinAltar', lit: true } },
   { type: 'hall', pos: [32, 0], rot: -PI / 2, params: { w: 14, d: 13, h: 4.8, plaque: '禪堂', interior: 'meditation' } },
-  { type: 'buddha', pos: [37, 0], rot: -PI / 2, params: { y: 0.9, scale: 0.55 } },
+  { type: 'lapisBuddha', pos: [37, 0], rot: -PI / 2, params: { y: 0.9, scale: 1.45, id: 'lapisBuddha' } },
   // Scripture Library (north-west), Memorial Hall (north-east)
   { type: 'hall', pos: [-32, -32], rot: PI / 2, params: { w: 14, d: 12, h: 4.6, double: true, plaque: '藏經閣', interior: 'library' } },
+  // 扫地僧: the old sweeping monk practises his forms on the open floor behind the reading table
+  { type: 'sweeperMonk', pos: [-34.6, -32], rot: PI / 2, params: { y: 0.6, id: 'sweeper' } },
   { type: 'hall', pos: [32, -32], rot: -PI / 2, params: { w: 14, d: 12, h: 4.6, plaque: '念恩堂', interior: 'memorial' } },
   { type: 'altar', pos: [34.2, -32], rot: -PI / 2, params: { y: 0.6, w: 4, id: 'memorialAltar' } },
   // Reflection courtyard and monastery quarters
@@ -87,7 +89,7 @@ const structures: StructureDef[] = [
   // Specimen trees: the Bodhi tree, blossoms, maples, ginkgos and willows by the pond
   { type: 'gardenTrees', pos: [0, 0], params: { trees: [
     ['bodhi', -36, 18, 1], ['cherry', -11, 51, 0.95], ['cherry', 12, 40, 0.9], ['ginkgo', -19, 8, 1], ['ginkgo', 19, 8, 1],
-    ['maple', -22, -44, 1], ['maple', 22, -44, 0.95], ['jacaranda', 39, 55, 0.95], ['goldenShower', -36, -49, 0.9], ['magnolia', 38, -47, 0.9],
+    ['maple', -22, -44, 1], ['maple', 22, -44, 0.95], ['jacaranda', 39, 55, 0.95], ['goldenShower', -41, -47, 0.9], ['magnolia', 38, -47, 0.9],
     ['willow', -73, 22, 1.1], ['willow', -66, 42, 1], ['poinciana', 16, 76, 1], ['birch', -40, 70, 0.9], ['cherry', 40, 68, 1],
   ] } },
 
@@ -106,7 +108,7 @@ const structures: StructureDef[] = [
 
   // The white dragon (the Dragon Girl in dragon form) circling the temple with her pearl
   { type: 'whiteDragon', pos: [0, 0], params: { id: 'dragon', speed: 7, label: 'Dragon Girl · 龙女', // low flight: she skims the courtyards and the lotus pond, rising only to clear roofs, trees and the bamboo
-    points: [[0, 80, 12.5], [0, 52, 13], [-5, 32, 6], [-12, 19, 6], [-26, 19, 13.5], [-46, 30, 9], [-60, 30, 10], [-64, -6, 9.5], [-44, -58, 6], [0, -44, 20.5], [30, -62, 13], [54, -24, 6], [62, 16, 20.5], [38, 54, 6], [14, 76, 11.5]] } },
+    points: [[0, 80, 12.5], [0, 52, 13], [-5, 32, 6], [-12, 19, 6], [-26, 19, 13.5], [-46, 30, 9], [-60, 30, 10], [-64, -6, 9.5], [-44, -58, 14.5], [0, -44, 20.5], [30, -62, 13], [54, -24, 6], [62, 16, 20.5], [38, 54, 6], [14, 76, 11.5]] } },
 
   // Pairs of animals dear to Buddhist stories (male and female)
   { type: 'animalPair', pos: [16, 54], params: { kind: 'peafowl', r: 3 } },
