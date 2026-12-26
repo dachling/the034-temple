@@ -89,8 +89,9 @@ on aspiration alone.
 | PE-09 | 祥瑞 Wonders (Phase 6): 5 rule-based mythical sights (飞天 apsaras over the 大雄宝殿 at dawn/dusk or after a practice there; 祥云佛光 over the pagoda on lunar 1st/15th; rainbow after rain; 月下莲开 on full-moon nights; cranes over the summit at sunrise); witnessed after 2 s in view; seals beside the passport (`wonder:<id>`, not in its total); ✨ Wonders section in the Explorer's Journal with legends and hints; saved on the device; 6 languages; reduced motion and light graphics respected | F | 13 "Wonders: …" e2e checks (rules, journal hints, each wonder forced, hidden cost 0, record and seals, practice and rain triggers, reduced motion, 6 languages, light graphics) |
 | PE-06 | 小莲 Little Lotus guide: floating lotus sprite with rule-based, zone-aware tips (place, actions, etiquette, next unvisited place); dismiss remembered; 6 languages; not AI | F | 7 “Little Lotus: …” checks + no-errors check (branch `phase4-little-lotus`) |
 | PE-10 | Novice-monk visitor looks with portraits on the entry screen | F | "Visitor: novice-monk looks…" check |
-| PE-11 | Twelve legendary guests: 八仙, 嫦娥, 麻姑, 寿星, 财神, on clouds or their animals | F | "Legendary guests: …" check |
-| PE-12 | Guardian ward scene: dark spirit, golden dome, rune pillars, sparks; every 20 min or on request | F | "Guardian ward: …" check |
+| PE-11 | Thirty-six legendary guests (八仙 and 28 more) on clouds or sacred animals, each with its own spell, blessings and kind thoughts (rule-based, no AI) | F | three "Legendary guests: …" checks |
+| PE-12 | Guardian ward scene: ten dark spirits of different forms from every side, golden dome, then a rainbow dome for 10 s; every 20 min or on request | F | two "Guardian ward: …" checks |
+| PE-14 | Eight giant guardians outside the walls: 四大天王 at the four directions, four 金刚 at the corners | F | "Giant guardians: …" check |
 | PE-13 | Festive Corner: Santa, 财神, 嫦娥 or lantern tree by date, any on request | F | "Festive Corner: …" check |
 
 ## 7. Platform

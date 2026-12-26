@@ -3,8 +3,12 @@ import { World, dayFraction } from '../engine/world';
 import { Controls } from '../engine/controls';
 import { Avatar, ROBES } from '../engine/avatar';
 import { Immortal } from '../engine/immortals';
+import { Giants } from '../engine/giants';
+import { ACT, hash, mind } from '../engine/minds';
+import { Spells, type Cast } from '../engine/spells';
+import { BLESSINGS, SPELL_WORDS, THOUGHTS, say as inWords } from '../temples/the034/guestwords';
 import { CORNER_THEMES, FestiveCorner, cornerTheme, type CornerTheme } from '../engine/festive';
-import { RISE, Ward, WARD_HITS, WARD_LENGTH, WARD_OFFSET, WARD_PERIOD } from '../engine/ward';
+import { RISE, Ward, WARD_BOW, WARD_HITS, WARD_LAST, WARD_LENGTH, WARD_OFFSET, WARD_PERIOD } from '../engine/ward';
 import { SoundEngine, CHANNELS, DEFAULT_AUDIO, type AudioPrefs, type Channel } from '../engine/audio';
 import { Net, type GroupSession, type PeerState, type RoomInfo, type RoomHere, type RoomKind } from '../engine/net';
 import { ActivityRunner, type ActivitySpec } from '../engine/activity';
@@ -112,14 +116,14 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
 // ---------------------------------------------------------------------------
 /** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
-interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showWard: boolean; background?: boolean }
+interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showWard: boolean; background?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
 /** the guardian dome covers the whole walled compound */
 const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } = { centre: [0, -3], radii: [68, 50, 96] };
 /** the Festive Corner: between the pagoda and the path to Sudhana's shrine, facing the entrance path */
 const CORNER = { x: 23.5, z: 42.3, yaw: -1.03, r: 2.9 };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showWard: true };
+const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showGiants: true, showWard: true };
 const prefs: Prefs = (() => {
   try {
     const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}');
@@ -269,7 +273,8 @@ class App {
   peers = new Map<string, Peer>();
   npcs: { av: Avatar; def: (typeof CFG.npcs)[number]; len: number; segs: number[] }[] = [];
   /** the Eight Immortals and other legendary guests */
-  guests: { av: Immortal; def: (typeof CFG.guests)[number]; len: number; segs: number[] }[] = [];
+  guests: { av: Immortal; def: (typeof CFG.guests)[number]; len: number; segs: number[]; said: number; met: boolean; d: number }[] = [];
+  spells = new Spells(); giants!: Giants; private guestBuilt = 0;
   net!: Net;
   runner!: ActivityRunner;
   /** how this start-up went, for the About panel and the tests */
@@ -404,7 +409,8 @@ class App {
     });
     const corners: [number, number][] = [[-43, 60], [43, 60], [-43, -66], [43, -66]];
     this.ward = new Ward({ ...WARD_DOME, pillars: corners, groundY: (x, z) => this.world.groundY(x, z), low: this.world.settings.quality === 'low' });
-    this.world.scene.add(this.ward.group);
+    this.world.scene.add(this.ward.group, this.spells.points);
+    this.giants = new Giants((x, z) => this.world.groundY(x, z), this.world.settings.quality === 'low' ? 0.6 : 1); this.giants.names((id) => L(CFG.giants[id])); this.world.scene.add(this.giants.group);
     this.corner = new FestiveCorner(CORNER.x, this.world.groundY(CORNER.x, CORNER.z), CORNER.z, CORNER.yaw);
     this.world.scene.add(this.corner.root); this.world.colliders.push({ x: CORNER.x, z: CORNER.z, r: CORNER.r });
     this.world.colliders.push(...corners.map(([x, z]) => ({ x, z, r: 0.85 })));
@@ -457,6 +463,7 @@ class App {
     this.me.setName(prefs.name, { self: true });
     for (const n of this.npcs) n.av.setName(L(n.def.name), { npc: true });
     for (const g of this.guests) g.av.setName(L(g.def.name));
+    this.giants?.names((id) => L(CFG.giants[id]));
     this.renderActions();
     this.renderActivity();
     this.renderRooms();
@@ -478,10 +485,10 @@ class App {
       this.npcs.push({ av, def, len, segs });
     }
     for (const def of CFG.guests) {
-      const av = new Immortal(def.id, L(def.name));
+      const av = new Immortal(def.id, L(def.name), false, true); av.root.visible = false;
       const segs = def.route.map((a, i) => { const b = def.route[(i + 1) % def.route.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); });
       this.world.scene.add(av.root);
-      this.guests.push({ av, def, len: segs.reduce((x, y) => x + y, 0), segs });
+      this.guests.push({ av, def, len: segs.reduce((x, y) => x + y, 0), segs, said: -1, met: false, d: 999 });
     }
   }
 
@@ -505,8 +512,10 @@ class App {
     if (s < 0) return;
     if (crossed(1)) toast('🌑 ' + t('ward.start'), 6500);
     if (crossed(WARD_HITS[0] + 1.5)) toast('✨ ' + t('ward.hold'), 7500);
-    if (crossed(WARD_LENGTH - 14)) { toast('🪷 ' + t('ward.end'), 7500); this.sound.bowl(); }
-    if (WARD_HITS.some(crossed)) this.sound.ward(this.ward.at);
+    if (crossed(WARD_BOW[0] - 1.5)) { toast('🌈 ' + t('ward.end'), 9000); this.sound.bowl(); }
+    // ten strikes three seconds apart: the hum answers every third, the hiss of sparks every one
+    WARD_HITS.forEach((h, i) => { if (crossed(h)) this.sound.ward(this.ward.at(i), i % 3 ? 0 : 0.7); });
+    if (crossed(WARD_LAST + 0.5)) this.sound.ward(this.ward.at(0));
   }
 
   /** the Festive Corner follows the calendar; a visitor may look at another season's display (this visit only) */
@@ -562,20 +571,42 @@ class App {
       n.av.speed = speed;
       n.av.update(dt, now);
     }
-    // legendary guests: same shared clock; hidden when far away, so they cost nothing there
-    for (const g of this.guests) {
-      const r = g.def.route, p = g.av.root;
-      let d = (tSec * g.def.speed + g.def.phase * g.len) % g.len, i = 0;
-      while (i < r.length - 1 && d > g.segs[i]) d -= g.segs[i++];
-      const a = r[i], b = r[(i + 1) % r.length], f = d / g.segs[i], x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f;
-      p.position.set(x, this.world.groundY(x, z) + g.def.fly, z);
-      p.visible = prefs.showGuests && this.controls.pos.distanceToSquared(p.position) < 40 * 40;
-      if (!p.visible) continue;
-      g.av.showLabel(prefs.showNames && this.controls.pos.distanceToSquared(p.position) < 22 * 22);
-      let turn = Math.atan2(b[0] - a[0], b[1] - a[1]) - p.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    this.updateGuests(dt, now, tSec);
+  }
+
+  /** The legendary guests: each walks, pauses, casts and speaks by its own mind (minds.ts) on the same shared clock.
+   *  Hidden when far; one still mesh at middle distance; only the nearest few move in full. */
+  updateGuests(dt: number, now: number, tSec: number) {
+    const me = this.controls.pos, w = this.ward.t, casts: (Cast & { d: number })[] = [], low = this.world.settings.quality === 'low', dy = this.camera.position.y;
+    this.guests.forEach((g, i) => {
+      const m = mind(i, tSec, g.def.speed), r = g.def.route, p = g.av.root;
+      let d = (m.dist + g.def.phase * g.len) % g.len, k = 0;
+      while (k < r.length - 1 && d > g.segs[k]) d -= g.segs[k++];
+      const a = r[k], b = r[(k + 1) % r.length], f = d / g.segs[k], x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f;
+      p.position.set(x, g.def.sky ?? this.world.groundY(x, z) + g.def.fly, z);
+      g.d = Math.hypot(x - me.x, z - me.z, g.def.sky ? g.def.sky - dy : 0);
+      p.visible = prefs.showGuests && g.av.built && g.d < (low ? (g.def.sky ? 48 : 28) : g.def.sky ? 62 : 40);
+      if (p.visible && Math.hypot(x - this.camera.position.x, z - this.camera.position.z, (p.position.y + 1 - dy) * 0.6) < 1.7) p.visible = false; // never inside the visitor's view
+      if (!p.visible) return;
+      // while the dark spirits press in, half of the guests leave their thoughts and help to hold the dome
+      const help = w > 5 && w < 46 && i % 2 === 0, since = help ? (w + i * 0.7) % 9 : m.since, act = help ? 'spell' : m.act, on = since >= 0 && since < ACT;
+      if (on && act === 'spell') casts.push({ id: g.def.id, x, y: p.position.y, z, yaw: p.rotation.y, age: since, life: ACT, d: g.d });
+      const near = g.d < 9 && !g.def.sky, beat = m.n * 2 + (help ? 1 : 0);
+      if (g.d < 15 && on && since < 3 && g.said !== beat) { g.said = beat; g.met = true; const pool = act === 'blessing' ? BLESSINGS : THOUGHTS; g.av.say(inWords(act === 'spell' ? SPELL_WORDS[g.def.id] : pool[Math.floor(m.pick * pool.length)], lang()), now, ACT, true); }
+      else if (g.d < 5 && !g.met && !g.def.sky && !on) { g.met = true; g.av.say(inWords(BLESSINGS[Math.floor(hash(i, m.n + 500) * BLESSINGS.length)], lang()), now, 5, true); } // a greeting for someone who walks up
+      else if (g.d > 12) g.met = false;
+      let turn = (near && (m.speed < 0.45 || g.d < 3.2) ? Math.atan2(me.x - x, me.z - z) : Math.atan2(b[0] - a[0], b[1] - a[1])) - p.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
       p.rotation.y += turn * Math.min(1, dt * 1.6);
-      g.av.speed = g.def.speed; g.av.update(dt, now);
-    }
+      g.av.speed = m.speed;
+    });
+    // the closest few in full detail (with a little slack, so that nobody flickers between the two)
+    const order = this.guests.filter((g) => g.av.root.visible).sort((a, b) => a.d - b.d);
+    order.forEach((g, i) => { const full = i < (low ? 2 : 3) + (g.av.isFar ? 0 : 1) && g.d < (g.av.isFar ? 15 : 17) + (g.av.mount?.wings ? 12 : 0); g.av.setFar(!full); g.av.showLabel(prefs.showNames && g.d < (g.def.sky ? 30 : 18)); g.av.update(dt, now); });
+    this.spells.update(casts.filter((c) => c.d < 34).sort((a, b) => a.d - b.d), { height: this.renderer.domElement.height, fov: this.camera.fov });
+    // each figure is made only when somebody first comes near it, one at a time, so that opening the temple stays quick
+    if (prefs.showGuests && now - this.guestBuilt > 0.15) { const next = this.guests.filter((g) => !g.av.built && g.d < (g.def.sky ? 66 : 46)).sort((a, b) => a.d - b.d)[0]; if (next) { next.av.build(); this.guestBuilt = now; } }
+    this.giants.group.visible = prefs.showGiants;
+    if (prefs.showGiants) this.giants.update(now, { power: this.ward.u.uPower.value, night: this.world.night, calm: reducedMotion.matches, labels: prefs.showNames });
   }
 
   // ------------------------------------------------------------------ network
@@ -1663,6 +1694,7 @@ class App {
         <label for="s-names">${t('settings.names')}</label><input type="checkbox" id="s-names" ${prefs.showNames ? 'checked' : ''}>
         <label for="s-npcs">${t('settings.npcs')}</label><input type="checkbox" id="s-npcs" ${prefs.showNpcs ? 'checked' : ''}>
         <label for="s-guests">${t('settings.guests')}</label><input type="checkbox" id="s-guests" ${prefs.showGuests ? 'checked' : ''}>
+        <label for="s-giants">${t('settings.giants')}</label><input type="checkbox" id="s-giants" ${prefs.showGiants ? 'checked' : ''}>
         <label for="s-ward">${t('settings.ward')}</label><input type="checkbox" id="s-ward" ${prefs.showWard ? 'checked' : ''}>
         <label for="s-bg" title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
       </div>
@@ -1684,7 +1716,7 @@ class App {
       prefs.quality = $<HTMLSelectElement>('s-quality').value as Quality;
       prefs.season = $<HTMLSelectElement>('s-season').value as Season;
       prefs.showNames = $<HTMLInputElement>('s-names').checked;
-      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked;
+      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showGiants = $<HTMLInputElement>('s-giants').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked;
       prefs.background = $<HTMLInputElement>('s-bg').checked;
       this.sound.setBackground(prefs.background, L(CFG.name));
       const nm = $<HTMLInputElement>('s-name').value.trim().slice(0, 20);

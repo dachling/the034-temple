@@ -122,3 +122,32 @@ export const hairShell = (thick: number) => grid(28, 18, (u, v, p) => {
   const a = (u - 0.5) * Math.PI * 2, b = (0.5 - v) * Math.PI;
   headAt(a, b, -0.012 + (thick + 0.012) * hairMask(a, b), p);
 }, true);
+
+// ---- lighter meshes for figures: merged pieces come out unindexed (every corner stored apart)
+/** Share corners that agree in place, colour and (nearly) direction: the same picture in about a fifth of the memory. */
+export function weld(g: THREE.BufferGeometry) {
+  if (g.index) return g;
+  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n = P.length / 3;
+  const first = new Map<number, number>(), next: number[] = [], p: number[] = [], q: number[] = [], c: number[] = [], idx = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = i * 3, key = (Math.round(P[a] * 1500) + 30000) * 3.6e9 + (Math.round(P[a + 1] * 1500) + 30000) * 60000 + Math.round(P[a + 2] * 1500) + 30000;
+    let k = first.get(key) ?? -1; const head = k;
+    while (k >= 0) { const b = k * 3; if (N[a] * q[b] + N[a + 1] * q[b + 1] + N[a + 2] * q[b + 2] > 0.97 && Math.abs(C[a] - c[b]) + Math.abs(C[a + 1] - c[b + 1]) + Math.abs(C[a + 2] - c[b + 2]) < 0.004) break; k = next[k]; }
+    if (k < 0) { k = next.length; next.push(head); first.set(key, k); p.push(P[a], P[a + 1], P[a + 2]); q.push(N[a], N[a + 1], N[a + 2]); c.push(C[a], C[a + 1], C[a + 2]); }
+    idx[i] = k;
+  }
+  return packed(p, q, c, idx);
+}
+const packed = (p: number[], q: number[], c: number[], idx: ArrayLike<number>) => {
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  o.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(q, (v) => Math.round(v * 127)), 3, true)); o.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(c, (v) => Math.round(Math.min(1, v) * 255)), 3, true));
+  o.setIndex(new THREE.BufferAttribute(p.length / 3 < 65536 ? Uint16Array.from(idx) : Uint32Array.from(idx), 1)); return o;
+};
+/** A still copy of a whole figure as one mesh (one draw call), for when it is far away. */
+export function fuse(root: THREE.Object3D) {
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), p: number[] = [], q: number[] = [], c: number[] = [], idx: number[] = [];
+  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const { position: P, normal: N, color: C } = m.geometry.attributes, base = p.length / 3, ix = m.geometry.index; m4.multiplyMatrices(inv, m.matrixWorld); nm.getNormalMatrix(m4);
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); q.push(v.x, v.y, v.z); c.push(C.getX(i), C.getY(i), C.getZ(i)); }
+    for (let i = 0, n = ix ? ix.count : P.count; i < n; i++) idx.push(base + (ix ? ix.getX(i) : i)); });
+  return packed(p, q, c, idx);
+}

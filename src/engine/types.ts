@@ -1,4 +1,5 @@
-import type { GuestId } from './immortals';
+import type { RoamerId } from './immortals';
+import type { GiantId } from './giants';
 // Shared engine types. Nothing in src/engine may import from src/temples:
 // a temple is pure configuration handed to the engine at boot.
 
@@ -67,7 +68,9 @@ export interface TempleConfig {
   scriptures: ScriptureDef[];
   npcs: { name: Localised; route: Vec2[]; robe: number; speed: number; pose?: PoseId }[];
   /** Legendary guests who follow a closed route: height above the ground, starting point (0–1 of the route) */
-  guests: { id: GuestId; name: Localised; route: Vec2[]; fly: number; phase: number; speed: number }[];
+  guests: { id: RoamerId; name: Localised; route: Vec2[]; fly: number; phase: number; speed: number; /** a fixed height above sea level instead of following the ground */ sky?: number }[];
+  /** The eight giant guardians' names */
+  giants: Record<GiantId, Localised>;
   pagodaCenter?: Vec2;
   pagodaRadius?: number;
   pondCenter?: Vec2;

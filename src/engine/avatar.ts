@@ -66,10 +66,12 @@ export class NameTag {
     this.label = s; this.root.add(s);
   }
 
-  say(text: string, now: number, secs = 4) {
-    if (this.bubble) { this.root.remove(this.bubble); this.bubble.material.map?.dispose(); }
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.label(text, 'rgba(255,250,235,0.97)', '#5a3b12'), depthTest: false, transparent: true }));
-    s.scale.set(2.6, 0.49, 1); s.position.y = this.top + 0.48; s.renderOrder = 11;
+  /** long: wrap the words over as many lines as they need */
+  say(text: string, now: number, secs = 4, long = false) {
+    if (this.bubble) { this.root.remove(this.bubble); this.bubble.material.map?.dispose(); this.bubble.material.dispose(); }
+    const map = long ? Tex.bubble(text) : Tex.label(text, 'rgba(255,250,235,0.97)', '#5a3b12'), h = long ? (map.image as HTMLCanvasElement).height / 200 : 0.49;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true }));
+    s.scale.set(long ? 2.56 : 2.6, h, 1); s.position.y = this.top + 0.235 + h / 2; s.renderOrder = 11;
     this.bubble = s; this.root.add(s); this.bubbleUntil = now + secs;
   }
 

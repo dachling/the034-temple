@@ -231,6 +231,17 @@ export const Tex = {
     g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
     return tex(c, 1);
   }),
+  /** a speech bubble of up to four lines, 512 px wide */
+  bubble: (text: string) => {
+    const font = '600 34px system-ui, "Noto Sans CJK SC", sans-serif', m = canvas(8, 8)[1]; m.font = font;
+    // break between words, or between any two characters where the script has no spaces
+    const bits = /[\u3040-\u30ff\u3400-\u9fff]/.test(text) ? [...text] : text.split(/(?<= )/), lines = [''];
+    for (const b of bits) { const l = lines[lines.length - 1]; if (l && m.measureText((l + b).trimEnd()).width > 440 && !/^[，。！？、：」』）]$/.test(b)) lines.push(b); else lines[lines.length - 1] = l + b; }
+    const h = lines.length * 42 + 44, [c, g] = canvas(512, h); g.font = font; const w = Math.min(500, Math.max(...lines.map((l) => g.measureText(l.trim()).width)) + 52);
+    g.fillStyle = 'rgba(255,250,235,0.96)'; g.beginPath(); g.roundRect((512 - w) / 2, 8, w, h - 16, 26); g.fill(); g.strokeStyle = 'rgba(190,140,60,0.55)'; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = '#5a3b12'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l.trim(), 256, 44 + i * 42, 470));
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  },
   label: (text: string, bg: string, fg = '#1b1b1b') => {
     const [c, g] = canvas(512, 96);
     g.font = '600 44px system-ui, "Noto Sans CJK SC", sans-serif';

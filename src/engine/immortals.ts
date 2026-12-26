@@ -1,23 +1,29 @@
 import * as THREE from 'three';
 import { NameTag } from './avatar';
-import { GLOSS, MATTE, cloth, headAt, headGeometry, hairShell, lift, paint, ribbon, spot, type Ring } from './figure';
+import { GLOSS, MATTE, cloth, fuse, headAt, headGeometry, hairShell, lift, paint, ribbon, spot, weld, type Ring } from './figure';
 import { anim, compact } from './legends';
+import { beast, type BeastKind } from './mounts';
+import { PANTHEON, PANTHEON_STYLE, dress, type PantheonId } from './pantheon';
+import { Tex } from './textures';
 
 // Legendary guests of the temple who drift along the paths: the Eight Immortals (八仙) riding clouds, 嫦娥 on hers with
 // the jade rabbit, 麻姑 on a deer, 寿星 on a crane and 财神 on his black tiger. Original storybook figures;
 // each is told apart by the traditional emblem (暗八仙): gourd and crutch, palm-leaf fan, fish drum, sword, lotus,
 // flower basket, flute, and court tablets. One figure is three or four draw calls: body, glossy parts, cloud.
 
-export const GUESTS = ['tieguai', 'zhongli', 'guolao', 'dongbin', 'xiangu', 'caihe', 'xiangzi', 'guojiu', 'change', 'magu', 'shouxing', 'caishen'] as const;
+export const GUESTS = ['tieguai', 'zhongli', 'guolao', 'dongbin', 'xiangu', 'caihe', 'xiangzi', 'guojiu', 'change', 'magu', 'shouxing', 'caishen', ...PANTHEON] as const;
 export type GuestId = (typeof GUESTS)[number] | 'santa'; // santa hosts the Festive Corner at Christmas
+/** the guests who roam the temple (Santa only visits the Festive Corner) */
+export type RoamerId = Exclude<GuestId, 'santa'>;
 
-interface Style {
+export interface Style {
   robe: number; over: number; belt: number; skin: number; hair: number; cloud: number;
-  mount?: 'deer' | 'crane' | 'tiger'; seated?: boolean; stout?: number; eyes: 'open' | 'smile'; beard?: [length: number, width: number]; blush?: number;
+  mount?: 'deer' | 'crane' | 'tiger' | BeastKind; mountTint?: [number, number]; lady?: boolean; bushy?: boolean; seated?: boolean; stout?: number; eyes: 'open' | 'smile'; beard?: [length: number, width: number]; blush?: number;
   /** arm angles: shoulder x, shoulder z (+ = inward), elbow x, elbow inward turn */
   left: [number, number, number, number]; right: [number, number, number, number];
 }
 const STYLE: Record<GuestId, Style> = {
+  ...PANTHEON_STYLE,
   tieguai: { robe: 0x7a5a3c, over: 0x3f3a36, belt: 0xc9a14a, skin: 0xa8744c, hair: 0x2a221e, cloud: 0xf3d9a8, eyes: 'open', beard: [0.2, 0.17], left: [-0.5, -0.1, -0.9, 0.2], right: [-0.55, -0.3, -0.75, 0] },
   zhongli: { robe: 0x3f7a58, over: 0x2c5a42, belt: 0xd8b04a, skin: 0xe0a87c, hair: 0x231c1a, cloud: 0xd6ecd2, seated: true, stout: 1.24, eyes: 'smile', beard: [0.26, 0.15], left: [-0.45, 0.25, -0.7, 0.4], right: [-0.75, -0.15, -1.35, 0.1] },
   guolao: { robe: 0xb98a4e, over: 0x7d5a34, belt: 0xe8dcc0, skin: 0xeab994, hair: 0xf2efe8, cloud: 0xf4ead0, seated: true, eyes: 'smile', beard: [0.42, 0.14], left: [-0.7, 0.2, -1.1, 0.45], right: [-0.6, 0.15, -1.15, 0.3] },
@@ -65,9 +71,9 @@ function rideCloud(tint: number) {
   return g;
 }
 
-interface Mount { g: THREE.Group; seat: number; /** leg pairs that swing in turn, or the two wings */ limbs: THREE.Group[]; wings: boolean }
+export interface Mount { g: THREE.Group; seat: number; /** leg pairs that swing in turn, or the two wings */ limbs: THREE.Group[]; wings: boolean }
 /** The sacred animals. Each faces +z and moves in two or three merged pieces. */
-export function animal(kind: 'deer' | 'crane' | 'tiger'): Mount {
+export function animal(kind: 'deer' | 'crane' | 'tiger', tint?: [number, number]): Mount {
   const g = anim(new THREE.Group()), limbs = [anim(new THREE.Group()), anim(new THREE.Group())];
   const add = (p: THREE.Object3D, geo: THREE.BufferGeometry, t: Tint, x = 0, y = 0, z = 0, mat: THREE.Material = MATTE) => { const m = new THREE.Mesh(paint(geo, t), mat); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
   const ball = (p: THREE.Object3D, r: number, t: Tint, x: number, y: number, z: number, s: V3 = [1, 1, 1], mat: THREE.Material = MATTE) => { const m = add(p, new THREE.SphereGeometry(r, 14, 10), t, x, y, z, mat); m.scale.set(...s); return m; };
@@ -88,7 +94,7 @@ export function animal(kind: 'deer' | 'crane' | 'tiger'): Mount {
     return { g, seat: 0.3, limbs, wings: true };
   }
   const deer = kind === 'deer', legL = deer ? 0.62 : 0.46, y = legL + (deer ? 0.16 : 0.2);
-  const coat = new THREE.Color(deer ? 0xc68d58 : 0x2a2a31), under = new THREE.Color(deer ? 0xf3e3c8 : 0x6d6a6c), stripe = new THREE.Color(0xa58a52);
+  const coat = new THREE.Color(deer ? 0xc68d58 : tint?.[0] ?? 0x2a2a31), under = new THREE.Color(deer ? 0xf3e3c8 : tint ? 0xf6ead4 : 0x6d6a6c), stripe = new THREE.Color(tint?.[1] ?? 0xa58a52);
   // fawn with white spots; or black with dull-gold stripes
   const fur: Tint = (x, py, z, c) => {
     c.copy(coat); // in the trunk's own space: py up from its middle
@@ -134,13 +140,20 @@ export class Immortal extends NameTag {
   speed = 0;
   private body = anim(new THREE.Group());
   private head = anim(new THREE.Group());
-  private cloud?: THREE.Group; private mount?: Mount; private phase = 0;
-  private base: number; private seed: number;
+  private cloud?: THREE.Group; mount?: Mount; private phase = 0;
+  private base = 0.7; private seed: number;
+  /** built = the figure exists; near = all its moving pieces, far = one coarse still mesh */
+  built = false; private near = new THREE.Group(); private far?: THREE.Mesh;
 
-  /** stand: on the ground, without cloud or animal (the Festive Corner) */
-  constructor(public readonly id: GuestId, name: string, stand = false) {
+  /** stand: on the ground, without cloud or animal (the Festive Corner). later: wait for build(), when someone comes near */
+  constructor(public readonly id: GuestId, private title: string, private stand = false, later = false) {
     super();
-    const S: Style = stand ? { ...STYLE[id], mount: undefined, seated: false } : STYLE[id]; this.seed = GUESTS.indexOf(id as (typeof GUESTS)[number]) * 1.7;
+    this.seed = GUESTS.indexOf(id as (typeof GUESTS)[number]) * 1.7;
+    if (!later) this.build();
+  }
+  build() {
+    const { id, stand } = this; this.built = true;
+    const S: Style = stand ? { ...STYLE[id], mount: undefined, seated: false } : STYLE[id];
     const C = (n: number) => new THREE.Color(n), shade = (c: THREE.Color, k: number) => c.clone().multiplyScalar(k);
     const robe = C(S.robe), over = C(S.over), belt = C(S.belt), skin = C(S.skin), hair = C(S.hair);
     const gold = C(0xd9b04e), dark = C(0x1a1312), white = C(0xf6f3ec), jade = C(0x8fc7a4);
@@ -158,7 +171,7 @@ export class Immortal extends NameTag {
     // ---- robe, sash and open over-gown
     const k = S.stout ?? 1, wide = (r: Ring[]): Ring[] => r.map(([y, a, b]) => [y, y < 0.48 ? a * k : a, y < 0.48 ? b * k : b]);
     const BD = wide(BODY), SK = S.mount ? ASTRIDE : S.seated ? wide(LAP) : id === 'santa' ? wide([[0.03, 0.226, 0.175], [-0.14, 0.25, 0.2], [-0.32, 0.275, 0.225]]) : SKIRT;
-    this.mount = S.mount && animal(S.mount);
+    this.mount = S.mount && (S.mount === 'deer' || S.mount === 'crane' || S.mount === 'tiger' ? animal(S.mount, S.mountTint) : beast(S.mount, ...(S.mountTint ?? [0xffffff, 0xd9b04e])));
     this.base = this.mount ? this.mount.seat + 0.04 : S.seated ? 0.16 : 0.7;
     const chest = (x: number, y: number, out: number, p: THREE.Vector3) => {
       let i = 1; while (i < BD.length - 1 && y < BD[i][0]) i++;
@@ -213,14 +226,14 @@ export class Immortal extends NameTag {
     for (const sx of [-1, 1]) {
       const ear = ball(face, 0.066, skin, [sx * 0.258, -0.02, -0.01], [0.42, bare || id === 'guolao' ? 1.3 : 1, 0.72]); ear.rotation.y = sx * -0.35;
       const e = sx * 0.355, y = 0.03;
-      const lady = id === 'xiangu' || id === 'change' || id === 'magu';
+      const lady = S.lady || id === 'xiangu' || id === 'change' || id === 'magu';
       if (S.eyes === 'smile') add(face, ribbon(headAt, [[e - sx * 0.14, y - 0.02], [e, y + 0.06], [e + sx * 0.15, y - 0.02]], (t) => 0.03 * (0.5 + 0.5 * Math.sin(Math.PI * t)), 0.006), dark);
       else {
         add(face, spot(headAt, e, y, 0.158, 0.1, 0.003, 0.5, 16), white, [0, 0, 0], GLOSS); add(face, spot(headAt, e, y + 0.002, 0.09, 0.094, 0.0055), 0x35200f, [0, 0, 0], GLOSS);
         add(face, spot(headAt, e, y + 0.002, 0.046, 0.05, 0.0075), 0x0c0807, [0, 0, 0], GLOSS); add(face, spot(headAt, e + 0.03, y + 0.04, 0.022, 0.023, 0.0095, 0, 8), 0xffffff, [0, 0, 0], GLOSS);
         add(face, ribbon(headAt, [[e - sx * 0.158, y - 0.004], [e - sx * 0.09, y + 0.076], [e, y + 0.102], [e + sx * 0.095, y + 0.08], [e + sx * (lady ? 0.2 : 0.168), y + (lady ? 0.03 : 0.004)]], () => 0.021, 0.009), dark);
       }
-      const bushy = id === 'tieguai' || id === 'zhongli' || id === 'guolao' || id === 'shouxing' || id === 'caishen' || id === 'santa';
+      const bushy = S.bushy || id === 'tieguai' || id === 'zhongli' || id === 'guolao' || id === 'shouxing' || id === 'caishen' || id === 'santa';
       add(face, ribbon(headAt, [[e - sx * 0.16, bushy ? 0.2 : 0.23], [e, 0.265], [e + sx * 0.2, bushy ? 0.2 : 0.23]], (t) => (bushy ? 0.085 : lady ? 0.028 : 0.045) * Math.sin(Math.PI * (0.18 + t * 0.74)), bushy ? 0.012 : 0.003), hair.clone().lerp(skin, 0.12));
       if (S.blush) add(face, spot(headAt, sx * 0.6, -0.27, 0.12, 0.08, 0.002), skin.clone().lerp(C(0xf08a86), 0.55));
       if (S.beard) add(face, ribbon(headAt, [[sx * 0.02, -0.345], [sx * 0.14, -0.375], [sx * 0.29, -0.52], [sx * 0.34, -0.72]], (t) => 0.085 * (1 - t * 0.75), 0.012), hair); // moustache
@@ -235,7 +248,7 @@ export class Immortal extends NameTag {
         g.computeVertexNormals(); const m = add(face, g, (_x, y, _z, c) => { c.copy(hair).multiplyScalar(1 + (y / l) * 0.18); }, [x0, -0.17, z]); m.rotation.z = x1;
       };
       strand(0, 0, len + 0.08, 0.19); strand(-w * 0.55, -0.16, len * 0.8, 0.175); strand(w * 0.55, 0.16, len * 0.8, 0.175);
-      if (id === 'tieguai' || bare || id === 'guolao' || id === 'shouxing' || id === 'caishen' || id === 'santa') for (const sx of [-1, 1]) add(face, ribbon(headAt, [[sx * 1.18, 0.0], [sx * 1.0, -0.4], [sx * 0.62, -0.78], [sx * 0.2, -0.95]], () => 0.24, 0.014), hair); // full jaw
+      if (S.bushy || id === 'tieguai' || bare || id === 'guolao' || id === 'shouxing' || id === 'caishen' || id === 'santa') for (const sx of [-1, 1]) add(face, ribbon(headAt, [[sx * 1.18, 0.0], [sx * 1.0, -0.4], [sx * 0.62, -0.78], [sx * 0.2, -0.95]], () => 0.24, 0.014), hair); // full jaw
     }
 
     // ---- hair, hats and emblems
@@ -310,6 +323,8 @@ export class Immortal extends NameTag {
       add(this.body, cloth([[0.52, 0.15, 0.12], [0.44, 0.26, 0.19]], { seg: 24, rows: 2, out: 0.03 }), gold); ball(this.body, 0.075, gold, [0, 0.27, 0.205], [1, 1, 0.25], GLOSS); ball(this.body, 0.045, red, [0, 0.27, 0.216], [1, 1, 0.25]);
       const ingot = add(L, new THREE.SphereGeometry(0.085, 18, 12), 0xf0c040, [0.04, 0.09, 0.05], GLOSS); ingot.scale.set(1.0, 0.85, 0.85); const boat = new THREE.SphereGeometry(0.15, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); { const p = boat.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, p.getY(i) * 0.6 + (x / 0.15) ** 2 * 0.075); p.setZ(i, p.getZ(i) * 0.62); } boat.computeVertexNormals(); } add(L, boat, 0xe0a92c, [0.04, 0.085, 0.05], GLOSS); // gold ingot (元宝)
       add(R, tube([[0.02, -0.16, 0.02], [0, 0.04, 0.05], [0.0, 0.22, 0.03], [0.0, 0.34, 0.07]], 0.018, 18, 7), jade, [0, 0, 0], GLOSS); ball(R, 0.075, jade, [0, 0.37, 0.1], [1.2, 0.8, 0.4], GLOSS); ball(R, 0.03, 0xd23a34, [0, 0.375, 0.128], [1, 1, 0.5], GLOSS); // ruyi
+    } else if ((PANTHEON as readonly string[]).includes(id)) {
+      dress(id as PantheonId, { body: this.body, face, L, R, k, hair, skin, over, belt, seated: !!S.seated, add, ball, rod, tube, gourd: (at, c) => this.gourd(ball, rod, at, c), lotus: (at, p) => this.lotus(add, at, p) });
     } else {
       // court official: black gauze hat with two wings, jade belt, and the pair of tablets
       const ink = 0x1c1a1d; ball(face, 0.21, ink, [0, 0.17, -0.02], [1.34, 0.9, 1.34]); ball(face, 0.14, ink, [0, 0.31, -0.08], [1.2, 0.85, 0.95]);
@@ -319,14 +334,19 @@ export class Immortal extends NameTag {
       const mid: V3 = [0, (L.position.y + R.position.y) / 2 + 0.12, Math.max(L.position.z, R.position.z) + 0.035]; for (const sx of [-1, 1]) { const b = add(this.body, new THREE.BoxGeometry(0.062, 0.36, 0.014), 0xe6efe0, [mid[0] + sx * 0.035, mid[1], mid[2] + sx * 0.008], GLOSS); b.rotation.z = -sx * 0.12; } add(this.body, tube([[0, mid[1] - 0.17, mid[2]], [0.02, mid[1] - 0.28, mid[2] + 0.01], [0, mid[1] - 0.38, mid[2]]], 0.01, 8, 5), 0xe0b252);
     }
 
-    if (this.mount) this.root.add(this.mount.g); else if (!stand) this.root.add((this.cloud = rideCloud(S.cloud)));
-    this.root.add(this.body);
-    compact(this.root);
+    const near = this.near; if (this.mount) near.add(this.mount.g); else if (!stand) near.add((this.cloud = rideCloud(S.cloud)));
+    near.add(this.body);
+    compact(near); near.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry = weld(m.geometry); });
+    if (!stand) { this.body.position.y = this.base; this.far = new THREE.Mesh(fuse(near), MATTE); this.far.visible = false; this.root.add(this.far); }
+    this.root.add(near);
     // one shadow each: the largest piece casts it
-    const parts: THREE.Mesh[] = []; this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) parts.push(o as THREE.Mesh); });
+    const parts: THREE.Mesh[] = []; near.traverse((o) => { if ((o as THREE.Mesh).isMesh) parts.push(o as THREE.Mesh); });
     parts.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count).forEach((m, i) => (m.castShadow = i === 0));
-    this.setName(name);
+    this.setName(this.title);
   }
+  /** far away: one still mesh, a single draw call and no shadow */
+  setFar(v: boolean) { if (this.far) { this.far.visible = v; this.near.visible = !v; } }
+  get isFar() { return !!this.far?.visible; }
 
   private gourd(ball: (p: THREE.Object3D, r: number, t: Tint, at: V3, s?: V3, m?: THREE.Material) => THREE.Mesh, rod: (p: THREE.Object3D, a: V3, b: V3, r: number, t: Tint, m?: THREE.Material, r2?: number) => THREE.Mesh, at: THREE.Object3D, c: number) {
     ball(at, 0.1, c, [0, 0.07, 0.05], [1, 0.95, 1], GLOSS); ball(at, 0.066, c, [0, 0.2, 0.05], [1, 1, 1], GLOSS); rod(at, [0, 0.13, 0.05], [0, 0.16, 0.05], 0.05, 0xc23a30); rod(at, [0, 0.255, 0.05], [0.01, 0.3, 0.05], 0.016, 0x6a4a26, MATTE, 0.02);
@@ -342,10 +362,12 @@ export class Immortal extends NameTag {
     add(at, new THREE.CylinderGeometry(0.032, 0.02, 0.04, 10), 0xe9c84e, [x, y + 0.04, z]);
   }
 
-  setName(name: string) { this.tag(`✦ ${name}`, 'rgba(226,238,252,0.94)', this.base + 1.42); }
+  setName(name: string) { this.title = name; if (this.built) this.tag(`✦ ${name}`, 'rgba(226,238,252,0.94)', this.base + 1.42); }
 
   update(dt: number, now: number) {
+    if (!this.built) return;
     const t = now + this.seed;
+    if (this.isFar) { this.tick(now); this.far!.position.y = Math.sin(t * 0.9) * 0.025; return; }
     this.head.rotation.set(Math.sin(t * 0.7) * 0.03, Math.sin(t * 0.35) * 0.22 * (this.id === 'xiangzi' ? 0.1 : 1), 0);
     this.tick(now);
     if (this.mount) {

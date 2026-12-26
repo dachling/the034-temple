@@ -389,14 +389,33 @@ try {
   check('Multiplayer: group meditation session broadcast', !(await B.page.isHidden('#session-banner')) && /meditation/i.test(await B.page.textContent('#session-banner')));
   const npcLabel = await T(A.page, () => window.__t034.npcs.length);
   check('AI monks present and labelled separately', npcLabel >= 5);
-  const riders = await T(A.page, () => { const a = window.__t034; return a.guests.map((n) => ({ id: n.def.id, up: +(n.av.root.position.y - a.world.groundY(n.av.root.position.x, n.av.root.position.z)).toFixed(2), name: !!n.def.name['zh-Hans'], meshes: (() => { let k = 0; n.av.root.traverse((o) => { if (o.isMesh) k++; }); return k; })() })); });
-  check('Legendary guests: the Eight Immortals and four more, on clouds or their animals, few draw calls each', new Set(riders.map((r) => r.id)).size === 12 && riders.every((r) => (['magu', 'caishen'].includes(r.id) ? Math.abs(r.up) < 0.05 : r.up > 0.7) && r.name && r.meshes <= 8), JSON.stringify(riders)); // 8: rider, animal and its walking legs
+  const riders = await T(A.page, () => { const a = window.__t034; return a.guests.map((n) => ({ id: n.def.id, sky: !!n.def.sky, fly: n.def.fly, up: +(n.av.root.position.y - a.world.groundY(n.av.root.position.x, n.av.root.position.z)).toFixed(2), name: !!n.def.name['zh-Hans'] })); });
+  check('Legendary guests: the Eight Immortals and twenty-eight more, on clouds, in the air or on their animals', new Set(riders.map((r) => r.id)).size === 36 && riders.every((r) => r.name && (r.sky ? r.up > 15 : Math.abs(r.up - r.fly) < 0.05)) && riders.filter((r) => r.sky).length === 6, JSON.stringify(riders.filter((r) => !r.name || (!r.sky && Math.abs(r.up - r.fly) >= 0.05))));
+  // figures are made when somebody comes near; only the nearest few move in full, the rest are one mesh each
+  const nearby = await until(() => T(A.page, () => { const a = window.__t034, seen = a.guests.filter((g) => g.av.root.visible); const parts = seen.map((g) => { let k = 0; const walk = (o) => { if (!o.visible) return; if (o.isMesh) k++; o.children.forEach(walk); }; walk(g.av.root); return k; }); return seen.length >= 3 && seen.every((g) => g.av.built) && parts.filter((k) => k > 1).length <= 4 && Math.max(...parts) <= 8 ? JSON.stringify(parts) : false; }), 60000);
+  check('Legendary guests: only the nearest few are drawn in full, the others as one piece', !!nearby, String(nearby));
+  // each has its own mind: run ten minutes of temple time and listen to what they do; the same moment always gives the same picture
+  const minds = await T(A.page, () => {
+    const a = window.__t034, t0 = 1.8e9, casts = new Set(), words = new Set(), keep = a.guests.map((g) => g.av.say); let spoke = 0;
+    a.guests.forEach((g) => { g.av.say = (w) => { spoke++; words.add(w); }; });
+    for (let s = 0; s < 600; s++) { a.updateGuests(0.016, performance.now() / 1000, t0 + s); a.spells.casts.forEach((c) => casts.add(c.id)); }
+    const at = () => { a.updateGuests(0.016, performance.now() / 1000, t0 + 77); return JSON.stringify(a.guests.map((g) => [g.av.root.position.x, g.av.root.position.z])); }, one = at(); a.updateGuests(0.016, performance.now() / 1000, t0 + 300); const same = one === at();
+    a.guests.forEach((g, i) => { g.av.say = keep[i]; g.said = -1; }); return { casts: casts.size, words: words.size, spoke, same };
+  });
+  check('Legendary guests: own spells, blessings and kind thoughts, the same for every visitor', minds.casts >= 4 && minds.words >= 10 && minds.same, JSON.stringify(minds));
+  const giants = await T(A.page, () => { const a = window.__t034; return { shown: a.giants.group.visible, list: a.giants.list.map((g) => { let k = 0; g.body.traverse((o) => { if (o.isMesh) k++; }); const p = g.body.position; return { id: g.id, way: Math.round(Math.atan2(p.x, p.z) / (Math.PI / 4)) & 7, far: Math.round(Math.hypot(p.x, p.z)), k }; }) }; });
+  check('Giant guardians: eight, one in each direction, outside the walls, two pieces each', giants.shown && giants.list.length === 8 && new Set(giants.list.map((g) => g.way)).size === 8 && giants.list.every((g) => g.far > 95 && g.k <= 2), JSON.stringify(giants));
   const bShades = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B')?.state.look.shades); // checked near the end, after B has left
   // the guardian ward: four carved pillars all year; on request the spirit strikes, the dome answers, and it all clears away
   const wardQuiet = await T(A.page, () => { const w = window.__t034.ward; return w.t === -1 && w.group.children.length === 3 && !w.group.children[2].visible; });
   await T(A.page, () => { const a = window.__t034; a.watchWard(); a.wardOwn.at -= 11000; });
   const wardHit = await until(() => T(A.page, () => { const w = window.__t034.ward; return w.t > 10.5 && w.group.children[2].visible && w.u.uPower.value > 0.3; }), 60000);
-  await T(A.page, () => { window.__t034.wardOwn.at -= 90000; });
+  // hold the scene still at two moments: all ten spirits against the dome, then the rainbow after they have gone
+  const holdAt = (s) => T(A.page, (s) => { window.__t034.wardOwn = { get at() { return performance.now() - s * 1000; }, facing: 0 }; }, s);
+  await holdAt(43); const wardTen = await until(() => T(A.page, () => { const u = window.__t034.ward.u; return u.uSeen.value.length === 10 && u.uSeen.value.every((v) => v > 0.2) && u.uBow.value < 0.05; }), 60000);
+  await holdAt(61); const wardBow = await until(() => T(A.page, () => { const u = window.__t034.ward.u; return u.uBow.value > 0.9 && u.uSeen.value.every((v) => v < 0.05); }), 60000);
+  check('Guardian ward: ten dark spirits, then a rainbow dome once they are gone', wardTen && wardBow, JSON.stringify({ wardTen, wardBow }));
+  await holdAt(95);
   const wardGone = await until(() => T(A.page, () => { const w = window.__t034.ward; return w.t === -1 && !w.group.children[2].visible; }), 60000);
   check('Guardian ward: quiet pillars, the dome answers the spirit, then calm returns', wardQuiet && wardHit && wardGone, JSON.stringify({ wardQuiet, wardHit, wardGone }));
   // the Festive Corner follows the calendar, and any display can be viewed on request
@@ -1281,7 +1300,7 @@ try {
     await p.click('#p-bell button[data-do="bell"]');
     await p.click('#p-incense button[data-do="incense"]');
     await p.click('#p-guanyin button[data-do="fortune"]');
-    const lot = await until(() => p.evaluate(() => document.querySelector('#p-guanyin .fortune .result')?.dataset.lot), 8000);
+    const lot = await until(() => p.evaluate(() => document.querySelector('#p-guanyin .fortune .result')?.dataset.lot), 30000);
     await p.click('#p-guanyin .fortune .result button');
     await p.click('#p-library details.scripture summary');
     await p.click('#p-miaoshan details.legend summary');

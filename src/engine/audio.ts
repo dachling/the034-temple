@@ -209,11 +209,11 @@ export class SoundEngine {
   }
 
   /** The guardian ward answering a blow: a low resonant hum, with a soft hiss of sparks. */
-  ward(pos?: { x: number; y: number; z: number }) {
+  ward(pos?: { x: number; y: number; z: number }, hums = 1) {
     if (!this.ctx) return;
     const ctx = this.ctx, t = ctx.currentTime, hum = this.out('bell');
-    for (const [f, a] of [[55, 0.3], [82.4, 0.2], [110, 0.16], [164.8, 0.06]]) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+    if (hums) for (const [f, k] of [[55, 0.3], [82.4, 0.2], [110, 0.16], [164.8, 0.06]]) {
+      const a = k * hums, o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
       o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a, t + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 9);
       lfo.frequency.value = 2.1; lg.gain.value = a * 0.18; lfo.connect(lg).connect(g.gain);
       o.connect(g).connect(hum); o.start(t); o.stop(t + 9.2); lfo.start(t); lfo.stop(t + 9.2);

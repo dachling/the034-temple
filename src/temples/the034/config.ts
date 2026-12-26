@@ -167,6 +167,8 @@ const LOOPS: Record<'S' | 'W' | 'E' | 'N', [number, number][]> = {
   E: [[13, 50], [34, 52], [42, 39], [40, 24], [19, 13], [14, 22], [14, 35], [17, 43]],
   N: [[-22, 11], [-23, 9], [-22, -20], [-40, -23], [-40, -41], [-17, -51], [-7, -49], [16, -50], [34, -44], [41, -39], [40, -23], [21, -10], [24, 10], [13, 15], [-20, 14]],
 };
+/** and one in the air, over the roofs of the inner court */
+const SKY_Y = 21, SKY: [number, number][] = Array.from({ length: 24 }, (_, i) => [-3 + Math.sin((i / 24) * PI * 2) * 31, -9 + Math.cos((i / 24) * PI * 2) * 30]);
 
 export const THE034: TempleConfig = {
   id: 'the034',
@@ -210,8 +212,46 @@ export const THE034: TempleConfig = {
     { id: 'shouxing', name: { en: "Shouxing, Longevity Star", 'zh-Hans': '寿星', 'zh-Hant': '壽星', ko: '수성노인', ja: '寿老人' }, route: LOOPS.N, fly: 1.9, phase: 0.5, speed: 0.75 },
     { id: 'magu', name: { en: "Magu", 'zh-Hans': '麻姑', 'zh-Hant': '麻姑', ko: '마고', ja: '麻姑' }, route: LOOPS.W, fly: 0, phase: 0.33, speed: 0.75 },
     { id: 'caishen', name: { en: "Caishen, God of Wealth", 'zh-Hans': '财神', 'zh-Hant': '財神', ko: '재물신', ja: '財神' }, route: LOOPS.S, fly: 0, phase: 0.5, speed: 0.75 },
+    // twenty-four more (owner, 2026-12-26)
+    { id: 'mazu', name: { en: "Mazu, Protector of Seafarers", 'zh-Hans': '妈祖', 'zh-Hant': '媽祖', ko: '마조', ja: '媽祖' }, route: LOOPS.S, fly: 1.1, phase: 0, speed: 0.75 },
+    { id: 'niulang', name: { en: "Niulang, the Cowherd", 'zh-Hans': '牛郎', 'zh-Hant': '牛郎', ko: '견우', ja: '牽牛（彦星）' }, route: LOOPS.S, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'zhinu', name: { en: "Zhinü, the Weaver", 'zh-Hans': '织女', 'zh-Hant': '織女', ko: '직녀', ja: '織女（織姫）' }, route: LOOPS.S, fly: 1.3, phase: 0, speed: 0.75 },
+    { id: 'shennong', name: { en: "Shennong, the Divine Farmer", 'zh-Hans': '神农', 'zh-Hant': '神農', ko: '신농', ja: '神農' }, route: LOOPS.W, fly: 0.95, phase: 0, speed: 0.75 },
+    { id: 'yuelao', name: { en: "Yue Lao, the Matchmaker", 'zh-Hans': '月老', 'zh-Hant': '月老', ko: '월하노인', ja: '月下老人' }, route: LOOPS.W, fly: 1.1, phase: 0, speed: 0.75 },
+    { id: 'tudi', name: { en: "Tudigong, Lord of the Land", 'zh-Hans': '土地公', 'zh-Hant': '土地公', ko: '토지신', ja: '土地公' }, route: LOOPS.W, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'nezha', name: { en: "Nezha", 'zh-Hans': '哪吒', 'zh-Hant': '哪吒', ko: '나타', ja: '哪吒' }, route: LOOPS.E, fly: 1.35, phase: 0, speed: 0.75 },
+    { id: 'laozi', name: { en: "Taishang Laojun", 'zh-Hans': '太上老君', 'zh-Hant': '太上老君', ko: '태상노군', ja: '太上老君' }, route: LOOPS.E, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'guandi', name: { en: "Guan Gong", 'zh-Hans': '关公', 'zh-Hant': '關公', ko: '관우', ja: '関羽（関帝）' }, route: LOOPS.E, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'houyi', name: { en: "Hou Yi, the Archer", 'zh-Hans': '后羿', 'zh-Hant': '后羿', ko: '후예', ja: '后羿' }, route: LOOPS.E, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'erlang', name: { en: "Erlang Shen", 'zh-Hans': '二郎神', 'zh-Hant': '二郎神', ko: '이랑신', ja: '二郎神' }, route: LOOPS.N, fly: 1.2, phase: 0, speed: 0.75 },
+    { id: 'fengpo', name: { en: "Feng Po, Granny Wind", 'zh-Hans': '风婆婆', 'zh-Hant': '風婆婆', ko: '풍파파', ja: '風婆婆' }, route: LOOPS.N, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'longwang', name: { en: "Dragon King of the Sea", 'zh-Hans': '龙王', 'zh-Hant': '龍王', ko: '용왕', ja: '龍王' }, route: LOOPS.N, fly: 1.3, phase: 0, speed: 0.75 },
+    { id: 'nuwa', name: { en: "Nüwa, Mender of the Sky", 'zh-Hans': '女娲', 'zh-Hant': '女媧', ko: '여와', ja: '女媧' }, route: LOOPS.N, fly: 1.1, phase: 0, speed: 0.75 },
+    { id: 'wenchang', name: { en: "Wenchang, Patron of Learning", 'zh-Hans': '文昌帝君', 'zh-Hant': '文昌帝君', ko: '문창제군', ja: '文昌帝君' }, route: LOOPS.N, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'zhongkui', name: { en: "Zhong Kui", 'zh-Hans': '钟馗', 'zh-Hant': '鍾馗', ko: '종규', ja: '鍾馗' }, route: LOOPS.N, fly: 1.15, phase: 0, speed: 0.75 },
+    { id: 'songzi', name: { en: "Songzi Niangniang", 'zh-Hans': '送子娘娘', 'zh-Hant': '送子娘娘', ko: '송자낭랑', ja: '送子娘娘' }, route: LOOPS.N, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'xuanwu', name: { en: "Xuanwu, Warrior of the North", 'zh-Hans': '玄武大帝', 'zh-Hant': '玄武大帝', ko: '현무대제', ja: '玄武大帝' }, route: LOOPS.N, fly: 0, phase: 0, speed: 0.75 },
+    { id: 'wukong', name: { en: "Sun Wukong, the Monkey King", 'zh-Hans': '孙悟空', 'zh-Hant': '孫悟空', ko: '손오공', ja: '孫悟空' }, route: SKY, fly: 0, phase: 0, speed: 1.2, sky: SKY_Y },
+    { id: 'leigong', name: { en: "Lei Gong, Duke of Thunder", 'zh-Hans': '雷公', 'zh-Hant': '雷公', ko: '뇌공', ja: '雷公' }, route: SKY, fly: 0, phase: 0, speed: 1.2, sky: SKY_Y },
+    { id: 'dianmu', name: { en: "Dian Mu, Mother of Lightning", 'zh-Hans': '电母', 'zh-Hant': '電母', ko: '전모', ja: '電母' }, route: SKY, fly: 0, phase: 0, speed: 1.2, sky: SKY_Y },
+    { id: 'yushi', name: { en: "Yu Shi, Master of Rain", 'zh-Hans': '雨师', 'zh-Hant': '雨師', ko: '우사', ja: '雨師' }, route: SKY, fly: 0, phase: 0, speed: 1.2, sky: SKY_Y },
+    { id: 'xiwangmu', name: { en: "Queen Mother of the West", 'zh-Hans': '西王母', 'zh-Hant': '西王母', ko: '서왕모', ja: '西王母' }, route: SKY, fly: 0, phase: 0, speed: 1.2, sky: SKY_Y },
+    { id: 'jiutian', name: { en: "Jiutian Xuannü", 'zh-Hans': '九天玄女', 'zh-Hant': '九天玄女', ko: '구천현녀', ja: '九天玄女' }, route: SKY, fly: 0, phase: 0, speed: 1.2, sky: SKY_Y },
   ],
+  // The eight giant guardians outside the walls (owner, 2026-12-26): the Four Heavenly Kings, and four Vajra warriors at the corners
+  giants: {
+    east: { en: 'Dhritarashtra, King of the East', 'zh-Hans': '东方持国天王', 'zh-Hant': '東方持國天王', ms: 'Dhritarashtra, Raja Timur', ko: '동방 지국천왕', ja: '東方 持国天' },
+    south: { en: 'Virudhaka, King of the South', 'zh-Hans': '南方增长天王', 'zh-Hant': '南方增長天王', ms: 'Virudhaka, Raja Selatan', ko: '남방 증장천왕', ja: '南方 増長天' },
+    west: { en: 'Virupaksha, King of the West', 'zh-Hans': '西方广目天王', 'zh-Hant': '西方廣目天王', ms: 'Virupaksha, Raja Barat', ko: '서방 광목천왕', ja: '西方 広目天' },
+    north: { en: 'Vaishravana, King of the North', 'zh-Hans': '北方多闻天王', 'zh-Hant': '北方多聞天王', ms: 'Vaishravana, Raja Utara', ko: '북방 다문천왕', ja: '北方 多聞天' },
+    azure: { en: 'The Azure Vajra', 'zh-Hans': '青除灾金刚', 'zh-Hant': '青除災金剛', ms: 'Vajra Biru', ko: '청제재금강', ja: '青除災金剛' },
+    yellow: { en: 'The Yellow Vajra', 'zh-Hans': '黄随求金刚', 'zh-Hant': '黃隨求金剛', ms: 'Vajra Kuning', ko: '황수구금강', ja: '黄随求金剛' },
+    scarlet: { en: 'The Scarlet Vajra', 'zh-Hans': '赤声火金刚', 'zh-Hant': '赤聲火金剛', ms: 'Vajra Merah', ko: '적성화금강', ja: '赤声火金剛' },
+    white: { en: 'The White Vajra', 'zh-Hans': '白净水金刚', 'zh-Hant': '白淨水金剛', ms: 'Vajra Putih', ko: '백정수금강', ja: '白浄水金剛' },
+  },
 };
+// guests who share a route set out evenly spaced along it
+for (const r of new Set(THE034.guests.map((g) => g.route))) { const on = THE034.guests.filter((g) => g.route === r); on.forEach((g, i) => { g.phase = i / on.length; }); }
 // Phase 6: cooperative practice. The 共燃心灯 lamp stand in the Main Buddha Hall and its place (see coop.ts)
 import { COOP_STRUCTURES, COOP_ZONE } from './coop';
 THE034.structures.push(...COOP_STRUCTURES); THE034.zones.push(COOP_ZONE);
