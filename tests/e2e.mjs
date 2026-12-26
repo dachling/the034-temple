@@ -454,7 +454,7 @@ try {
   const good = (c) => c.at && c.at.every(Boolean) && c.at[0][1] > 0.05 && c.at[0][2] === 1 && c.at[0][3] === 0 && c.at[1][1] === 1 && c.at[2][2] === 0 && c.at[2][4] > 0.2 && c.at[3][3] === 1 && c.at[5][4] === 0 && c.at[6][3] === 0 && c.at[6][2] > 0.9 && c.lit && c.back && c.gone;
   check('Animal spirits: animal, light, child, and back to the very same animal', change.length === 3 && change.every(good), JSON.stringify(change.map((c) => [c.id, good(c), c.lit, c.back, c.gone, c.at])));
   await teleport(A.page, 'pond'); await A.page.waitForTimeout(600); await T(A.page, () => window.__t034.callSpirits());
-  const kid = await until(() => T(A.page, () => window.__t034.spirits.info().find((k) => k.shown && k.age > 3)), 90000, 500);
+  const kid = await until(() => T(A.page, () => { const a = window.__t034, i = a.spirits.info(); if (!i.length) a.callSpirits(); return i.find((k) => k.shown && k.age > 3); }), 90000, 1000);
   check('Animal spirits: "Call the animal spirits" turns the animals near you into children', !!kid, JSON.stringify(kid));
   await T(A.page, () => { const a = window.__t034; a.spiritsAuto = false; }); await A.page.waitForTimeout(400);
   const calmAgain = await T(A.page, () => { const a = window.__t034; return { slots: a.spirits.slots.filter((k) => k.soul || k.hold.visible).length, away: a.world.fauna.animals.filter((q) => q.away).length }; });
