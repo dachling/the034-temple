@@ -288,7 +288,7 @@ try {
 
   // ------------------------------------------------------------------ multiplayer
   // B and the invited friend only test multiplayer, so they render at low quality to spare the slow CI machine
-  const B = await visitor('Tester B', { look: 1, quality: 'low' });
+  const B = await visitor('Tester B', { look: 1, quality: 'low', showGuests: false, showGiants: false });
   await T(B.page, () => window.__t034.controls.teleport(0, 37, Math.PI));
   await T(A.page, () => window.__t034.controls.teleport(1.5, 36, Math.PI));
   // slow CI: wait until B is online and both have seen each other, instead of a fixed pause
@@ -321,17 +321,19 @@ try {
       const a = window.__t034; a.controls.teleport(1.5, 36, Math.PI);
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (let i = 1; i <= 8; i++) { a.controls.teleport(1.5, 36 - i * 0.6, Math.PI); await wait(150); }
-      // up to 40 s: CI's software renderer draws only a few frames a second
-      for (let i = 0; i < 160; i++) { const p = a.pals.info().find((x) => x.owner === 'me'); if (Math.hypot(p.x - 1.5, p.z - (36 - 4.8)) < 1.6 && !p.moving) break; await wait(250); }
+      // up to 2 min: CI's software renderer can fall below one frame a second (CI #70), and each frame walks 0.1 s at most
+      for (let i = 0; i < 480; i++) { const p = a.pals.info().find((x) => x.owner === 'me'); if (Math.hypot(p.x - 1.5, p.z - (36 - 4.8)) < 1.6 && !p.moving) break; await wait(250); }
       const p = a.pals.info().find((x) => x.owner === 'me'); return { d: +Math.hypot(p.x - 1.5, p.z - 31.2).toFixed(2), moving: p.moving };
     });
     check('Companions: it follows you and stops beside you when you stop', far.d < 1.6 && !far.moving, JSON.stringify(far));
     // pat: hearts for both visitors, a passport seal, and the first day of the bond
+    // A counts the hearts as they are made: they last 1.6 s, which can fall between two polls (CI #70)
+    await T(A.page, () => { const p = window.__t034.pals, icon = p.icon.bind(p); window.__hearts = 0; p.icon = (...a) => { icon(...a); window.__hearts = Math.max(window.__hearts, p.hearts()); }; });
     // B counts the pats it is told about: on CI's slow renderer B may not draw a frame while the hearts last
     await T(B.page, (id) => { const p = window.__t034.pals, r = p.react.bind(p); window.__cpats = 0; p.react = (o) => { if (o === id) window.__cpats++; return r(o); }; }, aId);
     await T(A.page, () => window.__t034.doAction('companionPat'));
     await until(async () => (await state(A.page)).act === 'companionPat', 8000);
-    const heartsA = await until(() => T(A.page, () => window.__t034.pals.hearts()), 8000, 200);
+    const heartsA = await until(() => T(A.page, () => window.__hearts), 15000, 200);
     const heartsB = await until(() => T(B.page, () => window.__cpats), 15000, 200);
     await until(async () => (await state(A.page)).act === null, 30000, 300);
     const c1 = await T(A.page, () => { const c = window.__t034.companion.info(); return { bond: c.bond, level: c.level, today: c.pattedToday, seal: !!JSON.parse(localStorage.getItem('t034.passport')).seals['do:companionPat'] }; });
@@ -594,7 +596,15 @@ try {
   const koiB = await T(B.page, () => window.__t034.world.apis.pond.gathered());
   check('Koi: another visitor sees the koi gather (shared over network)', koi0 === 0 && koiB >= 3, `before=${koi0} after=${koiB}`);
   check('Koi: other visitor is told who is feeding', (await toastsSeen(B.page)).includes('Tester A is feeding the koi'), (await toastsSeen(B.page)).slice(0, 200));
-  await clickAction(B.page, 'koi'); await A.page.waitForTimeout(1500);
+  // "together" means within 12 s of each other: on a slow machine B's turn may come later than that, so both feed again (CI #70)
+  const cheered = async () => (await toastsSeen(A.page)).includes('feeding the koi together');
+  const idle = (v) => until(async () => (await state(v.page)).act === null, 30000, 300);
+  await clickAction(B.page, 'koi');
+  for (let i = 0; i < 4 && !(await until(cheered, 6000)); i++) {
+    await idle(A); await idle(B);
+    await Promise.all([A, B].map((v) => T(v.page, () => { window.__t034.doAction('koi'); })));
+  }
+  await idle(A); await idle(B);
   check('Koi: feeding together is celebrated', (await toastsSeen(A.page)).includes('feeding the koi together'), (await toastsSeen(A.page)).slice(0, 200));
   await snap(A.page, `${SHOTS}/koi.png`);
   await T(B.page, () => { const a = window.__t034; window.__koiN = 0; const orig = a.onPeerAct.bind(a); a.onPeerAct = (id, k, d) => { if (k === 'koi') window.__koiN++; orig(id, k, d); }; });
@@ -1033,9 +1043,11 @@ try {
     await teleport(A.page, 'lamps');
     await until(async () => (await state(A.page)).zone === 'lamps', 8000);
     const clangs = { prev: (await co(A.page)).bar };
+    // wait for the bar in the new language itself: its count can change too, while still in the old one (CI #69)
+    const inLang = { 'zh-Hans': /灯/, 'zh-Hant': /燈/, ms: /pelita/i, ko: /[가-힣]/, ja: /[ぁ-んァ-ヶ]/, en: /lamps/i };
     for (const lg of ['zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja', 'en']) {
       await A.page.selectOption('#hud-lang', lg);
-      await until(async () => { const b = (await co(A.page)).bar; return b && b !== clangs.prev; }, 15000, 200);
+      await until(async () => { const b = (await co(A.page)).bar; return b && b !== clangs.prev && inLang[lg].test(b); }, 15000, 200);
       clangs[lg] = await T(A.page, () => ({ bar: window.__t034.coop.info().bar, act: document.querySelector('#actions button[data-a="lamps"]')?.textContent ?? '' }));
       clangs.prev = clangs[lg].bar;
     }
@@ -1057,7 +1069,7 @@ try {
   // visitor B is finished; closing it frees the CI machine's CPU so the friend's page can load and connect
   await B.ctx.close().catch(() => {});
   // the friend arrives exactly like any other visitor, through the invite link (slow CI machines: wait generously)
-  const Fv = await visitor('Friend', { quality: 'low' }, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
+  const Fv = await visitor('Friend', { quality: 'low', showGuests: false, showGiants: false }, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
   // the room starts as '' until the server confirms it, so wait for a real room name
   await until(async () => !!(await T(Fv.page, () => window.__t034?.net?.status === 'online' && window.__t034.net.room)), 150000, 500);
   const fState = await T(Fv.page, () => ({ room: window.__t034?.net?.room ?? null, status: window.__t034?.net?.status ?? 'not started' }));
