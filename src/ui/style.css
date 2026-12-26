@@ -302,3 +302,5 @@ body.photo-mode > *:not(main):not(#photo):not(#toasts), body.photo-mode main > *
 body.photo-mode .toasts { visibility: hidden !important; }
 /* on a phone, messages move to the top while a card is open, so they never cover its buttons */
 @media (max-width: 600px) { body:has(.home-card:not([hidden])) .toasts, body:has(.modal:not([hidden])) .toasts { bottom: auto; top: 64px; } }
+/* the private test temple says so on every screen */
+.test-temple body::after { content: 'TEST TEMPLE · 测试'; position: fixed; left: 0; bottom: 0; z-index: 99; padding: 3px 10px; background: #b8392a; color: #fff; font: 600 12px/1.5 system-ui, sans-serif; border-radius: 0 8px 0 0; pointer-events: none; }

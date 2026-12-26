@@ -136,6 +136,8 @@ const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } =
 /** the Festive Corner: between the pagoda and the path to Sudhana's shrine, facing the entrance path */
 const CORNER = { x: 23.5, z: 42.3, yaw: -1.03, r: 2.9 };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// the private test temple (deploy/test-temple.sh) shows a ribbon, so it is never mistaken for the live one
+if (location.hostname === 'test.the034.com') document.documentElement.classList.add('test-temple');
 const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showGiants: true, showWard: true };
 const prefs: Prefs = (() => {
   try {

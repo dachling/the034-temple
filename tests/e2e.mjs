@@ -7,6 +7,7 @@ import { HKO, KNOWN } from './lunar-dates.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 import { roomsChecks } from './rooms.e2e.mjs';
+import { homeChecks } from './home.e2e.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
@@ -30,7 +31,7 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   await page.goto(`${BASE}/?lang=${lang}${query}`, { timeout: 90000 });
   // Visitors default to medium graphics so the checks cover shadows etc.; pass quality: undefined to let the device decide.
   // The welcome tour is marked as seen (it is tested on its own below) so it never covers buttons the tests click.
-  await page.evaluate(([n, p, s]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', quality: 'medium', ...p })); localStorage.setItem('t034.lang', 'en'); localStorage.setItem('t034.oriented', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, [name, prefs, storage]);
+  await page.evaluate(([n, p, s]) => { localStorage.setItem('t034.prefs', JSON.stringify({ name: n, time: 'day', quality: 'medium', ...p })); localStorage.setItem('t034.lang', 'en'); localStorage.setItem('t034.oriented', '1'); localStorage.setItem('t034.rituals', '{"off":true}'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, [name, prefs, storage]);
   await page.reload({ timeout: 90000 });
   await page.fill('#entry-name', name);
   await page.evaluate(() => document.querySelector('#entry-go').click());
@@ -1660,6 +1661,7 @@ try {
 
   // ------------------------------------------------------------------ private rooms, mute & block (MP-06)
   await roomsChecks({ visitor, check, until, T, BASE });
+  await homeChecks({ browser, visitor, check, until, T, BASE });
 
   // ------------------------------------------------------------------ mobile
   // no saved quality: the phone must choose light graphics by itself
