@@ -1,0 +1,23 @@
+# The private test temple (https://test.the034.com). Started and updated by test-temple.sh from the `test` branch.
+# It has its own image, data and admin token, and may use only part of the server.
+name: the034-test
+services:
+  temple-test:
+    build:
+      context: ..
+    image: the034-temple:test
+    restart: unless-stopped
+    environment:
+      - ADMIN_TOKEN=${ADMIN_TOKEN:?made by test-temple.sh}
+      - ALLOWED_ORIGINS=https://test.the034.com
+      - BUILD_SHA=${BUILD_SHA:-}
+    volumes:
+      - data:/data
+    networks: [test]
+    mem_limit: 512m
+    cpus: 0.75
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "2" } }
+networks:
+  test: { name: the034-test-net, external: true }
+volumes:
+  data:
