@@ -140,7 +140,7 @@ export class Immortal extends NameTag {
   speed = 0;
   private body = anim(new THREE.Group());
   private head = anim(new THREE.Group());
-  private cloud?: THREE.Group; mount?: Mount; private phase = 0;
+  private cloud?: THREE.Group; mount?: Mount; ride?: { kind: string; tint: [number, number] }; private phase = 0;
   private base = 0.7; private seed: number;
   /** built = the figure exists; near = all its moving pieces, far = one coarse still mesh */
   built = false; private near = new THREE.Group(); private far?: THREE.Mesh;
@@ -172,6 +172,7 @@ export class Immortal extends NameTag {
     const k = S.stout ?? 1, wide = (r: Ring[]): Ring[] => r.map(([y, a, b]) => [y, y < 0.48 ? a * k : a, y < 0.48 ? b * k : b]);
     const BD = wide(BODY), SK = S.mount ? ASTRIDE : S.seated ? wide(LAP) : id === 'santa' ? wide([[0.03, 0.226, 0.175], [-0.14, 0.25, 0.2], [-0.32, 0.275, 0.225]]) : SKIRT;
     this.mount = S.mount && (S.mount === 'deer' || S.mount === 'crane' || S.mount === 'tiger' ? animal(S.mount, S.mountTint) : beast(S.mount, ...(S.mountTint ?? [0xffffff, 0xd9b04e])));
+    if (S.mount) this.ride = { kind: S.mount, tint: S.mountTint ?? [0xe0a050, 0x2a1c14] };
     this.base = this.mount ? this.mount.seat + 0.04 : S.seated ? 0.16 : 0.7;
     const chest = (x: number, y: number, out: number, p: THREE.Vector3) => {
       let i = 1; while (i < BD.length - 1 && y < BD[i][0]) i++;

@@ -5,6 +5,8 @@ import { Avatar, ROBES } from '../engine/avatar';
 import { Immortal } from '../engine/immortals';
 import { Giants } from '../engine/giants';
 import { SkyBeasts } from '../engine/skybeasts';
+import { Spirits } from '../engine/spirits';
+import { SPIRIT_UI, spiritSouls, spiritWords } from '../temples/the034/spirits';
 import { BreathGuide, breathAt, breathWord } from '../engine/breath';
 import { ACT, hash, mind } from '../engine/minds';
 import { Spells, type Cast } from '../engine/spells';
@@ -133,14 +135,14 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
 // ---------------------------------------------------------------------------
 /** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
-interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showSky: boolean; breathVoice: boolean; showWard: boolean; background?: boolean }
+interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showSky: boolean; showSpirits: boolean; breathVoice: boolean; showWard: boolean; background?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
 /** the guardian dome covers the whole walled compound */
 const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } = { centre: [0, -3], radii: [68, 50, 96] };
 /** the Festive Corner: between the pagoda and the path to Sudhana's shrine, facing the entrance path */
 const CORNER = { x: 23.5, z: 42.3, yaw: -1.03, r: 2.9 };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showGiants: true, showSky: true, breathVoice: true, showWard: true };
+const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showGiants: true, showSky: true, showSpirits: true, breathVoice: true, showWard: true };
 const prefs: Prefs = (() => {
   try {
     const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}');
@@ -524,6 +526,10 @@ class App {
     this.world.scene.add(this.ward.group, this.spells.points);
     this.giants = new Giants((x, z) => this.world.groundY(x, z), this.world.settings.quality === 'low' ? 0.6 : 1); this.giants.names((id) => L(CFG.giants[id])); this.world.scene.add(this.giants.group);
     this.sky = new SkyBeasts(); this.sky.names((id) => L(CFG.sky[id])); this.world.scene.add(this.sky.group);
+    // the animals' human forms: fewer at once on a simple device
+    this.spirits = new Spirits({ low: 2, medium: 5, high: 7 }[this.world.settings.quality]); this.world.scene.add(this.spirits.group);
+    this.spirits.sources = spiritSouls({ fauna: this.world.fauna, pets: this.pets, pals: this.pals, sky: this.sky, scene: this.world.scene, guests: this.guests, on: { guests: () => prefs.showGuests, sky: () => prefs.showSky } });
+    this.spirits.onBubble = (n) => spiritWords(n, lang()); this.spirits.onChime = (p, up) => this.sound.chime(p, up);
     this.corner = new FestiveCorner(CORNER.x, this.world.groundY(CORNER.x, CORNER.z), CORNER.z, CORNER.yaw);
     this.world.scene.add(this.corner.root); this.world.colliders.push({ x: CORNER.x, z: CORNER.z, r: CORNER.r });
     this.world.colliders.push(...corners.map(([x, z]) => ({ x, z, r: 0.85 })));
@@ -659,6 +665,10 @@ class App {
   wardAuto = !(navigator as Navigator & { webdriver?: boolean }).webdriver;
   /** look up and follow the nearest flying animal for a while; moving, or the end of the time, returns the view */
   skyOwn: { at: number; i: number; q: THREE.Quaternion } | null = null;
+  spirits!: Spirits;
+  /** the change belongs to the shared clock; automated browsers see it only when they ask */
+  spiritsAuto = !(navigator as Navigator & { webdriver?: boolean }).webdriver;
+  callSpirits() { prefs.showSpirits = true; this.spiritsAuto = true; toast('✨ ' + L(this.spirits.call(this.net.serverNow() / 1000, this.camera.position) ? SPIRIT_UI.come : SPIRIT_UI.none), 5000); }
   watchSky() {
     if (this.world.interiorAt(this.controls.pos.clone().setY(this.controls.pos.y + 1))) { toast(t('sky.outside')); return; }
     prefs.showSky = true; const p = this.controls.pos; let i = 0, best = -1;
@@ -919,6 +929,7 @@ class App {
     this.updateCorner(dt, now);
     this.updatePets(dt, now);
     this.updateCompanions(dt, now);
+    if (prefs.showSpirits && this.spiritsAuto) this.spirits.update(this.net.serverNow() / 1000, now, dt, { eye: this.camera.position, me: this.controls.pos, calm: reducedMotion.matches, height: this.renderer.domElement.height, fov: this.camera.fov }); else this.spirits.clear();
     this.lotus.update(dt, now, c.pos, c.yaw, this.camera.position);
     // animals react to every visitor nearby, not just this one
     const vis = this.world.visitors; vis.length = 0; vis.push(c.pos);
@@ -1852,9 +1863,10 @@ class App {
   openMore() {
     const items: ActionId[] = ['companion', 'ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
     this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${this.home.more().map(([k, i, l]) => `<button data-h="${esc(k)}">${i} ${esc(l)}</button>`).join('')}${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
-      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button><button data-x="corner">🎄 ${t('corner.title')}</button><button data-x="ward">✨ ${t('ward.watch')}</button><button data-x="sky">🐉 ${t('sky.watch')}</button></div>`);
+      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button><button data-x="corner">🎄 ${t('corner.title')}</button><button data-x="ward">✨ ${t('ward.watch')}</button><button data-x="sky">🐉 ${t('sky.watch')}</button><button data-x="spirits">🦌 ${esc(L(SPIRIT_UI.call))}</button></div>`);
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-h]').forEach((b) => (b.onclick = () => { this.closeModal(); this.home.act(b.dataset.h!); }));
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=corner]')!.onclick = () => this.openCorner();
+    $('modal-body').querySelector<HTMLButtonElement>('[data-x=spirits]')!.onclick = () => { this.closeModal(); this.callSpirits(); };
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=sky]')!.onclick = () => { this.closeModal(); this.watchSky(); };
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=ward]')!.onclick = () => { this.closeModal(); this.watchWard(); };
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));
@@ -1915,6 +1927,7 @@ class App {
         <label for="s-guests">${t('settings.guests')}</label><input type="checkbox" id="s-guests" ${prefs.showGuests ? 'checked' : ''}>
         <label for="s-giants">${t('settings.giants')}</label><input type="checkbox" id="s-giants" ${prefs.showGiants ? 'checked' : ''}>
         <label for="s-sky">${t('settings.sky')}</label><input type="checkbox" id="s-sky" ${prefs.showSky ? 'checked' : ''}>
+        <label for="s-spirits">${esc(L(SPIRIT_UI.set))}</label><input type="checkbox" id="s-spirits" ${prefs.showSpirits ? 'checked' : ''}>
         <label for="s-ward">${t('settings.ward')}</label><input type="checkbox" id="s-ward" ${prefs.showWard ? 'checked' : ''}>
         <label for="s-bg" title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
         ${extra.map((x) => x!.html).join('')}
@@ -1937,7 +1950,7 @@ class App {
       prefs.quality = $<HTMLSelectElement>('s-quality').value as Quality;
       prefs.season = $<HTMLSelectElement>('s-season').value as Season;
       prefs.showNames = $<HTMLInputElement>('s-names').checked;
-      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showGiants = $<HTMLInputElement>('s-giants').checked; prefs.showSky = $<HTMLInputElement>('s-sky').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked;
+      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showGiants = $<HTMLInputElement>('s-giants').checked; prefs.showSky = $<HTMLInputElement>('s-sky').checked; prefs.showSpirits = $<HTMLInputElement>('s-spirits').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked;
       prefs.background = $<HTMLInputElement>('s-bg').checked;
       this.sound.setBackground(prefs.background, L(CFG.name));
       const nm = $<HTMLInputElement>('s-name').value.trim().slice(0, 20);

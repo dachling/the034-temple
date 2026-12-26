@@ -604,7 +604,7 @@ function whiteDragon(p: P): Built {
   for (const m of [body, bellies, ridge, hair]) { m.frustumCulled = false; m.castShadow = false; g.add(m); }
   const radius = (i: number) => 0.6 * Math.pow(1 - i / N, 0.5) + 0.08 - (i < 4 ? 0.06 * (4 - i) : 0);
   // head: long and elegant, with cheek fur, antlers, whiskers and gentle eyes
-  const head = anim(new THREE.Group()); g.add(head);
+  const head = anim(new THREE.Group()); g.add(head); g.userData.head = head;
   head.add(sph(0.52, scaleM, 0, 0.1, 0, 0.92, 0.78, 1.15, 20));
   head.add(sph(0.36, scaleM, 0, -0.02, 0.7, 0.8, 0.58, 1.45));
   head.add(sph(0.3, bellyM, 0, -0.22, 0.58, 0.85, 0.32, 1.4));
@@ -1123,7 +1123,7 @@ function animalPair(p: P): Built {
     return { group: g, colliders: [{ x: -gap / 2, z: 0, r: 0.9 }, { x: gap / 2, z: 0, r: 0.9 }] };
   }
   g.userData.dynamic = true; g.userData.lod = p.lod ?? 40;
-  g.userData.animal = kind; g.userData.blink = pair.every((a) => !!a.lids);
+  g.userData.pair = pair.map((a) => a.o); g.userData.animal = kind; g.userData.blink = pair.every((a) => !!a.lids);
   const r = p.r ?? 3, sp = p.speed ?? (kind === 'mouse' ? 0.6 : kind === 'rabbit' ? 0.35 : 0.12), y0 = p.waterY;
   const ph = Math.random() * 10;
   const blinkEvery = [3.1 + Math.random() * 2.5, 3.7 + Math.random() * 2.5];

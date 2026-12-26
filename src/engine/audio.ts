@@ -234,6 +234,13 @@ export class SoundEngine {
     }
   }
 
+  /** An animal turning into a figure of light, or back: four soft glassy notes, up or down. */
+  chime(pos?: { x: number; y: number; z: number }, rising = true) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime, out = this.out('bell', pos), notes = [784, 880, 1047, 1319]; if (!rising) notes.reverse();
+    notes.forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; this.env(g, t + i * 0.17, 0.05, 0.07, 1.5); o.connect(g).connect(out); o.start(t + i * 0.17); o.stop(t + i * 0.17 + 1.8); });
+  }
+
   /** Wooden fish (muyu / moktak): hollow wooden knock. */
   woodfish(pos?: { x: number; y: number; z: number }) {
     if (!this.ctx) return;

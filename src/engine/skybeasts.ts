@@ -134,7 +134,7 @@ export class SkyBeasts {
   list: { id: SkyBeastId; root: THREE.Group; body: Body; label?: THREE.Sprite }[] = [];
   private fly: { f: Flight; curve: THREE.CatmullRomCurve3; len: number }[];
   private glow = { value: 0 };
-  private motes: THREE.Points; private tail: THREE.Mesh;
+  private motes: THREE.Points; tail: THREE.Mesh;
   private p = new THREE.Vector3(); private a = new THREE.Vector3(); private b = new THREE.Vector3(); private s = new THREE.Vector3(); private m = new THREE.Matrix4();
 
   constructor() {

@@ -218,6 +218,8 @@ interface Animal {
   dist: number;
   /** reaction to a nearby visitor, 0..1 (eases in fast, fades slowly), and the direction it moves */
   st: number; ax: number; az: number;
+  /** the last pose worked out, whether there is one now, and whether it is shown changed by spirits.ts */
+  at: THREE.Vector3; rot: THREE.Quaternion; live: boolean; away: boolean;
 }
 
 /** How each species reacts to a visitor within `r` metres: birds take off, small walkers and deer run, koi come closer. */
@@ -274,7 +276,7 @@ export class Fauna {
       const s = SPECS[g.sp], k = FAUNA_SPECIES.indexOf(g.sp);
       for (let i = 0; i < g.n; i++) {
         const a: Animal = { k, sp: g.sp, s, home: new THREE.Vector3(), r: g.r ?? 3, ph: R(), speed: 0.8 + R() * 0.4, scale: s.scale[0] + R() * (s.scale[1] - s.scale[0]),
-          tint: s.tints ? new THREE.Color(s.tints[i % s.tints.length]) : null, pts: [], ground: false, w: g.w ?? 0, d: g.d ?? 0, lod: 'hidden', dist: 0, st: 0, ax: 0, az: 1 };
+          tint: s.tints ? new THREE.Color(s.tints[i % s.tints.length]) : null, pts: [], ground: false, w: g.w ?? 0, d: g.d ?? 0, lod: 'hidden', dist: 0, st: 0, ax: 0, az: 1, at: new THREE.Vector3(), rot: new THREE.Quaternion(), live: false, away: false };
         const [cx, cz] = g.at ?? [0, 0];
         if (g.where === 'roofs' || g.where === 'trees') {
           // fall back to roofs when the trees are bare (winter) or a roof has no room left
@@ -482,16 +484,17 @@ export class Fauna {
     let nf = 0, nearTris = 0;
     for (const a of this.animals) {
       const s = a.s;
-      a.lod = 'hidden';
+      a.lod = 'hidden'; a.live = false;
       // 1. distance cull against the animal's whole range, before any pose maths
       const dh = Math.hypot(a.home.x - cp.x, a.home.z - cp.z);
       a.dist = dh;
       if (this.hidden(s, night, rain)) { a.st = 0; continue; }
       if (dh - a.r > s.cull * this.mul) { a.st = Math.max(0, a.st - dt * 0.25); L.culledDistance++; continue; }
-      const act = this.react(a, dt, visitors, this.pose(a, t));
+      const act = a.away ? this.pose(a, t) : this.react(a, dt, visitors, this.pose(a, t)); if (a.away) a.st = 0;
       const p = this.v;
       a.dist = p.distanceTo(cp);
       if (a.dist > s.cull * this.mul) { L.culledDistance++; continue; }
+      a.at.copy(p); a.rot.copy(this.q); a.live = true; if (a.away) continue; // shown as a spirit or a little human instead
       // 2. view cull
       this.sphere.center.copy(p); this.sphere.radius = Math.max(...s.box) * a.scale * 2;
       if (!this.frustum.intersectsSphere(this.sphere)) { L.culledView++; continue; }
