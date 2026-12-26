@@ -32,6 +32,10 @@ await build({
       export { COMPANION_DICTS, COMPANION_STAMPS } from './src/temples/the034/companions';
       export { COOP_DICTS, COOP_ETIQUETTE, COOP_STAMPS } from './src/temples/the034/coop';
       export { WONDER_DICTS } from './src/temples/the034/wonders';
+      export { CORE_WORDS } from './src/temples/the034/home/core';
+      export { TOUR_WORDS } from './src/temples/the034/home/tour';
+      export { MONK_QUESTIONS } from './src/temples/the034/features';
+      export { DEDICATIONS, PLANT_ORDER, GARDEN_DAYS } from './src/temples/the034/garden';
       export { LANGS } from './src/engine/types';`,
     resolveDir: root, loader: 'ts',
   },
@@ -47,7 +51,8 @@ const LOTUS_ETIQUETTE = { ...D.LOTUS_ETIQUETTE, ...D.HALL_ETIQUETTE, ...D.GARDEN
 const RITUAL_STAMPS = [...D.RITUAL_STAMPS, ...D.HALL_STAMPS, ...D.GARDEN_STAMPS, ...D.COMPANION_STAMPS, ...D.COOP_STAMPS];
 
 // one dictionary per language, merged in the same order as the 3D app registers them
-const dicts = Object.fromEntries(LANGS.map((l) => [l, Object.assign({}, D.LOTUS_DICTS[l], D.PET_DICTS[l], D.HIDDEN_DICTS[l], D.ACCESS_DICTS[l], D.DICTS[l], D.FEATURE_DICTS[l], D.LEGEND_DICTS[l], D.HALL_DICTS[l], D.GARDEN_DICTS[l], D.COMPANION_DICTS[l], D.COOP_DICTS[l], D.WONDER_DICTS[l])]));
+const ROWS = Object.entries({ ...D.CORE_WORDS, ...D.TOUR_WORDS }); // rows of six: LANGS is in the same order
+const dicts = Object.fromEntries(LANGS.map((l, i) => [l, Object.assign(Object.fromEntries(ROWS.map(([k, r]) => [k, r[i]])), D.LOTUS_DICTS[l], D.PET_DICTS[l], D.HIDDEN_DICTS[l], D.ACCESS_DICTS[l], D.DICTS[l], D.FEATURE_DICTS[l], D.LEGEND_DICTS[l], D.HALL_DICTS[l], D.GARDEN_DICTS[l], D.COMPANION_DICTS[l], D.COOP_DICTS[l], D.WONDER_DICTS[l])]));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Localised text plus the language it really is in (missing translations fall back to English). */
 const loc = (o, l) => (o[l] ? [o[l], l] : [o.en, 'en']);
@@ -65,6 +70,17 @@ const hasImg = (id) => fs.existsSync(path.join(IMG, id + '.webp'));
 const SEAL_KEYS = [...CFG.zones.map((z) => 'zone:' + z.id), ...RITUAL_STAMPS.map(([id]) => 'do:' + id), ...HIDDEN.map((h) => 'find:' + h.id)];
 const OFFER_KINDS = ['lantern', 'plaque', 'lotus', 'gratitude', 'memorial'];
 const MED_MINUTES = [1, 3, 5, 10];
+
+// words the page's script needs, beyond the static text
+const SCENE_WORDS = [
+  'koi.fed', 't2.koi.ate', 't2.koi.enough', 'home.full', 'home.cancel', 'journal.save', 'mod.edit', 'mod.delete', 'mod.confirmDelete',
+  ...[1, 2, 3, 4, 5].flatMap((i) => ['t2.tea.s' + i, 't2.tea.d' + i]), 't2.tea.again', 't2.walk.lap', 'done.circum', 't2.drum.beat', 'done.drum',
+  't2.arhat.bad', 't2.arhat.reached', 't2.arhat.met', 't2.arhat.think', ...[0, 1, 2, 3, 4, 5].map((i) => 't2.arhat.v' + i),
+  'ask.next', 'ask.nextA', 'ask.allSeen', 't2.ask.see', ...Array.from({ length: D.MONK_QUESTIONS }, (_, i) => 'ask.a' + (i + 1)),
+  't2.jr.saved', 't2.jr.changed', 't2.jr.gone', 't2.jr.empty', 't2.jr.none', 't2.lamp.mine', 't2.lamp.count', 't2.lamp.off', 't2.lamp.slow',
+  ...['choose', 'dedicate', 'plant', 'water', 'waterHint', 'watered', 'progress', 'offer', 'offerHint', 'offeredToday', 'offered', 'replant', 'replantSure', 'dedication', 'grew', 'bloom', 'doneOffer', 'stage0', 'stage1', 'stage2', 'stage3', 'stage4'].map((k) => 'garden.' + k),
+  ...D.PLANT_ORDER.flatMap((k) => ['garden.kind.' + k, 'garden.mean.' + k]), ...D.DEDICATIONS.map((k) => 'garden.ded.' + k),
+];
 
 function page(l) {
   const d = dicts[l];
@@ -95,6 +111,21 @@ function page(l) {
     if (has('fortune')) pr.push(`<div class="practice fortune"><button type="button" class="btn" data-do="fortune">🎋 ${esc(t('action.fortune'))}</button><div class="result" hidden></div></div>`);
     if (has('scripture')) pr.push(`<div class="practice"><h4>📜 ${esc(t('action.scripture'))}</h4>${CFG.scriptures.map((s) => { const [tx, xl] = loc(s.text, l), [ti, il] = loc(s.title, l); return `<details class="scripture" data-seal="read"><summary${langAttr(il, l)}>${esc(ti)}</summary><div class="scripture-text" tabindex="0"${langAttr(xl, l)}>${esc(tx)}</div><p class="muted small">${esc(t('scripture.source'))}: ${esc(s.source)}</p></details>`; }).join('')}</div>`);
     if (has('meditate')) pr.push(`<div class="practice meditate"><h4>🧘 ${esc(t('action.meditate'))}</h4><p class="small">${esc(t('med.intro'))}</p><div class="row"><label><span class="sr">${esc(t('action.meditate'))}</span><select data-med-min>${MED_MINUTES.map((m) => `<option value="${m}"${m === 3 ? ' selected' : ''}>${esc(t('med.min', { n: m }))}</option>`).join('')}</select></label><button type="button" class="btn" data-do="meditate">${esc(t('tour.begin'))}</button><button type="button" class="btn ghost" data-do="medstop" hidden>${esc(t('act.stop'))}</button></div><p class="timer" aria-hidden="true" hidden></p><p class="result" data-msg="${esc(t('done.meditate'))}" hidden></p></div>`);
+    // the moving practices (src/tour/scenes): a picture that answers, its controls, and words that are read out
+    const scene = (id, icon, title, how, alt, size, controls, after = '') => pr.push(`<div class="practice scene" data-scene="${id}" role="group" aria-labelledby="s-${z.id}-${id}"><h4 id="s-${z.id}-${id}">${icon} ${esc(title)}</h4>${how ? `<p class="small">${esc(how)}</p>` : ''}${alt ? `<canvas width="${size[0]}" height="${size[1]}" role="img" aria-label="${esc(alt)}"></canvas>` : ''}${controls}<p class="result" hidden></p>${after}</div>`);
+    const btn = (label, attr = '', cls = 'btn') => `<button type="button" class="${cls}"${attr && ' ' + attr}>${esc(label)}</button>`;
+    const row = (...x) => `<div class="row controls">${x.join('')}</div>`;
+    const note = (s) => `<p class="muted small">${esc(s)}</p>`;
+    const dedOptions = D.DEDICATIONS.map((k) => `<option value="${k}">${esc(t('garden.ded.' + k))}</option>`).join('');
+    if (has('koi')) scene('koi', '🐟', t('action.koi'), t('t2.koi.how'), t('t2.koi.alt'), [640, 340], row(btn(t('action.koi'))));
+    if (has('tea')) scene('tea', '🍵', t('action.tea'), t('t2.tea.how'), t('t2.tea.alt'), [640, 330], `<ol class="steps small">${[1, 2, 3, 4, 5].map((i) => `<li>${esc(t('t2.tea.s' + i))}</li>`).join('')}</ol>` + row(btn(t('t2.tea.s1'))));
+    if (has('circumambulate')) scene('walk', '🔄', t('action.circumambulate'), t('t2.walk.how') + (l.startsWith('zh') || l === 'ja' ? '' : ' ') + t('act.circumHint'), t('t2.walk.alt'), [640, 400], row(btn(t('t2.walk.go'), 'data-w="go"', 'btn hold'), btn(t('t2.walk.auto'), 'data-w="auto" aria-pressed="false"', 'btn ghost')));
+    if (has('arhats')) scene('arhats', '🙏', t('action.arhats'), t('t2.arhat.how'), t('t2.arhat.alt'), [640, 400], row(`<label>${esc(t('t2.arhat.from'))} <select>${Array.from({ length: 18 }, (_, i) => `<option value="${i + 1}">${esc(t('t2.arhat.n', { n: i + 1 }))}</option>`).join('')}</select></label>`, btn(t('t2.arhat.meet'), 'data-a="meet"', 'btn ghost')) + row(`<label>${esc(t('t2.arhat.age'))} <input type="number" inputmode="numeric" min="1" max="120" autocomplete="off"></label>`, btn(t('t2.arhat.count'), 'data-a="count"')), note(t('t2.arhat.note')));
+    if (has('drum')) scene('drum', '🥁', t('action.drum'), t('act.drumHint'), t('t2.drum.alt'), [640, 360], row(btn(t('action.drum'))));
+    if (has('garden')) scene('garden', '🌱', t('garden.title'), t('garden.intro', { n: D.GARDEN_DAYS }), t('garden.title'), [640, 360], '<div class="controls"></div>', note(t('garden.private')));
+    if (has('lamps')) scene('lamps', '🪔', t('action.lamps'), t('coop.lampHint'), t('t2.lamp.alt'), [640, 350], `<p class="count small"></p>` + row(`<label>${esc(t('t2.lamp.ded'))} <select>${dedOptions}</select></label>`, btn(t('t2.lamp.light'))));
+    if (has('ask')) scene('ask', '🏮', t('t2.ask.title'), t('t2.ask.label'), '', null, `<div class="talk"></div><p class="lab">${esc(t('t2.ask.choose'))}</p><div class="asks">${Array.from({ length: D.MONK_QUESTIONS }, (_, i) => btn(t('ask.q' + (i + 1)), `data-q="${i + 1}"`, 'btn ghost slim')).join('')}${btn('🧭 ' + t('ask.next'), 'data-q="next"', 'btn ghost slim')}</div>`);
+    if (has('journal')) scene('journal', '📓', t('action.journal'), t('journal.private'), '', null, `<textarea rows="4" maxlength="4000" aria-label="${esc(t('action.journal'))}" placeholder="${esc(t('journal.placeholder'))}"></textarea>` + row(btn(t('journal.save'), 'data-j="save"')), `<h5>${esc(t('t2.jr.list'))}</h5><ul class="entries"></ul>`);
     const kinds = OFFER_KINDS.filter(has);
     if (kinds.length) {
       const fid = 'f-' + z.id;
@@ -119,7 +150,7 @@ ${nav}</article>`;
   const sealLabel = (k) => k.startsWith('zone:') ? L(CFG.zones.find((z) => z.id === k.slice(5)).name) : k.startsWith('find:') ? t(`find.${k.slice(5)}.name`) : t(RITUAL_STAMPS.find(([id]) => id === k.slice(3))[1]);
   const data = {
     lang: l, temple: CFG.id, sealKeys: SEAL_KEYS, labels: Object.fromEntries(SEAL_KEYS.map((k) => [k, sealLabel(k)])),
-    s: Object.fromEntries(['passport.count', 'passport.new', 'passport.complete', 'fortune.shake', 'fortune.lot', 'fortune.grade1', 'fortune.grade2', 'fortune.grade3', 'fortune.note', 'fortune.keep', 'fortune.kept', 'fortune.again', 'tour.left', 'write.empty', 'write.done', 'write.error', 'board.empty', 'mod.report', 'mod.reported', 'visitors.human'].map((k) => [k, d[k] ?? dicts.en[k] ?? k])), // raw: the page fills {placeholders}
+    s: Object.fromEntries(['passport.count', 'passport.new', 'passport.complete', 'fortune.shake', 'fortune.lot', 'fortune.grade1', 'fortune.grade2', 'fortune.grade3', 'fortune.note', 'fortune.keep', 'fortune.kept', 'fortune.again', 'tour.left', 'write.empty', 'write.done', 'write.error', 'board.empty', 'mod.report', 'mod.reported', 'visitors.human', ...SCENE_WORDS].map((k) => [k, d[k] ?? dicts.en[k] ?? k])), // raw: the page fills {placeholders}
     lots: LOTS.map((x) => ({ n: x.n, grade: x.grade, poem: l === 'zh-Hant' ? x.poem['zh-Hant'] : x.poem['zh-Hans'], meaning: L(x.meaning) })),
   };
   const alt = LANGS.map((x) => `<link rel="alternate" hreflang="${x}" href="${SITE + TOUR_PATH[x]}">`).join('\n') + `\n<link rel="alternate" hreflang="x-default" href="${SITE}/tour/">`;
