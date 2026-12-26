@@ -171,6 +171,9 @@ export class Companions {
     f.t0 = this.now; f.x = at.x + (Math.random() - 0.5) * 0.2; f.y = at.y + up; f.z = at.z + (Math.random() - 0.5) * 0.2; f.s.visible = true;
   }
 
+  /** every companion there is, for the animal spirits */
+  each() { return [...this.pals.entries()].map(([owner, p]) => ({ owner, cid: p.cid, root: p.rig.root })); }
+
   /** for tests */
   info() {
     return [...this.pals.entries()].map(([owner, p]) => ({ owner, cid: p.cid, x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(2), visible: p.rig.root.visible, moving: p.moving, still: +p.still.toFixed(1), happy: this.now < p.happyUntil }));

@@ -28,6 +28,7 @@ Standing decisions by the owner. A new session on another computer must follow t
 | 2026-12-26 | **Statues remade from the owner's pictures**: the 18 arhats; 地藏王菩萨 on 谛听; white-robed Guanyin on a sea dragon in 觀音殿 (the 大悲殿 is separate and stays); lapis 药师佛 in the Meditation Hall. |
 | 2026-12-26 | **扫地僧** in the Scripture Library: sweeps and shows at least 20 kung fu forms (27 built). |
 | 2026-12-26 | **New hall 關帝殿** for 關聖帝君 with 周倉, 關平 and his horse 赤兔. |
+| 2026-12-26 | **Animals take human form**: from time to time every living animal turns into a figure of light, then a small human with its own ears, horns, tail or wings, then back. Built in `child.ts`, `spirits.ts` and `temples/the034/spirits.ts`; stone lions and the animals of hall statues do not change. |
 | 2026-12-22/23 | Standing authority ("Approve all", "Proceed to do whatever necessary until full completion", "Keep going, expedite"): build, merge into `main`, push and let it deploy **once the full e2e and the draw-call sweeps pass locally**. No need to ask before each merge. |
 
 Always ask the owner first, even with that authority:

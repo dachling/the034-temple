@@ -429,6 +429,26 @@ try {
   await until(async () => { gaze = await T(A.page, () => { const a = window.__t034, o = a.skyOwn; if (!o) return 0; const p = a.sky.list[o.i].root.position.clone().sub(a.camera.position).normalize(); return p.dot(a.camera.getWorldDirection(p.clone())); }); return gaze > 0.97; }, 15000, 200);
   await T(A.page, () => { window.__t034.skyOwn = null; });
   check('Sky: "Watch the flying sacred animals" turns the view up to one', gaze > 0.97, `aim=${gaze}`);
+  // the animals' human forms: every living animal has one; the change is stepped by hand here so that a slow machine sees the same thing
+  const souls = await T(A.page, () => { const a = window.__t034, S = a.spirits, all = S.sources.flatMap((f) => f()), kinds = {}; all.forEach((s) => { const k = s.id.replace(/[-\d].*/, ''); kinds[k] = (kinds[k] || 0) + 1; });
+    const t0 = a.net.serverNow() / 1000; let turns = 0; for (const s of all) { let hit = false; for (let t = 0; t < 262 && !hit; t += 1) hit = S.ageOf(s, t0 + t).age < 26; if (hit) turns++; }
+    return { n: all.length, kinds, turns, fauna: a.world.fauna.animals.length, pets: a.pets.list.length, same: all.every((s) => S.ageOf(s, 5e5).age === S.ageOf(s, 5e5).age), looks: new Set(all.map((s) => JSON.stringify(s.look))).size }; });
+  check('Animal spirits: every living animal has a human form and its turn comes within five minutes', souls.turns === souls.n && souls.n >= souls.fauna + souls.pets + 20 && ['sky', 'dragon', 'peafowl', 'elephant', 'rabbit', 'fox', 'koi', 'butterfly', 'deer'].every((k) => souls.kinds[k]) && souls.looks >= 25, JSON.stringify(souls));
+  const change = await T(A.page, () => { const a = window.__t034, S = a.spirits, all = S.sources.flatMap((f) => f()), o = { eye: a.camera.position.clone(), me: a.controls.pos.clone(), calm: false, height: 600, fov: 60 }, out = [];
+    a.spiritsAuto = false; S.clear(); let now = performance.now() / 1000;
+    for (const id of ['sky-phoenix0', 'sky-qilin2', 'dragon']) { const s = all.find((q) => q.id === id); const spot = { p: o.eye.clone(), q: a.camera.quaternion.clone(), yaw: 0, scale: 1 }; if (!s || !s.read(spot)) { out.push({ id, missing: true }); continue; } o.eye.copy(spot.p); o.eye.x += 9; o.me.copy(o.eye);
+      const own = []; s.body().traverse((m) => m.isMesh && own.push([m, m.material])); const T0 = 7e6; S.asked.set(id, T0); const at = []; S.sources = ((keep) => { S.keep ??= keep; return [() => [s]]; })(S.sources); S.refreshed = -99;
+      for (const age of [0.5, 2.1, 4, 9, 9.1, 15, 24.6]) { now += 2; S.update(T0 + age, now, 0.05, o); const k = S.slots.find((q) => q.soul?.id === id); at.push(k ? [age, +k.au.uSp.value.toFixed(2), +k.au.uFade.value.toFixed(2), k.hold.visible ? +k.cu.uFade.value.toFixed(2) : 0, +k.cu.uSp.value.toFixed(2)] : null); }
+      const lit = own.some(([m, was]) => m.material !== was); S.update(T0 + 27, now + 2, 0.05, o); out.push({ id, at, lit, back: own.every(([m, was]) => m.material === was), gone: !S.slots.some((q) => q.soul) }); }
+    S.sources = S.keep ?? S.sources; delete S.keep; S.refreshed = -99; S.clear(); return out; });
+  const good = (c) => c.at && c.at.every(Boolean) && c.at[0][1] > 0.05 && c.at[0][2] === 1 && c.at[0][3] === 0 && c.at[1][1] === 1 && c.at[2][2] === 0 && c.at[2][4] > 0.2 && c.at[3][3] === 1 && c.at[5][4] === 0 && c.at[6][3] === 0 && c.at[6][2] > 0.9 && c.lit && c.back && c.gone;
+  check('Animal spirits: animal, light, child, and back to the very same animal', change.length === 3 && change.every(good), JSON.stringify(change.map((c) => [c.id, good(c), c.lit, c.back, c.gone, c.at])));
+  await teleport(A.page, 'pond'); await A.page.waitForTimeout(600); await T(A.page, () => window.__t034.callSpirits());
+  const kid = await until(() => T(A.page, () => window.__t034.spirits.info().find((k) => k.shown && k.age > 3)), 90000, 500);
+  check('Animal spirits: "Call the animal spirits" turns the animals near you into children', !!kid, JSON.stringify(kid));
+  await T(A.page, () => { const a = window.__t034; a.spiritsAuto = false; }); await A.page.waitForTimeout(400);
+  const calmAgain = await T(A.page, () => { const a = window.__t034; return { slots: a.spirits.slots.filter((k) => k.soul || k.hold.visible).length, away: a.world.fauna.animals.filter((q) => q.away).length }; });
+  check('Animal spirits: switched off, every animal is itself again', calmAgain.slots === 0 && calmAgain.away === 0, JSON.stringify(calmAgain));
   const bShades = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B')?.state.look.shades); // checked near the end, after B has left
   // the guardian ward: four carved pillars all year; on request the spirit strikes, the dome answers, and it all clears away
   const wardQuiet = await T(A.page, () => { const w = window.__t034.ward; return w.t === -1 && w.group.children.length === 3 && !w.group.children[2].visible; });
