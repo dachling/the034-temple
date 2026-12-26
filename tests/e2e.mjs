@@ -10,6 +10,8 @@ import { roomsChecks } from './rooms.e2e.mjs';
 import { homeChecks } from './home.e2e.mjs';
 import { gardenChecks } from './garden.e2e.mjs';
 import { tour2dChecks } from './tour2d.e2e.mjs';
+import { companionChecks } from './companion.e2e.mjs';
+import { calmChecks } from './calm.e2e.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
@@ -310,14 +312,14 @@ try {
     const aId = await T(A.page, () => window.__t034.net.id);
     await T(A.page, () => window.__t034.doAction('companion'));
     await until(() => T(A.page, () => !!document.querySelector('#c-adopt')), 6000);
-    const cp = await T(A.page, () => ({ kinds: document.querySelectorAll('input[name="c-kind"]').length, names: document.querySelectorAll('#c-name option').length, raw: /comp\.[a-z]/.test(document.querySelector('#modal-body').textContent) }));
-    await T(A.page, () => { document.querySelector('input[name="c-kind"][value="dog0"]').checked = true; document.querySelector('#c-name').value = 'ruyi'; document.querySelector('#c-adopt').click(); });
+    const cp = await T(A.page, () => ({ kinds: document.querySelectorAll('input[name="c-kind"]').length, names: document.querySelectorAll('[data-idea]').length, raw: /comp\.[a-z]/.test(document.querySelector('#modal-body').textContent) }));
+    await T(A.page, () => { document.querySelector('input[name="c-kind"][value="dog0"]').checked = true; document.querySelector('[data-idea="ruyi"]').click(); document.querySelector('#c-adopt').click(); });
     await until(() => T(A.page, () => !!document.querySelector('#actions [data-a="companionPat"]') && !!window.__t034.pals.info().find((p) => p.owner === 'me')?.visible), 8000);
     const mine = await T(A.page, () => ({ pal: window.__t034.pals.info().find((p) => p.owner === 'me'), btn: document.querySelector('#actions [data-a="companionPat"]')?.textContent, saved: JSON.parse(localStorage.getItem('t034.companion')) }));
     let seenPal = null;
     await until(async () => (seenPal = await T(B.page, (id) => window.__t034.pals.info().find((p) => p.owner === id) ?? null, aId))?.cid === 'dog0', 15000, 500);
-    check('Companions: choose one of six animals and a name; it joins you, and the visitor beside you sees it too',
-      cp.kinds === 6 && cp.names === 6 && !cp.raw && mine.pal?.cid === 'dog0' && mine.pal.visible && /Ruyi/.test(mine.btn ?? '') && mine.saved?.cid === 'dog0' && mine.saved.name === 'ruyi' && seenPal?.cid === 'dog0',
+    check('Companions: choose one of nine animals and a name; it joins you, and the visitor beside you sees it too',
+      cp.kinds === 9 && cp.names === 6 && !cp.raw && mine.pal?.cid === 'dog0' && mine.pal.visible && /Ruyi/.test(mine.btn ?? '') && mine.saved?.cid === 'dog0' && mine.saved.name === 'ruyi' && seenPal?.cid === 'dog0',
       JSON.stringify({ cp, pal: mine.pal, btn: mine.btn, seenPal }));
     // it follows: walk A away; the companion catches up and settles at A's side when A stops
     const far = await T(A.page, async () => {
@@ -1665,6 +1667,8 @@ try {
   await roomsChecks({ visitor, check, until, T, BASE });
   await homeChecks({ browser, visitor, check, until, T, BASE });
   await gardenChecks({ visitor, check, until, T });
+  await companionChecks({ visitor, check, until, T });
+  await calmChecks({ visitor, check, until, T, BASE });
   await tour2dChecks({ browser, check, until, BASE });
 
   // ------------------------------------------------------------------ mobile
