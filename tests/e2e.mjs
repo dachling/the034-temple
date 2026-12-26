@@ -12,6 +12,7 @@ import { gardenChecks } from './garden.e2e.mjs';
 import { tour2dChecks } from './tour2d.e2e.mjs';
 import { companionChecks } from './companion.e2e.mjs';
 import { calmChecks } from './calm.e2e.mjs';
+import { joinedChecks } from './joined.e2e.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
@@ -1669,6 +1670,7 @@ try {
   await gardenChecks({ visitor, check, until, T });
   await companionChecks({ visitor, check, until, T });
   await calmChecks({ visitor, check, until, T, BASE });
+  await joinedChecks({ visitor, check, until, T });
   await tour2dChecks({ browser, check, until, BASE });
 
   // ------------------------------------------------------------------ mobile

@@ -33,7 +33,7 @@ export function journey(h: HomeHost): Feature {
   const esc = h.esc;
 
   /** the lantern waits here until the garden is there to receive it */
-  const hang = () => { const r = read(); if (!r.given[30] || r.lantern) return; const g = h.feature('garden') as (Feature & { addKeepsake?: (k: string) => unknown }) | undefined; if (!g?.addKeepsake) return; try { if (g.addKeepsake('lantern') !== false) { r.lantern = true; write(r); } } catch (e) { console.error('garden lantern', e); } };
+  const hang = () => { const r = read(); if (!r.given[30] || r.lantern) return; const g = h.feature('garden') as (Feature & { addKeepsake?: (k: string) => unknown }) | undefined; if (!g?.addKeepsake) return; try { if (g.addKeepsake('milestone') !== false) { r.lantern = true; write(r); } } catch (e) { console.error('garden lantern', e); } };
 
   const did = (e: VisitEvent, detail?: string) => {
     const r = read(), day = h.clock.day(), had = r.days[day]; let changed = false;
@@ -126,7 +126,7 @@ export function journey(h: HomeHost): Feature {
     let pics: Picture[] = []; try { const p = await (h.feature('photo') as (Feature & { photos?: () => Promise<Picture[]> }) | undefined)?.photos?.(); if (Array.isArray(p)) pics = p.filter((x) => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.src)); } catch (e) { console.error('album', e); }
     const months: string[] = []; if (n) for (let m = days[0].slice(0, 7); m <= days[n - 1].slice(0, 7); m = addMonth(m, 1)) if (days.some((d) => d.startsWith(m))) months.push(m);
     const s = h.seals(), sec = (head: string, body: string) => (body ? `<section><h2>${esc(head)}</h2>${body}</section>` : ''), cats = [...new Set(pics.map((p) => p.cat))];
-    const catName = (c: string) => { for (const k of ['photo.cat.' + c, 'photo.' + c]) { const v = t(k); if (v !== k) return v; } return ''; };
+    const catName = (c: string) => { for (const k of ['ph.cat.' + c]) { const v = t(k); if (v !== k) return v; } return ''; };
     return `<!DOCTYPE html><html lang="${lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · ${esc(L(THE034.name))}</title><style>
 body{margin:0;background:#efe6d2;color:#1f2a26;font:17px/1.7 Georgia,'Noto Serif SC','Songti SC','SimSun',serif}main{max-width:820px;margin:0 auto;background:#fbf7ee;padding:40px 44px}h1,h2,h3{color:#9b2d20;line-height:1.3}h1{font-size:38px;margin:26px 0 6px}h2{border-bottom:1px solid #d8c69a;padding-bottom:6px;margin-top:0}
 .cover{text-align:center;min-height:80vh;display:flex;flex-direction:column;justify-content:center}svg{display:block;width:100%;height:auto;border-radius:10px}section{margin:46px 0}.stats{display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:center;padding:0;list-style:none}.stats b{display:block;font-size:26px;color:#9b2d20}
