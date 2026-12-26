@@ -6,7 +6,7 @@
 |---|---|---|
 | Development | http://localhost:5173 | `npm run server` + `npm run dev` (Vite proxies `/api` and `/ws`) |
 | Preview (solo, no server) | Static artifact | `npm run build:preview` → `preview/` |
-| Staging | https://staging.the034.com | Same Docker image, separate `DATA_FILE`, deployed first |
+| Test temple | https://test.the034.com | Private. Newest commit of the `test` branch, own code copy, image and data; opened with a private link |
 | Production | https://www.the034.com (apex redirects to www) | Docker Compose with Caddy |
 
 ## Local
@@ -162,3 +162,13 @@ curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://www.the034.com/api/
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://www.the034.com/api/admin/<id>/restore
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://www.the034.com/api/admin/<id>/delete
 ```
+
+## The test temple (test.the034.com)
+
+Two temples run side by side: the live one follows `main` and updates only after every test has passed; the test one follows the `test` branch and updates within about 10 minutes of a push.
+
+- Set up by `deploy/setup-server.sh`; updated by `deploy/test-temple.sh` (cron). Its data is separate: nothing done there reaches the live temple.
+- Private: `bash /opt/the034/deploy/test-link.sh` prints the link that lets a browser in (`--new` replaces it). Never commit the link.
+- DNS: an A record `test` (and AAAA if used) to the server. `staging` redirects to it.
+- Moving work to the live temple: the owner approves, `test` is merged into `main`, the tests pass, and the server deploys it.
+- Which version is running: https://test.the034.com/healthz.

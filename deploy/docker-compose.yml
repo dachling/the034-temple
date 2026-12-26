@@ -1,7 +1,7 @@
-# Production + staging on one server, each with its own data volume.
-# Caddy terminates HTTPS (Let's Encrypt) for both.
+# The live temple. Caddy terminates HTTPS (Let's Encrypt) for it and for the separate test temple
+# (docker-compose.test.yml, which has its own code copy, image and data).
 # Usage on the server (from this folder): docker compose up -d --build
-# ADMIN_TOKEN is read from ./.env (created by setup-server.sh).
+# ADMIN_TOKEN and TEST_KEY are read from ./.env (created by setup-server.sh).
 services:
   temple:
     build: ..
@@ -13,27 +13,24 @@ services:
     volumes:
       - temple-data:/data
     logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
-  temple-staging:
-    image: the034-temple:latest
-    restart: unless-stopped
-    environment:
-      - ADMIN_TOKEN=${ADMIN_TOKEN}
-      - ALLOWED_ORIGINS=https://staging.the034.com
-    volumes:
-      - staging-data:/data
-    depends_on: [temple]
-    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    environment:
+      - TEST_KEY=${TEST_KEY:?set TEST_KEY in deploy/.env}
     ports: ["80:80", "443:443", "443:443/udp"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    depends_on: [temple, temple-staging]
+    depends_on: [temple]
+    networks: [default, test]
+networks:
+  # only Caddy is on both networks, so the test temple can never reach the live one
+  test: { name: the034-test-net }
 volumes:
   temple-data:
+  # kept from the old staging copy; no longer used
   staging-data:
   caddy-data:
   caddy-config:
