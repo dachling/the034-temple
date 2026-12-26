@@ -191,7 +191,7 @@
 - **Routes.** Four ground loops evenly shared and one loop in the air at 21 m, checked against the temple's geometry; overlapping pairs 0.04 at a random moment.
 - **Results.** Typecheck clean; local e2e 286/287 (four new checks, all passing). The miss was the no-3D tour's fortune stick answering after the 8 s test limit on a busy PC; 10 of 10 repeats took about 1.5 s, and the test now waits 30 s. Draw calls, worst view: 922 medium and 901 high on an ordinary day (every zone); 918 on nine festival days (the 14 busiest zones only). Limit 1,000.
 
-## 2026-12-26: Statues from the owner's pictures, the sweeping monk, the Hall of Lord Guan (not published)
+## 2026-12-26: Statues from the owner's pictures, the sweeping monk, the Hall of Lord Guan (live since 2026-12-27, GitHub test run 73)
 
 - **Sculptor.** `src/engine/statue.ts` builds painted statues from code: cloth folds, faces, hands, rocks, lotus seats. Each group is one fused mesh; small parts get fewer sides. Cloth patterns are drawn in the shader, so there are no picture files.
 - **Arhats.** `arhats.ts`: 18 different figures with gold name plaques; the counting practice now names each one.

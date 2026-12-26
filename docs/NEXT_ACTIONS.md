@@ -126,7 +126,7 @@ Engineering rules learned the hard way:
 
 **Live 2026-12-26 18:47 MYT at 0bdb8b1 (CI #71 green): ten dark spirits, rainbow dome, eight giants, 36 guests with minds and spells.** Suite 287 checks.
 
-**Built on branch `clear-giant-clouds`, not published**: the six decisions above (clouds, flying animals, breathing voice, statues, sweeping monk, 關帝殿). The 18-task work is on `lingshan-home`, which also contains this update.
+**Live since 2026-12-27** (GitHub test run 73, commit 654ad61): the statues, halls, flying animals and sweeping monk, with a breathing sound in place of the voice. **On branch `lingshan-home`, not published**: the 18-task work (17 built; the privacy page waits for the operator name and contact email) and the animals that take human form; 429 checks pass on the build PC. It needs the owner's yes before it goes to `main`. More than one session pushes to `main`: fetch and merge first.
 
 **Next engineering work**: keep under 1,000 calls; next cuts if scenery grows: pond (about 109 calls), waterfall (50), pet/NPC groups (about 12 each). Profile with world group names (`drawprofile.mjs`). KI-20 (low).
 
