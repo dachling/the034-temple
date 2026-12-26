@@ -1,8 +1,10 @@
 import type { FeatureMaker } from './host';
 import { companion } from './companion';
+import { family } from './family';
 import { garden } from './garden';
 import { guestmaster } from './guestmaster';
 import { journey } from './journey';
+import { lamps } from './lamps';
 import { letters } from './letters';
 import { peace } from './peace';
 import { photo } from './photo';
@@ -16,6 +18,8 @@ export const FEATURES: FeatureMaker[] = [
   wisdom,
   garden,
   companion,
+  lamps,
+  family,
   journey,
   letters,
   pilgrim,

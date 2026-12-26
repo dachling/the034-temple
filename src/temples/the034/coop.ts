@@ -16,6 +16,9 @@ export const COOP = {
   /** lamps on the stand, and the room's target (the server can lower the target for tests: COOP_LAMP_TARGET) */
   lamps: 108,
   lampTarget: 108,
+  /** the temple's bank of lamps, along the west wall of the same hall: every lamp lit today in any room (Task 14) */
+  bank: [-11.15, -35.2] as Vec2,
+  bankLamps: 300,
   /** each visitor may light this many lamps a minute (checked by the server) */
   lampsPerMinute: 3,
   /** a visitor must stand within this distance of the stand to light a lamp (metres) */
@@ -45,6 +48,8 @@ export const COOP_STRUCTURES: StructureDef[] = [
   // the stand itself is static (merged with the temple); only its flames are live
   { type: 'lampStand', pos: COOP.lampStand, params: { y: COOP.lampY, lamps: COOP.lamps } },
   { type: 'lampFlames', pos: COOP.lampStand, params: { y: COOP.lampY, lamps: COOP.lamps, id: 'lampFlames' } },
+  { type: 'lampBank', pos: COOP.bank, rot: Math.PI / 2, params: { y: COOP.lampY, lamps: COOP.bankLamps } },
+  { type: 'lampBankLights', pos: COOP.bank, rot: Math.PI / 2, params: { y: COOP.lampY, lamps: COOP.bankLamps, id: 'lampBank' } },
 ];
 /** Passport stamps: the first completed round of lamps, and of laps, that you were present for. */
 export const COOP_STAMPS: [string, string][] = [['lampsTogether', 'coop.lampsSeal'], ['pagodaTogether', 'coop.pagodaSeal']];

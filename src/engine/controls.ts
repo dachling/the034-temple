@@ -80,6 +80,8 @@ export class Controls {
 
   /** Programmatic walk (rituals, map): does not count as the user taking control. */
   walkTo(x: number, z: number) { this.route(x, z); this.autoPath = null; }
+  /** The ground changed (a garden appeared or went): plan the next walk round what is there now. */
+  regrid() { this.grid = null; }
   /** True while a click-to-move or scripted walk is still under way. */
   moving() { return this.target !== null; }
 

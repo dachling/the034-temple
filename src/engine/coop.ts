@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Built } from './architecture';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toon } from './legends';
 
 // Phase 6: the 共燃心灯 lamp stand. A round stand of four brass tiers carrying 108 little lamp cups, inside the
@@ -97,4 +98,62 @@ export function lampFlames(p: { lamps?: number }): Built {
   return { group: g, colliders: [], update, api };
 }
 
-export const COOP_BUILDERS = { lampStand, lampFlames };
+// ------------------------------------------------------------------------------------------------- the temple's bank of lamps
+// Task 14: five long steps along the hall's west wall. Each lamp lit today, in any room of the temple, stands there.
+// The steps are static; the lamps are one instanced mesh (cup, petals and flame in one vertex-coloured geometry).
+const ROWS = 5, STEP_Y = 0.2, STEP_Z = 0.2, BANK_W = 7.4;
+function bankSpots(total: number) {
+  const out: THREE.Vector3[] = [], per = Math.ceil(total / ROWS);
+  // lit from the middle of the lowest step outwards, so a few lamps look gathered rather than lost in a corner
+  for (let row = 0; row < ROWS; row++) for (let i = 0; i < per && out.length < total; i++) {
+    const k = (i % 2 ? 1 : -1) * Math.ceil(i / 2);
+    out.push(new THREE.Vector3((k + (row % 2) * 0.5 - 0.25) * (BANK_W - 0.3) / per, 0.42 + row * STEP_Y, 0.42 - row * STEP_Z));
+  }
+  return out;
+}
+export function lampBank(): Built {
+  const g = new THREE.Group();
+  for (let r = 0; r < ROWS; r++) {
+    const h = 0.4 + r * STEP_Y, z = 0.42 - r * STEP_Z;
+    g.add(part(new THREE.BoxGeometry(BANK_W, h, STEP_Z), WOOD, 0, h / 2, z));
+    g.add(part(new THREE.BoxGeometry(BANK_W + 0.04, 0.025, STEP_Z + 0.02), BRASS, 0, h + 0.005, z));
+  }
+  for (const s of [-1, 1]) g.add(part(new THREE.BoxGeometry(0.12, 1.35, ROWS * STEP_Z + 0.06), BRASS_DARK, s * (BANK_W / 2 + 0.06), 0.67, 0.02));
+  return { group: g, colliders: [{ x: 0, z: 0.02, hw: BANK_W / 2 + 0.12, hd: ROWS * STEP_Z / 2 + 0.08 }] };
+}
+
+/** One little lotus lamp with vertex colours: `flame` adds the light. About 11 cm across. */
+export function lotusLampGeometry(flame: boolean) {
+  const geos: THREE.BufferGeometry[] = [];
+  const add = (g0: THREE.BufferGeometry, hex: number) => {
+    const g = g0.index ? g0.toNonIndexed() : g0; const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const s = 0.72 + 0.28 * Math.max(0, g.attributes.normal.getY(i)); a[i * 3] = c.r * s; a[i * 3 + 1] = c.g * s; a[i * 3 + 2] = c.b * s; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); geos.push(g);
+  };
+  const cup = new THREE.CylinderGeometry(0.036, 0.024, 0.045, 7); cup.translate(0, 0.0225, 0); add(cup, 0xc99a3c);
+  for (let i = 0; i < 6; i++) { const p = new THREE.ConeGeometry(0.018, 0.055, 4); p.rotateX(0.75); p.translate(0, 0.036, 0.036); p.rotateY((i / 6) * Math.PI * 2); add(p, 0xe58fa8); }
+  if (flame) { const f = new THREE.ConeGeometry(0.02, 0.085, 6); f.translate(0, 0.088, 0); const col = new THREE.Color(0xffc24a), n = f.toNonIndexed(), a = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) { a[i] = col.r * 1.15; a[i + 1] = col.g * 1.1; a[i + 2] = col.b; } n.setAttribute('color', new THREE.BufferAttribute(a, 3)); n.deleteAttribute('uv'); geos.push(n); }
+  return mergeGeometries(geos, false)!.scale(1.25, 1.25, 1.25);
+}
+
+/** The lamps on the bank: `set(n)` shows n of them (never more than fit); `spot(i)` is where lamp i stands, in the world. */
+export function lampBankLights(p: { lamps?: number }): Built {
+  const g = new THREE.Group(); g.userData.lod = 45;
+  const spots = bankSpots(p.lamps ?? 300);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const im = new THREE.InstancedMesh(lotusLampGeometry(true), mat, spots.length);
+  im.userData.dynamic = true; im.castShadow = false; im.receiveShadow = false; im.name = 'lampBankLights';
+  const m = new THREE.Matrix4(); spots.forEach((v, i) => im.setMatrixAt(i, m.makeTranslation(v.x, v.y, v.z)));
+  im.computeBoundingSphere(); im.count = 0; im.visible = false; g.add(im);
+  return {
+    group: g, colliders: [],
+    update: (t) => { if (im.visible) mat.color.setScalar(0.94 + Math.sin(t * 5.1) * 0.035 + Math.sin(t * 11.7) * 0.025); },
+    api: {
+      set: (n: number) => { im.count = Math.max(0, Math.min(spots.length, Math.floor(n))); im.visible = im.count > 0; },
+      spot: (i: number) => g.localToWorld(spots[Math.max(0, Math.min(spots.length - 1, i))].clone()),
+      state: () => ({ shown: im.visible ? im.count : 0, max: spots.length }),
+    },
+  };
+}
+
+export const COOP_BUILDERS = { lampStand, lampFlames, lampBank, lampBankLights };

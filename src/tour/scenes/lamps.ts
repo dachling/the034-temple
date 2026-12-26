@@ -1,4 +1,4 @@
-import { D, clamp, ease, glow, oval, ownerToken, parts, play, rect, shape, t, type G, type Scene } from '../kit';
+import { D, clamp, ease, glow, oval, parts, play, rect, shape, t, type G, type Scene } from '../kit';
 
 // Lighting a lamp: a taper lights the visitor's own lamp, then the temple is told and answers with the genuine
 // number lit today. When it cannot be asked, the page says so plainly; it never shows an invented count.
@@ -48,7 +48,7 @@ export function lamps(box: HTMLElement) {
   async function send() {
     const lit = t('t2.lamp.mine', { who: t('garden.ded.' + ded.value) }); canvas.dataset.mine = String(mine);
     try {
-      const n = await ask({ method: 'POST', headers: { 'content-type': 'application/json', 'x-owner': ownerToken() }, body: JSON.stringify({ temple: D.temple, ded: ded.value }) });
+      const n = await ask({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ temple: D.temple }) });
       counted++; show(n);
       tell('🪔 ' + lit, countEl.textContent!);
     } catch (e) {

@@ -114,7 +114,7 @@ export async function tour2dChecks({ browser, check, until, BASE }) {
   const m = await all(p, false);
   check('2D tour: all nine moving practices work with a mouse, their pictures change, and seals are earned', ok(m), JSON.stringify(m));
   const lamp = await p.evaluate((s) => document.querySelector(s + ' .count').textContent, box('lamps'));
-  check('2D tour: lighting a lamp sends the dedication and shows the genuine shared count', posts.length === 1 && posts[0].body.temple === 'the034' && posts[0].body.ded === 'all' && posts[0].owner.length > 10 && /\b42\b/.test(lamp), JSON.stringify({ posts: posts.map((x) => x.body), lamp }));
+  check('2D tour: lighting a lamp shows the shared count and never sends the dedication', posts.length === 1 && posts[0].body.temple === 'the034' && !('ded' in posts[0].body) && posts[0].owner === '' && /\b42\b/.test(lamp), JSON.stringify({ posts: posts.map((x) => x.body), lamp }));
   const label = await p.textContent(`${box('ask')} > p.small`);
   check('2D tour: the guide is labelled automated, not a real monk', /automated/i.test(label) && /not a real monk/i.test(label), label);
   const tapped = await p.evaluate((s) => { const c = document.querySelector(s + ' canvas'); c.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 4, clientY: r.top + r.height / 2 })); return c.dataset.food; }, box('koi'));

@@ -1,6 +1,6 @@
 import type { ActivityRunner } from '../engine/activity';
 import type { SoundEngine } from '../engine/audio';
-import type { CoopMsg, CoopState, Net, PeerState } from '../engine/net';
+import type { CoopMsg, CoopState, LampDay, Net, PeerState } from '../engine/net';
 import type { ZoneDef } from '../engine/types';
 import type { World } from '../engine/world';
 import { t } from '../engine/i18n';
@@ -46,6 +46,7 @@ export class LapTracker {
 
 export class Coop {
   s: CoopState | null = null;
+  day: LampDay | null = null;
   laps = new LapTracker();
   private bar: HTMLDivElement;
   private verse: HTMLDivElement;
@@ -80,7 +81,15 @@ export class Coop {
     this.render();
   }
 
+  /** lamps lit today in the whole temple, or null while the server cannot be asked. A new Malaysian day starts at 0. */
+  today(): number | null {
+    if (this.h.net.status !== 'online' || !this.day) return null;
+    return this.day.d === new Date(this.h.net.serverNow() + 8 * 3600e3).toISOString().slice(0, 10) ? this.day.n : 0;
+  }
+
   onMsg(m: CoopMsg) {
+    const day = m.day ?? m.s?.day;
+    if (day) this.day = day;
     if (m.s) this.setState(m.s);
     const s = this.s, me = this.h.net.id;
     if (m.rej) {
@@ -138,14 +147,15 @@ export class Coop {
 
   // ------------------------------------------------------------------ the practices
   /** 🪔 light a lamp on the stand: kneel, light it, and the server adds it to the room's count */
-  lightLamp() {
-    if (this.h.net.status !== 'online') { this.h.toast(t('coop.offline')); return; }
-    if (this.s?.glow) { this.h.toast(t('coop.rest')); return; }
+  lightLamp(more: { duration?: number; hint?: string; onFrame?: (dt: number, el: number) => void; onEnd?: (done: boolean) => void } = {}) {
+    if (this.h.net.status !== 'online') { this.h.toast(t('coop.offline')); return false; }
+    if (this.s?.glow) { this.h.toast(t('coop.rest')); return false; }
     this.h.runner.start({
-      id: 'lamps', title: t('coop.lampTitle'), pose: 'kneel', duration: 3, stand: COOP_ZONE.stand, face: COOP_ZONE.face,
-      status: () => t('coop.lampHint'),
-      onEnd: (done) => { if (done) { this.h.sound.sticks(); this.h.net.send({ t: 'coop', k: 'lamp' }); } },
+      id: 'lamps', title: t('coop.lampTitle'), pose: 'kneel', duration: more.duration ?? 3, stand: COOP_ZONE.stand, face: COOP_ZONE.face,
+      status: () => more.hint ?? t('coop.lampHint'), onFrame: more.onFrame,
+      onEnd: (done) => { more.onEnd?.(done); if (done) { this.h.sound.sticks(); this.h.net.send({ t: 'coop', k: 'lamp' }); } },
     });
+    return true;
   }
   /** a lap round the pagoda (sent by the lap tracker; the server checks where the visitor is and how fast) */
   lap() { this.h.net.send({ t: 'coop', k: 'lap' }); }
@@ -166,7 +176,7 @@ export class Coop {
     const z = this.h.zone()?.id, s = this.s;
     let text = '';
     if (s && this.h.net.status === 'online') {
-      if (z === COOP_ZONE.id) text = s.glow ? '🪔 ' + t('coop.glowBar', { total: s.lampTarget }) : '🪔 ' + t('coop.lampBar', { n: s.lamps, total: s.lampTarget });
+      if (z === COOP_ZONE.id) text = s.glow ? '🪔 ' + t('coop.glowBar', { total: s.lampTarget }) : '🪔 ' + t('lamps.bar', { day: this.today() ?? 0, n: s.lamps, total: s.lampTarget });
       else if (z === 'pagoda') text = '🔄 ' + t('coop.lapBar', { n: s.laps, total: s.lapTarget });
     }
     if (this.bar.textContent !== text) this.bar.textContent = text;
@@ -181,5 +191,5 @@ export class Coop {
     for (let i = 0; i <= steps; i++) { const a = ((clockwise ? 1 : -1) * i * Math.PI * 2) / 48; if (tr.step(cx + Math.sin(a) * r, cz - Math.cos(a) * r)) n++; }
     return n;
   }
-  info() { return { s: this.s, flames: this.flames()?.state() ?? null, bar: this.bar.hidden ? '' : this.bar.textContent, verse: this.verse.hidden ? '' : this.verse.textContent, log: [...this.log] }; }
+  info() { return { today: this.today(), s: this.s, flames: this.flames()?.state() ?? null, bar: this.bar.hidden ? '' : this.bar.textContent, verse: this.verse.hidden ? '' : this.verse.textContent, log: [...this.log] }; }
 }

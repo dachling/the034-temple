@@ -18,7 +18,8 @@ const LAP_TARGET = COOP.lapTarget;
 const malaysiaDay = (t = Date.now()) => new Date(t + 8 * 3600e3).toISOString().slice(0, 10);
 const flat = (c: CoopClient, [x, z]: readonly [number, number]) => Math.hypot(c.p[0] - x, c.p[2] - z);
 
-export function createCoop(o: { dataFile: string; send: (c: CoopClient, m: unknown) => void }) {
+/** `everyone` tells every room of the temple; `allow` is a last limit on how often one address may add to the temple's count */
+export function createCoop(o: { dataFile: string; send: (c: CoopClient, m: unknown) => void; everyone?: (temple: string, m: unknown) => void; allow?: (c: CoopClient) => boolean }) {
   const file = path.join(path.dirname(o.dataFile), 'coop.json');
   let counts: Record<string, Count> = {};
   try { counts = JSON.parse(fs.readFileSync(file, 'utf8')) ?? {}; } catch { /* first run */ }
@@ -47,9 +48,16 @@ export function createCoop(o: { dataFile: string; send: (c: CoopClient, m: unkno
     if (c.glowUntil && Date.now() >= c.glowUntil) { c.glowUntil = 0; c.lamps = 0; save(); }
     return c;
   }
+  /** Lamps lit today in the whole temple, in every room (Task 14). Only the number is kept, never who lit one or for whom. */
+  function today(temple: string): Count {
+    const key = 'temple:' + temple, day = malaysiaDay();
+    if (counts[key]?.day !== day) counts[key] = { day, lamps: 0, glowUntil: 0, laps: 0 };
+    return counts[key];
+  }
+  const dayOf = (temple: string) => { const c = today(temple); return { d: c.day, n: c.lamps }; };
   const state = (r: CoopRoom) => {
     const c = count(r);
-    return { lamps: c.lamps, lampTarget: LAMP_TARGET, glow: c.glowUntil ? Math.max(0, c.glowUntil - Date.now()) : 0, laps: c.laps, lapTarget: LAP_TARGET, perMin: COOP.lampsPerMinute };
+    return { day: dayOf(r.temple), lamps: c.lamps, lampTarget: LAMP_TARGET, glow: c.glowUntil ? Math.max(0, c.glowUntil - Date.now()) : 0, laps: c.laps, lapTarget: LAP_TARGET, perMin: COOP.lampsPerMinute };
   };
   const toAll = (r: CoopRoom, m: unknown) => { for (const c of r.clients.values()) o.send(c, m); };
 
@@ -64,12 +72,15 @@ export function createCoop(o: { dataFile: string; send: (c: CoopClient, m: unkno
         const p = paceOf(c);
         p.lamps = p.lamps.filter((t) => now - t < 60e3);
         if (p.lamps.length >= COOP.lampsPerMinute) { o.send(c, { t: 'coop', k: 'lamp', rej: 'slow', s: state(r) }); return; }
+        if (o.allow && !o.allow(c)) { o.send(c, { t: 'coop', k: 'lamp', rej: 'slow', s: state(r) }); return; }
         p.lamps.push(now);
+        today(r.temple).lamps++;
         n.lamps = Math.min(LAMP_TARGET, n.lamps + 1);
         const done = n.lamps >= LAMP_TARGET;
         if (done) n.glowUntil = now + COOP.glowSeconds * 1000;
         save();
         toAll(r, { t: 'coop', ev: 'lamp', by: c.id, s: state(r), ...(done ? { done: 'lamps', n: r.clients.size } : {}) });
+        o.everyone?.(r.temple, { t: 'coop', day: dayOf(r.temple) });
         return;
       }
       case 'lap': {
@@ -105,5 +116,7 @@ export function createCoop(o: { dataFile: string; send: (c: CoopClient, m: unkno
   }
   /** forget the bow records of rooms that have gone quiet */
   setInterval(() => { const now = Date.now(); for (const [k, room] of bows) { for (const [a, l] of room) if (!l.some(([, t]) => now - t < 60e3)) room.delete(a); if (!room.size) bows.delete(k); } }, 60e3).unref();
-  return { state, onMessage, flush };
+  /** the 2D temple has no room or place: its lamps join the day's count only */
+  const lightOne = (temple: string) => { today(temple).lamps++; save(); o.everyone?.(temple, { t: 'coop', day: dayOf(temple) }); return dayOf(temple).n; };
+  return { state, onMessage, flush, lightOne, today: (temple: string) => dayOf(temple).n };
 }
