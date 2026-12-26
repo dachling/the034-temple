@@ -34,7 +34,7 @@ const coop = createCoop({ dataFile: process.env.DATA_FILE ?? 'data/store.json', 
 type Pose = string;
 interface Look { robe: number; sash: number; skin: number; hair: number; kind: string; shades: boolean; pet: string }
 /** animal companions a visitor may walk with (src/engine/companions.ts COMPANION_IDS) */
-const COMPANION = /^(cat|dog)[0-2]$/;
+const COMPANION = /^(cat[0-3]|dog[0-3]|rabbit0)$/;
 const petOf = (v: unknown) => (typeof v === 'string' && COMPANION.test(v) ? v : '');
 interface Client {
   ws: WebSocket; id: string; token: string; name: string; look: Look; temple: string; room?: Room;

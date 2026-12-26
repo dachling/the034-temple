@@ -237,6 +237,8 @@ export class Avatar extends NameTag {
 
   /** Short one-shot motion used for strikes (bell, wooden fish, bead advance). */
   pulse() { this.actionPulse = 1; }
+  /** the right hand strokes ('pet') or tosses ('throw') something in front: petting and playing with a companion */
+  reach: '' | 'pet' | 'throw' = '';
 
   setPose(p: PoseId) {
     if (p === this.pose) return;
@@ -276,6 +278,11 @@ export class Avatar extends NameTag {
     // layered cyclic motion
     if (this.pose === 'meditate') target.torso = Math.sin(now * 0.8) * 0.02;
     if (this.pose === 'beads') target.lEl += Math.sin(now * 3) * 0.05;
+    if (this.reach && !moving) {
+      target.torso += 0.42; target.head += 0.1; target.rShZ = 0.08;
+      if (this.reach === 'pet') { target.rShX = -1.0 + Math.sin(now * 3.6) * 0.2; target.rEl = -0.12 + Math.sin(now * 3.6 + 1) * 0.12; }
+      else { target.torso = 0.1; target.rShX = -1.9; target.rEl = -0.3; }
+    }
     this.actionPulse = Math.max(0, this.actionPulse - dt * 3);
     const pz = Math.sin(this.actionPulse * Math.PI);
     if (this.pose === 'woodfish') target.rShX -= pz * 0.5;

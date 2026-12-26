@@ -57,7 +57,7 @@ Object.assign(LOTUS_ETIQUETTE, GARDEN_ETIQUETTE);
 RITUAL_STAMPS.push(...GARDEN_STAMPS);
 // Phase 5: animal companions (a kitten or puppy that walks with the visitor)
 import { Companions, type Owner } from '../engine/companions';
-import { Companion } from './companion';
+import { Companion, type CompanionHost } from './companion';
 import { COMPANION_DICTS, COMPANION_STAMPS } from '../temples/the034/companions';
 for (const [l, d] of Object.entries(COMPANION_DICTS)) registerLanguage(l as Lang, d);
 RITUAL_STAMPS.push(...COMPANION_STAMPS);
@@ -503,11 +503,13 @@ class App {
       today: () => ymdKey(this.fest.today),
       mine: () => { const f = this.home?.get('garden'); return f?.open ? [t('sanct.mine'), () => f.open!()] : null; },
     });
-    this.pals = new Companions();
+    this.pals = new Companions({ collide: (x, z, r) => this.world.collide(x, z, r), groundY: (x, z) => this.world.pavedY(x, z), colliders: this.world.colliders, radius: CFG.worldRadius });
     this.world.scene.add(this.pals.group);
     this.companion = new Companion({
       pals: this.pals, runner: this.runner, sound: this.sound, toast, esc,
-      me: () => ({ x: this.controls.pos.x, z: this.controls.pos.z, setYaw: (y: number) => { this.controls.yaw = y; } }),
+      me: () => ({ x: this.controls.pos.x, z: this.controls.pos.z, setYaw: (y: number) => { this.controls.yaw = y; }, reach: (r) => { if (this.me) this.me.reach = r; }, moving: () => this.controls.moving() }),
+      view: Object.defineProperties({}, { yaw: { get: () => this.controls.camYaw, set: (v) => { this.controls.camYaw = v; }, enumerable: true }, pitch: { get: () => this.controls.camPitch, set: (v) => { this.controls.camPitch = v; }, enumerable: true }, dist: { get: () => this.controls.dist, set: (v) => { this.controls.dist = v; }, enumerable: true }, first: { get: () => this.controls.firstPerson }, focus: { value: this.controls.focus } }) as CompanionHost['view'],
+      reduced: () => reducedMotion.matches,
       modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
       today: () => ymdKey(this.fest.today),
       send: (k, d) => this.net?.send(k === 'cpat' ? { t: 'act', k: 'cpat' } : { t: 'act', k: 'companion', d: d ?? '' }),
