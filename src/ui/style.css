@@ -281,7 +281,7 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 body:has(.home-card:not([hidden])) .toasts { bottom: 330px; }
 /* where there is a joystick (110 px up, 120 px tall) a card sits above it, or beside it on a phone held sideways */
 body:has(#joystick:not([hidden])) #home-card { bottom: 242px; }
-@media (max-height: 500px) { body:has(#joystick:not([hidden])) #home-card { left: auto; right: 12px; transform: none; width: min(400px, calc(100vw - 166px)); bottom: max(14px, env(safe-area-inset-bottom)); max-height: calc(100vh - 80px); overflow: auto; } }
+@media (max-height: 500px) { body:has(#joystick:not([hidden])) #home-card { left: auto; right: 12px; transform: none; width: min(400px, calc(100vw - 166px)); top: 64px; bottom: auto; max-height: calc(100vh - 160px); overflow: auto; } }
 
 /* photographs (Task 12) */
 body.photo-mode > *:not(main):not(#photo):not(#toasts), body.photo-mode main > *:not(#scene):not(#toasts) { visibility: hidden !important; }

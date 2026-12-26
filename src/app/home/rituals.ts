@@ -72,7 +72,8 @@ export function rituals(h: HomeHost): Feature {
 
   return {
     id: 'rituals',
-    entered: () => { setTimeout(offer, 6000); },
+    // on a first visit the welcome steps come first: the offer waits until they are closed
+    entered: () => { const wait = () => { if (document.getElementById('orient')?.hidden === false) setTimeout(wait, 1500); else offer(); }; setTimeout(wait, 6000); },
     more: () => [['morning', '🔔', t('rit.morning')], ['evening', '🥁', t('rit.evening')]],
     act: (k) => { if (k === 'morning' || k === 'evening') begin(k); if (k === 'offer') offer(); },
     settings: () => ({
