@@ -88,6 +88,7 @@ export class Controls {
   teleport(x: number, z: number, yaw: number) { this.pos.set(x, this.world.groundY(x, z), z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.target = null; this.marker.visible = false; }
 
   private clickMove(cx: number, cy: number) {
+    if (!this.enabled) return;
     const r = this.dom.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera);
     const targets = this.world.scene.children.filter((o) => o.name === 'terrain' || o.name === 'static');

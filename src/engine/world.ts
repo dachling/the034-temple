@@ -20,7 +20,8 @@ WORLD_SPACE.add('gardenTrees');
 for (const k of LEGEND_WORLD_SPACE) WORLD_SPACE.add(k);
 import { buildDistantMountains, buildTerrain, depressions, heightAt } from './terrain';
 import { Tex } from './textures';
-import { WeatherFx, buildLotusBloom, leafPalette, weatherPatch } from './weather';
+import { WX_UNIFORMS, WeatherFx, buildLotusBloom, leafPalette, weatherPatch } from './weather';
+import { Atmosphere, type FireflyPlace } from './atmosphere';
 import { Fauna, type FaunaGroup } from './fauna';
 import type { Collider, Quality, Season, TempleConfig, TimeMode, Weather } from './types';
 
@@ -39,12 +40,14 @@ export function dayFraction(mode: TimeMode, now = new Date()): number {
   switch (mode) {
     case 'dawn': return 0.27;
     case 'day': return 0.45;
-    case 'dusk': return 0.76;
+    case 'dusk': return 0.735; // the sun is low and golden, the lanterns are just coming on
     case 'night': return 0.95;
     case 'cycle': return ((now.getTime() / 1000) % 1440) / 1440; // 24 min full cycle
     default: return (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400;
   }
 }
+
+const GOLD = new THREE.Color(0xffc890), GOLD_FOG = new THREE.Color(0xf0a868);
 
 export class World {
   scene = new THREE.Scene();
@@ -81,6 +84,9 @@ export class World {
   private frac = 0.45;
   private skyRefresh = 0;
   private leaves?: THREE.Points;
+  /** fireflies and warm windows (Task 8) */
+  air?: Atmosphere;
+  private fracTo: number | null = null;
   /** the wider animal population (LW-08): birds, koi, butterflies, deer... in a few instanced draw calls */
   fauna?: Fauna;
   /** shared clock in seconds for the animals (set by the app from the server's time) */
@@ -279,6 +285,9 @@ export class World {
     for (const m of [M.stone, M.stonePlain, M.gravel]) weatherPatch(m, false);
     if (this.season === 'summer') { const l = buildLotusBloom(this.cfg.structures, this.settings.quality); if (l) this.scene.add(l); }
     this.fx = new WeatherFx(this.scene, this.settings.quality, this.season);
+    const near = (type: string, r: number, share: number): FireflyPlace[] => this.cfg.structures.filter((d) => d.type === type).map((d) => [d.pos[0], d.pos[1], r, share]);
+    this.air = new Atmosphere([...near('pond', 16, 3), ...near('bamboo', 17, 3), ...near('gardenPlot', 13, 2), [0, -15, 12, 2]], (x, z) => this.groundY(x, z), this.settings.quality, this.season);
+    this.scene.add(this.air.flies);
   }
 
   /** Change the weather. It fades over a few seconds unless `instant` (used at load). */
@@ -292,6 +301,12 @@ export class World {
 
   /** True once a weather change has finished fading in. */
   weatherSettled() { return this.fx?.settled() ?? true; }
+
+  /** Move to another time of day: a small step is taken at once, a large one (a changed setting) glides over a few seconds. */
+  timeTo(frac: number) {
+    const d = Math.abs(((frac - this.frac + 1.5) % 1) - 0.5);
+    if (d < 0.004) { this.fracTo = null; this.setTimeOfDay(frac); } else this.fracTo = frac;
+  }
 
   setTimeOfDay(frac: number) {
     this.frac = frac;
@@ -312,6 +327,9 @@ export class World {
     this.sunDir.copy(elev > -0.05 ? sunDir : new THREE.Vector3(-sunDir.x, Math.max(0.35, -sunDir.y), 0.4).normalize());
     this.hemi.intensity = THREE.MathUtils.lerp(1.25, 0.55 + 0.6 * (1 - overcast * 0.3), day);
     this.hemi.color.setHSL(0.62, 0.45, 0.58 + day * 0.22);
+    // golden hour: the low sun warms the whole sky light, morning and evening
+    const gold = warm * day;
+    this.hemi.color.lerp(GOLD, gold * 0.55);
     this.hemi.groundColor.setHSL(0.1, 0.2, 0.22 + this.night * 0.1);
     // lanterns glow more strongly after dark
     M.paper.emissiveIntensity = 0.2 + this.night * 1.1;
@@ -321,14 +339,14 @@ export class World {
     const fogDay = new THREE.Color(0xcfd9e0).lerp(new THREE.Color(0xb8bcc0), overcast);
     const fogNight = new THREE.Color(0x30466e);
     const fog = this.scene.fog as THREE.Fog;
-    fog.color.copy(fogDay).lerp(fogNight, this.night).lerp(new THREE.Color(0xe0a070), warm * day * 0.35);
+    fog.color.copy(fogDay).lerp(fogNight, this.night).lerp(GOLD_FOG, gold * 0.75);
     // morning mist: strongest just after sunrise, gone by mid-morning
     if (this.fx) { this.fx.dawn = THREE.MathUtils.smoothstep(frac, 0.21, 0.26) * (1 - THREE.MathUtils.smoothstep(frac, 0.3, 0.36)); this.fx.tint.copy(fog.color).lerp(WHITE, 0.35); }
     const mist = this.fx?.mistLevel ?? 0, snow = wx?.snow ?? 0;
     fog.near = 30 - mist * 25 - snow * 10; fog.far = 380 - mist * 250 - overcast * 80 - snow * 60;
     const sv = this.sky.material.uniforms;
     sv.rayleigh.value = 1.4 + overcast * 2; sv.turbidity.value = 4 + overcast * 8;
-    for (const c of this.clouds) (c.material as THREE.SpriteMaterial).color.setScalar(0.25 + day * 0.75 - overcast * 0.2);
+    for (const c of this.clouds) (c.material as THREE.SpriteMaterial).color.setScalar(0.25 + day * 0.75 - overcast * 0.2).lerp(GOLD_FOG, gold * 0.6);
   }
 
   groundY(x: number, z: number) {
@@ -402,6 +420,15 @@ export class World {
     // animals follow the shared server clock when the app provides one (so every visitor sees the same
     // animals in the same places), wrapped to one day to keep the GPU's 32-bit time precise
     if (this.fauna && cam) this.fauna.update(this.faunaClock ? this.faunaClock() % 86400 : t, cam, this.night, this.rain, this.visitors);
+    if (this.fracTo !== null) {
+      // the shorter way round the day, slowing down as it arrives
+      const d = ((this.fracTo - this.frac + 1.5) % 1) - 0.5, step = Math.min(0.06, 0.012 + Math.abs(d) * 0.5) * dt, to = this.fracTo;
+      this.setTimeOfDay(Math.abs(d) <= step ? to : (this.frac + Math.sign(d) * step + 1) % 1);
+      this.fracTo = Math.abs(d) <= step ? null : to;
+    }
+    this.air?.update(t, this.night, this.rain);
+    WX_UNIFORMS.uShade.value = (1 - this.night) * (1 - (this.fx?.cur.overcast ?? 0)) * 0.3;
+    WX_UNIFORMS.uDrift.value.x += dt * (0.012 + this.windLevel * 0.02); WX_UNIFORMS.uDrift.value.y += dt * 0.006;
     for (const c of this.clouds) { c.position.x += dt * (1.5 + this.windLevel * 3); if (c.position.x > 800) c.position.x = -800; }
     if (this.fx) {
       // weather fades: refresh the sky and fog ~10 times a second while a change is under way

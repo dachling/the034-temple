@@ -1,0 +1,821 @@
+[
+  {
+    "n": 1,
+    "id": "manjushri",
+    "sanskrit": "Mañjuśrī",
+    "zhName": "文殊師利菩薩",
+    "ref": "T279, fascicle 62",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_062",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-3"
+    ],
+    "scene": "forest",
+    "figure": "bodhisattva",
+    "tint": "#c9a24a",
+    "en": {
+      "name": "Manjushri, the bodhisattva of wisdom",
+      "place": "The great shrine in the Shala Grove, east of the City of Blessings",
+      "story": "Many people of the city came to the grove to hear Manjushri teach. Among them were five hundred boys, and one of them was Sudhana. His name means \"good wealth\", because treasures were said to have appeared in his home when he was born.\n\nWhen Sudhana heard about the Buddha's qualities, he made a great wish: to awaken for the sake of all living beings. Manjushri was glad. He told him that making such a wish is rare, and that living by it is rarer still. \"Look for good teachers,\" he said, \"and never grow tired of learning from them.\" Then he pointed south, to a mountain where a monk named Meghashri lived. Sudhana bowed with tears in his eyes and set out.",
+      "gate": "Set your heart on awakening for the good of all, then look for good teachers without growing tired and without picking at their faults.",
+      "explain": "A long journey can begin with one sincere wish. Good teachers help us turn the wish into daily steps.",
+      "q": "What good wish would you like to begin walking towards?"
+    },
+    "zh-Hans": {
+      "name": "文殊师利菩萨，智慧的象征",
+      "place": "福城东边，庄严幢娑罗林中的大塔庙",
+      "story": "福城的人听说文殊菩萨来了，纷纷到娑罗林听法。人群中有五百位童子，善财就是其中一位。相传他出生时，家中自然出现许多珍宝，所以取名“善财”。\n\n善财听到佛的种种功德，心中发了一个大愿：为了帮助一切众生而求觉悟。文殊菩萨很欢喜，告诉他：能发这样的心很难得，发心之后真正去做，更加难得。“要寻找真正的善知识，不要疲倦，也不要挑他们的过失。”接着，菩萨指向南方，那里的妙峰山上住着德云比丘。善财含泪顶礼，踏上了旅程。",
+      "gate": "先发菩提心，再不知疲倦地寻访善知识，随顺他们的教导。",
+      "explain": "很长的路，可以从一个真诚的愿望开始。好老师能帮我们把愿望变成每天的脚步。",
+      "q": "你心里有什么美好的愿望，想从今天开始走近它？"
+    },
+    "zh-Hant": {
+      "name": "文殊師利菩薩，智慧的象徵",
+      "place": "福城東邊，莊嚴幢娑羅林中的大塔廟",
+      "story": "福城的人聽說文殊菩薩來了，紛紛到娑羅林聽法。人群中有五百位童子，善財就是其中一位。相傳他出生時，家中自然出現許多珍寶，所以取名「善財」。\n\n善財聽到佛的種種功德，心中發了一個大願：為了幫助一切眾生而求覺悟。文殊菩薩很歡喜，告訴他：能發這樣的心很難得，發心之後真正去做，更加難得。「要尋找真正的善知識，不要疲倦，也不要挑他們的過失。」接着，菩薩指向南方，那裡的妙峯山上住着德雲比丘。善財含淚頂禮，踏上了旅程。",
+      "gate": "先發菩提心，再不知疲倦地尋訪善知識，隨順他們的教導。",
+      "explain": "很長的路，可以從一個真誠的願望開始。好老師能幫我們把願望變成每天的腳步。",
+      "q": "你心裡有什麼美好的願望，想從今天開始走近它？"
+    },
+    "ms": {
+      "name": "Manjushri, Bodhisattva kebijaksanaan",
+      "place": "Kuil agung di Hutan Shala, di timur Kota Berkat",
+      "story": "Ramai penduduk kota datang ke hutan itu untuk mendengar ajaran Manjushri. Antara mereka ialah lima ratus orang budak lelaki, termasuk Sudhana. Namanya bermaksud \"harta yang baik\", kerana dikisahkan pelbagai khazanah muncul di rumahnya ketika dia dilahirkan.\n\nApabila mendengar tentang sifat-sifat mulia Buddha, Sudhana menanam satu hasrat besar: mencapai kesedaran demi semua makhluk. Manjushri gembira. Beliau berkata bahawa hasrat seperti itu jarang ditemui, dan mengamalkannya lebih jarang lagi. \"Carilah guru yang baik, dan jangan jemu belajar daripada mereka.\" Kemudian beliau menunjuk ke selatan, ke gunung tempat tinggal sami Meghashri. Sudhana tunduk hormat dengan air mata berlinang, lalu memulakan perjalanan.",
+      "gate": "Tanamkan hasrat untuk mencapai kesedaran demi semua, kemudian carilah guru yang baik tanpa jemu dan tanpa mencari-cari kesalahan mereka.",
+      "explain": "Perjalanan yang jauh boleh bermula dengan satu hasrat yang ikhlas. Guru yang baik membantu kita mengubah hasrat itu menjadi langkah harian.",
+      "q": "Apakah hasrat baik yang ingin anda mulakan hari ini?"
+    },
+    "ko": {
+      "name": "문수사리보살, 지혜를 상징하는 보살",
+      "place": "복성 동쪽, 장엄당사라림의 큰 탑묘",
+      "story": "복성 사람들이 문수보살의 가르침을 들으러 사라나무 숲으로 모여들었습니다. 그 가운데 오백 명의 동자가 있었고, 선재도 그중 한 명이었습니다. 태어날 때 집 안에 온갖 보배가 저절로 나타났다고 하여 '선재'라는 이름을 얻었다고 합니다.\n\n부처님의 공덕을 들은 선재는 모든 중생을 위해 깨달음을 얻겠다는 큰 마음을 냈습니다. 문수보살은 기뻐하며, 그런 마음을 내기도 어렵지만 그대로 실천하기는 더욱 어렵다고 말했습니다. \"참된 선지식을 찾되 지치지 말고, 그분들의 허물을 보려 하지 마십시오.\" 그리고 남쪽 묘봉산의 덕운비구를 찾아가라고 일러 주었습니다. 선재는 눈물을 흘리며 절하고 길을 떠났습니다.",
+      "gate": "먼저 보리심을 내고, 지치지 않고 선지식을 찾아 그 가르침을 따르는 것입니다.",
+      "explain": "먼 길도 진실한 바람 하나에서 시작될 수 있습니다. 좋은 스승은 그 바람을 하루하루의 걸음으로 바꾸도록 도와줍니다.",
+      "q": "오늘부터 한 걸음씩 다가가고 싶은 좋은 바람은 무엇인가요?"
+    },
+    "ja": {
+      "name": "文殊師利菩薩（もんじゅしりぼさつ）、智慧を象徴する菩薩",
+      "place": "福城の東、荘厳幢娑羅林にある大きな塔廟",
+      "story": "福城の人々は、文殊菩薩の教えを聞こうと娑羅の林に集まりました。その中に五百人の童子がいて、善財もその一人でした。生まれたとき家の中に多くの宝が現れたので、善財と名づけられたと伝えられます。\n\n仏さまの徳を聞いた善財は、すべての生きもののために悟りを求めようと心に決めました。文殊菩薩は喜び、そのような心を起こすことはまれで、実際に行うことはさらにまれだと語りました。「よき師を求めることに疲れてはなりません。師の欠点を探してもなりません。」そして南の妙峯山に住む徳雲比丘を訪ねるよう勧めました。善財は涙を流して礼拝し、旅立ちました。",
+      "gate": "まず菩提心を起こし、疲れることなく善知識を訪ね、その教えに従うこと。",
+      "explain": "長い旅も、一つのまっすぐな願いから始まります。よい先生は、その願いを毎日の一歩に変える手助けをしてくれます。",
+      "q": "今日から少しずつ近づいていきたい、よい願いは何ですか。"
+    }
+  },
+  {
+    "n": 2,
+    "id": "meghashri",
+    "sanskrit": "Meghaśrī",
+    "zhName": "德雲比丘",
+    "ref": "T279, fascicle 62",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_062",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-4"
+    ],
+    "scene": "mountain",
+    "figure": "monk",
+    "tint": "#6f9a78",
+    "en": {
+      "name": "Meghashri, a monk of the mountain",
+      "place": "Wondrous Peak, in the land of Ramavaranta",
+      "story": "Sudhana climbed Wondrous Peak and looked for the monk Meghashri in every direction. One day passed, then another. He did not give up. Only after seven days did he see the monk, walking slowly and calmly on a different peak.\n\nSudhana bowed and asked how a bodhisattva should learn and practise. Meghashri praised him for asking such a rare question. He explained that, with a clear and trusting mind, he always kept the Buddhas in his thoughts and could see them in all ten directions. \"Yet this is the only gate I know,\" he said modestly. \"Great bodhisattvas know far more.\" Then he sent Sudhana on to the monk Sagaramegha, who lived beside the sea.",
+      "gate": "The gate of remembering all the Buddhas, whose light of wisdom lets one see them everywhere.",
+      "explain": "What we keep in mind shapes how we see. Remembering goodness often can help us notice it in more places.",
+      "q": "Who or what helps you remember goodness when the day is busy?"
+    },
+    "zh-Hans": {
+      "name": "德云比丘，住在山中的出家人",
+      "place": "胜乐国，妙峰山",
+      "story": "善财登上妙峰山，向四面八方寻找德云比丘。一天过去了，又一天过去了，他没有放弃。到了第七天，他才看见比丘在另一座山上，正安详地慢慢行走。\n\n善财上前顶礼，请教菩萨应该怎样学习、怎样修行。德云比丘称赞他，说能问这样的问题非常难得。比丘说，自己以清净的信心常常忆念诸佛，因此能见到十方的佛。“不过，我只知道这一个法门，”他谦虚地说，“大菩萨们所知道的，远远超过我。”然后，他请善财继续往南，去拜访住在海边的海云比丘。",
+      "gate": "忆念一切诸佛境界、智慧光明普见法门：心常念佛，处处见佛。",
+      "explain": "心里常想着什么，就会影响我们看见什么。常常记得美善，也比较容易在身边发现美善。",
+      "q": "忙碌的时候，是谁或什么让你记起心中的善？"
+    },
+    "zh-Hant": {
+      "name": "德雲比丘，住在山中的出家人",
+      "place": "勝樂國，妙峯山",
+      "story": "善財登上妙峯山，向四面八方尋找德雲比丘。一天過去了，又一天過去了，他沒有放棄。到了第七天，他才看見比丘在另一座山上，正安詳地慢慢行走。\n\n善財上前頂禮，請教菩薩應該怎樣學習、怎樣修行。德雲比丘稱讚他，說能問這樣的問題非常難得。比丘說，自己以清淨的信心常常憶念諸佛，因此能見到十方的佛。「不過，我只知道這一個法門，」他謙虛地說，「大菩薩們所知道的，遠遠超過我。」然後，他請善財繼續往南，去拜訪住在海邊的海雲比丘。",
+      "gate": "憶念一切諸佛境界、智慧光明普見法門：心常念佛，處處見佛。",
+      "explain": "心裡常想着什麼，就會影響我們看見什麼。常常記得美善，也比較容易在身邊發現美善。",
+      "q": "忙碌的時候，是誰或什麼讓你記起心中的善？"
+    },
+    "ms": {
+      "name": "Meghashri, seorang sami di gunung",
+      "place": "Puncak Menakjubkan, di negeri Ramavaranta",
+      "story": "Sudhana mendaki Puncak Menakjubkan dan mencari sami Meghashri di segenap arah. Sehari berlalu, kemudian sehari lagi, tetapi dia tidak berputus asa. Hanya selepas tujuh hari barulah dia ternampak sami itu berjalan perlahan-lahan dengan tenang di puncak yang lain.\n\nSudhana memberi hormat dan bertanya bagaimana seorang bodhisattva patut belajar dan beramal. Meghashri memujinya kerana soalan seperti itu jarang ditanya. Beliau menerangkan bahawa dengan hati yang jernih dan penuh keyakinan, beliau sentiasa mengingati para Buddha dan dapat melihat mereka di segenap penjuru. \"Namun, inilah satu-satunya pintu yang saya tahu,\" katanya dengan rendah hati. Beliau lalu menyuruh Sudhana menemui sami Sagaramegha di tepi laut.",
+      "gate": "Pintu mengingati semua Buddha, dengan cahaya kebijaksanaan yang dapat melihat mereka di mana-mana.",
+      "explain": "Apa yang kita ingat mempengaruhi cara kita melihat. Jika kita kerap mengingati kebaikan, kita lebih mudah menyedarinya di sekeliling kita.",
+      "q": "Siapakah atau apakah yang mengingatkan anda kepada kebaikan ketika hari anda sibuk?"
+    },
+    "ko": {
+      "name": "덕운비구, 산에 머무는 스님",
+      "place": "승락국 묘봉산",
+      "story": "선재는 묘봉산에 올라 사방으로 덕운비구를 찾았습니다. 하루가 가고 또 하루가 갔지만 포기하지 않았습니다. 이레가 지나서야 다른 봉우리에서 고요히 천천히 거니는 스님을 보았습니다.\n\n선재는 절을 올리고, 보살은 어떻게 배우고 수행해야 하는지 물었습니다. 덕운비구는 참으로 드문 질문을 했다며 칭찬했습니다. 그리고 자신은 맑은 믿음으로 늘 부처님들을 생각하기에 시방의 부처님을 뵙는다고 말했습니다. \"하지만 저는 이 한 가지 법문만 알 뿐입니다. 큰 보살들이 아는 것은 훨씬 더 넓습니다.\" 스님은 겸손하게 말하고, 바닷가에 사는 해운비구를 찾아가라고 알려 주었습니다.",
+      "gate": "모든 부처님의 경계를 기억하여 지혜의 빛으로 두루 보는 법문입니다.",
+      "explain": "마음에 무엇을 담아 두느냐에 따라 보이는 것도 달라집니다. 선함을 자주 떠올리면 주변의 선함도 더 잘 보일 수 있습니다.",
+      "q": "바쁜 하루 속에서 선한 마음을 떠올리게 해 주는 사람이나 물건은 무엇인가요?"
+    },
+    "ja": {
+      "name": "徳雲比丘（とくうんびく）、山に住む僧",
+      "place": "勝楽国の妙峯山",
+      "story": "善財は妙峯山に登り、あらゆる方角に徳雲比丘を探しました。一日が過ぎ、また一日が過ぎても、あきらめませんでした。七日たってようやく、別の峰を静かにゆっくり歩いている姿を見つけました。\n\n善財は礼拝し、菩薩はどのように学び、どのように修行するのかと尋ねました。徳雲比丘は、めったにない尊い問いだとほめました。そして、澄んだ信心でいつも仏さまを思い、十方の仏さまを見ているのだと話しました。「けれども、私が知っているのはこの一つの門だけです。大菩薩方はもっと広くご存じです。」そう謙虚に語り、海辺に住む海雲比丘を訪ねるよう教えました。",
+      "gate": "一切の諸仏を心に念じ、智慧の光によってあまねく見る法門。",
+      "explain": "心にいつも置いているものは、ものの見え方に影響します。善いことをよく思い出すと、身近な善さにも気づきやすくなります。",
+      "q": "忙しい日に、善い心を思い出させてくれる人やものは何ですか。"
+    }
+  },
+  {
+    "n": 3,
+    "id": "sagaramegha",
+    "sanskrit": "Sāgaramegha",
+    "zhName": "海雲比丘",
+    "ref": "T279, fascicle 62",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_062",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-5"
+    ],
+    "scene": "sea",
+    "figure": "monk",
+    "tint": "#2f7f93",
+    "en": {
+      "name": "Sagaramegha, a monk beside the sea",
+      "place": "The land of Sagaramukha, the Gateway to the Sea",
+      "story": "Sagaramegha had lived beside the ocean for twelve years. Every day he thought about how wide it was, how deep, how many creatures lived in it, and how it accepted all the rain without overflowing. One day he wondered, \"Is there anything greater than this sea?\"\n\nJust then, he told Sudhana, an enormous jewelled lotus rose from the water, and on it sat a Buddha. The Buddha reached out, touched his head and taught him the scripture called the Universal Eye. It was so vast that an ocean of ink could not write it all down. Sagaramegha had treasured it ever since and shared it with everyone who came. Then he directed Sudhana to the monk Supratishthita.",
+      "gate": "The gate of the Universal Eye, a teaching received through long and patient contemplation of the sea.",
+      "explain": "Looking closely at one thing for a long time can open up a much bigger world. Patience is also a way of seeing.",
+      "q": "What in nature could you watch quietly for a few minutes today?"
+    },
+    "zh-Hans": {
+      "name": "海云比丘，住在海边的出家人",
+      "place": "海门国的海边",
+      "story": "海云比丘在海边住了十二年。他每天思惟大海：它多么宽广，多么深，养育了多少生命，又能容纳所有的雨水而不增不减。有一天他想：“世间还有比这大海更广、更深的吗？”\n\n他告诉善财，就在这时，海中忽然升起一朵巨大的宝莲华，有一位佛端坐在上面。佛伸手摸他的头，为他宣说“普眼”法门。这部教法广大无比，就算用大海水那么多的墨，也写不完。从那以后，海云比丘一直珍惜它，并为每一位前来的人讲解。最后，他指引善财去见善住比丘。",
+      "gate": "普眼法门：从长久静观大海而来，广大得写也写不尽。",
+      "explain": "长时间用心看一样事物，可能会看见更大的世界。耐心，也是一种看的方法。",
+      "q": "今天，你可以静静观察大自然中的哪一样东西几分钟？"
+    },
+    "zh-Hant": {
+      "name": "海雲比丘，住在海邊的出家人",
+      "place": "海門國的海邊",
+      "story": "海雲比丘在海邊住了十二年。他每天思惟大海：它多麼寬廣，多麼深，養育了多少生命，又能容納所有的雨水而不增不減。有一天他想：「世間還有比這大海更廣、更深的嗎？」\n\n他告訴善財，就在這時，海中忽然升起一朵巨大的寶蓮華，有一位佛端坐在上面。佛伸手摸他的頭，為他宣說「普眼」法門。這部教法廣大無比，就算用大海水那麼多的墨，也寫不完。從那以後，海雲比丘一直珍惜它，並為每一位前來的人講解。最後，他指引善財去見善住比丘。",
+      "gate": "普眼法門：從長久靜觀大海而來，廣大得寫也寫不盡。",
+      "explain": "長時間用心看一樣事物，可能會看見更大的世界。耐心，也是一種看的方法。",
+      "q": "今天，你可以靜靜觀察大自然中的哪一樣東西幾分鐘？"
+    },
+    "ms": {
+      "name": "Sagaramegha, seorang sami di tepi laut",
+      "place": "Negeri Sagaramukha, Gerbang Laut",
+      "story": "Sagaramegha telah tinggal di tepi laut selama dua belas tahun. Setiap hari beliau merenungkan betapa luas dan dalamnya laut, betapa banyak hidupan di dalamnya, dan bagaimana ia menerima semua hujan tanpa melimpah. Pada suatu hari beliau tertanya-tanya, \"Adakah sesuatu yang lebih besar daripada laut ini?\"\n\nKetika itulah, beliau memberitahu Sudhana, sekuntum teratai permata yang amat besar muncul dari air, dan seorang Buddha duduk di atasnya. Buddha itu menyentuh kepalanya dan mengajarkan kitab Mata Semesta. Ajaran itu begitu luas sehingga dakwat sebanyak lautan pun tidak cukup untuk menulisnya. Sejak itu Sagaramegha menghargainya dan berkongsi dengan semua yang datang. Kemudian beliau menunjukkan jalan kepada sami Supratishthita.",
+      "gate": "Pintu Mata Semesta, ajaran yang diterima selepas merenungi laut dengan sabar dalam masa yang lama.",
+      "explain": "Memerhatikan satu perkara dengan teliti boleh membuka dunia yang lebih luas. Kesabaran juga satu cara untuk melihat.",
+      "q": "Apakah yang boleh anda perhatikan dengan tenang dalam alam semula jadi hari ini?"
+    },
+    "ko": {
+      "name": "해운비구, 바닷가에 사는 스님",
+      "place": "해문국의 바닷가",
+      "story": "해운비구는 바닷가에서 열두 해를 살았습니다. 날마다 바다가 얼마나 넓고 깊은지, 얼마나 많은 생명이 사는지, 어떻게 모든 비를 받아들이고도 넘치지 않는지를 생각했습니다. 그러다 어느 날 \"이 바다보다 더 넓고 깊은 것이 있을까?\" 하고 궁금해했습니다.\n\n바로 그때 바다에서 커다란 보배 연꽃이 솟아올랐고, 그 위에 부처님이 앉아 계셨다고 스님은 선재에게 들려주었습니다. 부처님은 손을 뻗어 그의 머리를 어루만지며 '보안' 법문을 설하셨습니다. 바닷물만큼 많은 먹으로도 다 쓸 수 없는 가르침이었습니다. 스님은 그 가르침을 소중히 지키며 찾아오는 이들에게 전해 왔습니다. 그리고 선재에게 선주비구를 찾아가라고 했습니다.",
+      "gate": "보안 법문, 곧 두루 보는 눈의 가르침으로, 바다를 오래 살핀 끝에 받은 것입니다.",
+      "explain": "한 가지를 오랫동안 살펴보면 더 큰 세계가 열리기도 합니다. 참을성도 보는 방법의 하나입니다.",
+      "q": "오늘 자연 속에서 잠시 조용히 바라보고 싶은 것은 무엇인가요?"
+    },
+    "ja": {
+      "name": "海雲比丘（かいうんびく）、海辺に住む僧",
+      "place": "海門国の海辺",
+      "story": "海雲比丘は十二年のあいだ海辺で暮らしていました。海がどれほど広く深いか、どれほど多くの命がすむか、すべての雨を受けてもあふれないことなどを、毎日思いめぐらしました。ある日、「この海より広く深いものがあるだろうか」と考えました。\n\nちょうどそのとき、海から大きな宝の蓮華が現れ、その上に仏さまが座っておられた、と比丘は善財に語りました。仏さまは手を伸ばして比丘の頭をなで、「普眼」の法門を説かれました。海の水ほどの墨があっても書き尽くせない教えでした。それ以来、比丘はこの教えを大切に守り、訪れる人々に説いてきました。そして善財に、善住比丘を訪ねるよう勧めました。",
+      "gate": "普眼の法門。海を長く静かに見つめる中で授かった、限りなく広い教え。",
+      "explain": "一つのものをじっくり見つめると、もっと大きな世界が開けることがあります。忍耐もまた、ものを見る方法の一つです。",
+      "q": "今日、自然の中で少しのあいだ静かに眺めてみたいものは何ですか。"
+    }
+  },
+  {
+    "n": 4,
+    "id": "supratishthita",
+    "sanskrit": "Supratiṣṭhita",
+    "zhName": "善住比丘",
+    "ref": "T279, fascicle 62",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_062",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-6"
+    ],
+    "scene": "sky",
+    "figure": "monk",
+    "tint": "#7aa7c7",
+    "en": {
+      "name": "Supratishthita, a monk who walks in the sky",
+      "place": "The seashore village of Sagaratira, on the road to Lanka",
+      "story": "At a village on the shore, Sudhana looked all around for the monk Supratishthita. At last he looked up. There was the monk, walking calmly to and fro in the open sky. Heavenly beings scattered flowers around him, and even beings of frightening appearance bowed to him, because his heart was so kind.\n\nSudhana asked how a bodhisattva can stay close to the Buddhas and never abandon living beings. The monk explained that nothing held him back. He could go quickly to honour the Buddhas in every direction, and he could understand living beings and help them, whether they were great or small, happy or sad. He then told Sudhana to visit Megha in the south.",
+      "gate": "The unhindered gate of quickly honouring all Buddhas and helping living beings to grow.",
+      "explain": "We cannot walk in the sky, but we can let go of small excuses that keep us from helping quickly.",
+      "q": "What small excuse could you let go of when someone needs you?"
+    },
+    "zh-Hans": {
+      "name": "善住比丘，在虚空中行走的出家人",
+      "place": "楞伽道边的海岸聚落",
+      "story": "善财来到海边的村落，四处寻找善住比丘。最后他抬头一看，比丘正在空中安详地来回行走。天人在他身边散花，连外貌可怕的罗刹也合掌敬礼，因为他的心非常慈悲。\n\n善财请问，菩萨怎样才能不离开佛，也不舍弃众生？比丘说，他的心没有障碍，所以能很快前往十方供养诸佛；他也能看见众生的大小、苦乐，用适合他们的样子去帮助他们。说完，他请善财往南去拜访弥伽。",
+      "gate": "普速疾供养诸佛、成就众生无碍解脱门：敬佛与助人都没有阻碍。",
+      "explain": "我们不会在空中行走，但可以放下一些小借口，在别人需要时早一点伸出手。",
+      "q": "别人需要你时，你可以放下哪一个小借口？"
+    },
+    "zh-Hant": {
+      "name": "善住比丘，在虛空中行走的出家人",
+      "place": "楞伽道邊的海岸聚落",
+      "story": "善財來到海邊的村落，四處尋找善住比丘。最後他抬頭一看，比丘正在空中安詳地來回行走。天人在他身邊散花，連外貌可怕的羅剎也合掌敬禮，因為他的心非常慈悲。\n\n善財請問，菩薩怎樣才能不離開佛，也不捨棄眾生？比丘說，他的心沒有障礙，所以能很快前往十方供養諸佛；他也能看見眾生的大小、苦樂，用適合他們的樣子去幫助他們。說完，他請善財往南去拜訪彌伽。",
+      "gate": "普速疾供養諸佛、成就眾生無礙解脫門：敬佛與助人都沒有阻礙。",
+      "explain": "我們不會在空中行走，但可以放下一些小藉口，在別人需要時早一點伸出手。",
+      "q": "別人需要你時，你可以放下哪一個小藉口？"
+    },
+    "ms": {
+      "name": "Supratishthita, sami yang berjalan di langit",
+      "place": "Kampung pantai Sagaratira, di jalan ke Lanka",
+      "story": "Di sebuah kampung di tepi pantai, Sudhana mencari sami Supratishthita di merata tempat. Akhirnya dia mendongak. Sami itu sedang berjalan ulang-alik dengan tenang di langit. Makhluk syurga menaburkan bunga di sekelilingnya, malah makhluk yang rupanya menakutkan pun tunduk hormat kerana hatinya begitu pengasih.\n\nSudhana bertanya bagaimana seorang bodhisattva dapat sentiasa dekat dengan para Buddha dan tidak meninggalkan makhluk lain. Sami itu menjelaskan bahawa tiada apa yang menghalangnya. Beliau dapat pergi dengan pantas untuk menghormati para Buddha di segenap penjuru, serta memahami dan membantu makhluk besar atau kecil, gembira atau sedih. Kemudian beliau meminta Sudhana menemui Megha di selatan.",
+      "gate": "Pintu tanpa halangan untuk segera menghormati semua Buddha dan membantu makhluk berkembang.",
+      "explain": "Kita tidak dapat berjalan di langit, tetapi kita boleh melepaskan alasan kecil yang melambatkan kita daripada membantu.",
+      "q": "Apakah alasan kecil yang boleh anda lepaskan apabila seseorang memerlukan anda?"
+    },
+    "ko": {
+      "name": "선주비구, 허공을 거니는 스님",
+      "place": "능가산 가는 길가의 해안 마을",
+      "story": "선재는 바닷가 마을에서 선주비구를 여기저기 찾았습니다. 그러다 위를 올려다보니, 스님이 허공에서 평온하게 오가며 걷고 있었습니다. 하늘 사람들은 꽃을 뿌렸고, 무섭게 생긴 나찰들까지 스님의 자비로운 마음에 합장하며 절했습니다.\n\n선재는 보살이 어떻게 하면 부처님 곁을 떠나지 않으면서 중생도 저버리지 않을 수 있는지 물었습니다. 스님은 마음에 걸림이 없어 시방의 부처님께 빨리 나아가 공양하고, 크고 작은 중생의 괴로움과 즐거움을 살펴 알맞은 모습으로 돕는다고 말했습니다. 그리고 남쪽의 미가를 찾아가라고 했습니다.",
+      "gate": "모든 부처님께 빠르게 공양하고 중생을 성숙하게 돕는, 걸림 없는 해탈문입니다.",
+      "explain": "우리는 하늘을 걸을 수는 없지만, 돕는 일을 미루게 하는 작은 핑계는 내려놓을 수 있습니다.",
+      "q": "누군가 도움이 필요할 때 내려놓을 수 있는 작은 핑계는 무엇인가요?"
+    },
+    "ja": {
+      "name": "善住比丘（ぜんじゅうびく）、空を歩む僧",
+      "place": "楞伽への道のほとりにある海岸の村",
+      "story": "善財は海辺の村で善住比丘をあちこち探しました。ふと見上げると、比丘は空の中を静かに行き来していました。天の人々は花を散らし、恐ろしい姿の羅刹たちまでもが、その慈しみの心に手を合わせていました。\n\n善財は、菩薩はどうすれば仏さまから離れず、生きものたちも見捨てずにいられるのかと尋ねました。比丘は、心に妨げがないので、十方の仏さまのもとへ速やかに行って供養し、大小や苦楽の違うすべての生きものをよく見て、それぞれに合った姿で助けるのだと答えました。そして南の弥伽を訪ねるよう勧めました。",
+      "gate": "速やかに諸仏を供養し、生きものを育て導く、妨げのない解脱の門。",
+      "explain": "私たちは空を歩けませんが、助けるのを遅らせる小さな言い訳を手放すことはできます。",
+      "q": "だれかがあなたを必要としているとき、手放せる小さな言い訳は何ですか。"
+    }
+  },
+  {
+    "n": 5,
+    "id": "megha",
+    "sanskrit": "Megha",
+    "zhName": "彌伽",
+    "ref": "T279, fascicle 63",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_063",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-7"
+    ],
+    "scene": "market",
+    "figure": "layman",
+    "tint": "#b5763f",
+    "en": {
+      "name": "Megha, a teacher of language in the marketplace",
+      "place": "The city of Vajrapura, in the Dravida country",
+      "story": "Megha was teaching in the middle of a busy market, with ten thousand people around him. Sudhana bowed and said that he had set his heart on awakening. Then something surprising happened. Megha came down from his high seat, bowed to the boy, and scattered flowers and jewels before him.\n\n\"Someone who makes this wish will be a friend to the whole world,\" he said. Such a person is like a bridge, a boat, a cool rain. Only after honouring Sudhana did Megha go back to his seat. He taught that he understood the languages of every kind of being, on earth and in the heavens. Then he told Sudhana to seek the elder Muktaka.",
+      "gate": "The light of wonderful sound: understanding the many languages of all living beings.",
+      "explain": "A great teacher honoured a child's good intention. Respect does not depend on age, and listening well is a kind of language.",
+      "q": "Whose way of speaking could you try harder to understand?"
+    },
+    "zh-Hans": {
+      "name": "弥伽，在市集中说法的语言老师",
+      "place": "达里鼻荼国，自在城",
+      "story": "弥伽在热闹的市集中说法，一万人围着他听。善财顶礼，说自己已经发了菩提心。接着，令人惊讶的事发生了：弥伽立刻走下高座，向这位少年礼拜，还撒下鲜花与珍宝供养他。\n\n“能发这个心的人，会成为一切众生的依靠。”弥伽说，菩萨像桥、像船，也像及时的雨。向善财表达敬意之后，他才回到座位上，说明自己通达天上人间种种众生的语言。最后，他请善财去寻访解脱长者。",
+      "gate": "妙音陀罗尼光明法门：能明白各类众生的语言。",
+      "explain": "一位大老师，尊敬一个孩子的善心。尊重不分年纪，而用心聆听也是一种语言。",
+      "q": "你愿意更用心去了解谁说的话？"
+    },
+    "zh-Hant": {
+      "name": "彌伽，在市集中說法的語言老師",
+      "place": "達里鼻荼國，自在城",
+      "story": "彌伽在熱鬧的市集中說法，一萬人圍着他聽。善財頂禮，說自己已經發了菩提心。接着，令人驚訝的事發生了：彌伽立刻走下高座，向這位少年禮拜，還撒下鮮花與珍寶供養他。\n\n「能發這個心的人，會成為一切眾生的依靠。」彌伽說，菩薩像橋、像船，也像及時的雨。向善財表達敬意之後，他才回到座位上，說明自己通達天上人間種種眾生的語言。最後，他請善財去尋訪解脫長者。",
+      "gate": "妙音陀羅尼光明法門：能明白各類眾生的語言。",
+      "explain": "一位大老師，尊敬一個孩子的善心。尊重不分年紀，而用心聆聽也是一種語言。",
+      "q": "你願意更用心去了解誰說的話？"
+    },
+    "ms": {
+      "name": "Megha, guru bahasa di tengah pasar",
+      "place": "Kota Vajrapura, di negeri Dravida",
+      "story": "Megha sedang mengajar di tengah pasar yang sibuk, dikelilingi sepuluh ribu orang. Sudhana memberi hormat dan berkata bahawa dia telah berazam untuk mencapai kesedaran. Kemudian sesuatu yang mengejutkan berlaku. Megha turun dari tempat duduknya yang tinggi, tunduk kepada budak itu, lalu menaburkan bunga dan permata di hadapannya.\n\n\"Orang yang menanam hasrat ini akan menjadi sahabat seluruh dunia,\" katanya. Orang begitu ibarat jambatan, perahu dan hujan yang menyejukkan. Setelah menghormati Sudhana, barulah Megha kembali ke tempat duduknya. Beliau menerangkan bahawa beliau memahami bahasa pelbagai makhluk di bumi dan di syurga. Kemudian beliau menyuruh Sudhana mencari Muktaka.",
+      "gate": "Cahaya bunyi yang indah: memahami pelbagai bahasa semua makhluk.",
+      "explain": "Seorang guru besar menghormati niat baik seorang budak. Rasa hormat tidak bergantung pada usia, dan mendengar dengan baik juga satu bahasa.",
+      "q": "Percakapan siapakah yang ingin anda fahami dengan lebih baik?"
+    },
+    "ko": {
+      "name": "미가, 시장에서 가르치는 언어의 스승",
+      "place": "달리비다국 자재성",
+      "story": "미가는 북적이는 시장 한가운데에서 만 명에게 둘러싸여 가르치고 있었습니다. 선재가 절하며 이미 보리심을 냈다고 말하자 놀라운 일이 벌어졌습니다. 미가가 높은 자리에서 곧바로 내려와 어린 선재에게 절하고 꽃과 보배를 뿌린 것입니다.\n\n\"이런 마음을 낸 사람은 모든 중생의 의지처가 됩니다.\" 미가는 보살이 다리와 같고 배와 같으며 때맞춰 내리는 비와 같다고 말했습니다. 이렇게 공경을 표한 뒤에야 자리로 돌아가, 자신은 하늘과 땅의 여러 중생이 쓰는 말을 안다고 가르쳐 주었습니다. 그리고 해탈장자를 찾아가라고 했습니다.",
+      "gate": "묘음다라니 광명 법문, 곧 온갖 중생의 말을 이해하는 가르침입니다.",
+      "explain": "큰 스승이 아이의 선한 뜻을 공경했습니다. 존중은 나이를 가리지 않으며, 잘 듣는 것도 하나의 언어입니다.",
+      "q": "누구의 말을 좀 더 귀 기울여 이해해 보고 싶나요?"
+    },
+    "ja": {
+      "name": "弥伽（みか）、市場で説く言葉の師",
+      "place": "達里鼻荼国の自在城",
+      "story": "弥伽はにぎやかな市場で、一万人に囲まれて教えを説いていました。善財が礼拝し、すでに菩提心を起こしたと告げると、驚くことが起こりました。弥伽はすぐに高い座から下り、少年を拝み、花や宝をまいて敬ったのです。\n\n「この心を起こした人は、すべての生きもののよりどころとなります。」菩薩は橋のよう、船のよう、ほどよく降る雨のようだと弥伽は語りました。善財への敬意を表してから座に戻り、天や地のさまざまな生きものの言葉を理解できるのだと教えました。そして解脱長者を訪ねるよう勧めました。",
+      "gate": "妙音陀羅尼光明の法門。さまざまな生きものの言葉を理解する教え。",
+      "explain": "偉大な師が、子どもの善い志を敬いました。敬意に年齢は関係なく、よく聴くことも一つの言葉です。",
+      "q": "もっと心を込めて理解したいのは、だれの言葉ですか。"
+    }
+  },
+  {
+    "n": 6,
+    "id": "muktaka",
+    "sanskrit": "Muktaka",
+    "zhName": "解脫長者",
+    "ref": "T279, fascicle 63",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_063",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-8"
+    ],
+    "scene": "city",
+    "figure": "layman",
+    "tint": "#8a7fb0",
+    "en": {
+      "name": "Muktaka, a wise elder",
+      "place": "The city of Vanavasi, the Forest Dwelling",
+      "story": "Sudhana travelled for twelve years before he found the elder Muktaka. He was so happy to meet him that he threw himself to the ground in greeting. Muktaka did not answer at once. He sat in deep stillness, and within his clear body Sudhana could see Buddhas and their lands in every direction, none of them mixed up or crowded.\n\nWhen Muktaka rose, he explained. \"Those Buddhas do not come here, and I do not go there. What I see arises from my own mind, like a reflection in water.\" So, he said, we should care for the mind: support it with goodness, wash it with the teaching and steady it with patience. Then he sent Sudhana to the monk Sagaradhvaja.",
+      "gate": "The unhindered array of the Buddhas: what we see is closely bound up with our own mind.",
+      "explain": "A calm mind reflects more clearly, as still water does. Looking after our mind is part of looking after our world.",
+      "q": "What helps your mind settle, like water becoming still?"
+    },
+    "zh-Hans": {
+      "name": "解脱长者，有智慧的长者",
+      "place": "住林城",
+      "story": "善财走了十二年，才找到解脱长者。他欢喜得五体投地。长者没有马上回答，而是静静进入禅定。在长者清净的身中，善财看见十方的佛和佛的国土，清清楚楚，一点也不混乱。\n\n长者出定后说：“那些佛并没有来到这里，我也没有到那里去。我所见的佛，都由自心显现，就像水中的影像。”所以，他劝善财好好照顾自己的心：用善法扶助它，用法水滋润它，用忍耐让它宽坦。最后，他请善财去参访海幢比丘。",
+      "gate": "如来无碍庄严解脱门：明白所见诸佛，皆由自心。",
+      "explain": "心平静时，就像静水一样照得清楚。照顾好自己的心，也是照顾我们的世界。",
+      "q": "什么能让你的心像水一样慢慢安静下来？"
+    },
+    "zh-Hant": {
+      "name": "解脫長者，有智慧的長者",
+      "place": "住林城",
+      "story": "善財走了十二年，才找到解脫長者。他歡喜得五體投地。長者沒有馬上回答，而是靜靜進入禪定。在長者清淨的身中，善財看見十方的佛和佛的國土，清清楚楚，一點也不混亂。\n\n長者出定後說：「那些佛並沒有來到這裡，我也沒有到那裡去。我所見的佛，都由自心顯現，就像水中的影像。」所以，他勸善財好好照顧自己的心：用善法扶助它，用法水滋潤它，用忍耐讓它寬坦。最後，他請善財去參訪海幢比丘。",
+      "gate": "如來無礙莊嚴解脫門：明白所見諸佛，皆由自心。",
+      "explain": "心平靜時，就像靜水一樣照得清楚。照顧好自己的心，也是照顧我們的世界。",
+      "q": "什麼能讓你的心像水一樣慢慢安靜下來？"
+    },
+    "ms": {
+      "name": "Muktaka, seorang tua yang bijaksana",
+      "place": "Kota Vanavasi, Kediaman di Hutan",
+      "story": "Sudhana mengembara selama dua belas tahun sebelum menemui Muktaka. Dia begitu gembira sehingga merebahkan diri ke tanah sebagai tanda hormat. Muktaka tidak terus menjawab. Beliau duduk dalam ketenangan yang mendalam, dan di dalam tubuhnya yang jernih Sudhana dapat melihat para Buddha serta negeri mereka di segenap penjuru, jelas dan tidak bercampur aduk.\n\nApabila bangkit, Muktaka menerangkan, \"Para Buddha itu tidak datang ke sini, dan saya tidak pergi ke sana. Apa yang saya lihat muncul daripada minda sendiri, seperti bayang di dalam air.\" Oleh itu, jagalah minda: sokong dengan kebaikan, basuh dengan ajaran dan teguhkan dengan kesabaran. Kemudian beliau menyuruh Sudhana menemui sami Sagaradhvaja.",
+      "gate": "Perhiasan para Buddha tanpa halangan: apa yang kita lihat berkait rapat dengan minda kita sendiri.",
+      "explain": "Minda yang tenang memantulkan dengan lebih jelas, seperti air yang tidak berkocak. Menjaga minda juga sebahagian daripada menjaga dunia kita.",
+      "q": "Apakah yang membantu minda anda menjadi tenang seperti air?"
+    },
+    "ko": {
+      "name": "해탈장자, 지혜로운 어른",
+      "place": "주림성",
+      "story": "선재는 열두 해를 걸은 끝에 해탈장자를 만났습니다. 너무 기뻐 온몸을 땅에 대고 절했습니다. 장자는 바로 대답하지 않고 깊은 선정에 들었습니다. 그러자 장자의 맑은 몸 안에 시방의 부처님과 그 나라들이 서로 섞이지 않고 또렷하게 나타났습니다.\n\n선정에서 나온 장자가 말했습니다. \"저 부처님들이 여기로 오신 것도 아니고, 제가 그리로 간 것도 아닙니다. 물에 비친 그림자처럼, 제가 뵙는 부처님은 모두 제 마음에서 나타납니다.\" 그러니 선한 일로 마음을 붙들고, 가르침의 물로 적시고, 참을성으로 너그럽게 하라고 했습니다. 그리고 해당비구를 찾아가라고 일러 주었습니다.",
+      "gate": "여래의 걸림 없는 장엄 해탈문으로, 뵙는 부처님이 모두 자기 마음에서 비롯됨을 아는 것입니다.",
+      "explain": "고요한 물이 잘 비추듯, 고요한 마음은 더 맑게 봅니다. 마음을 돌보는 일은 우리의 세상을 돌보는 일이기도 합니다.",
+      "q": "무엇이 당신의 마음을 물처럼 잔잔하게 해 주나요?"
+    },
+    "ja": {
+      "name": "解脱長者（げだつちょうじゃ）、智慧ある長者",
+      "place": "住林城",
+      "story": "善財は十二年の旅の末に、ようやく解脱長者に出会いました。喜びのあまり、全身を地につけて礼拝しました。長者はすぐには答えず、深い静けさに入りました。すると、その清らかな身の中に、十方の仏さまと国々が、少しも乱れずはっきりと見えました。\n\n静けさから戻った長者は言いました。「仏さま方がここへ来られたのでも、私があちらへ行ったのでもありません。水に映る影のように、すべて自分の心から現れるのです。」だから善い行いで心を支え、教えの水でうるおし、忍耐でおおらかにしなさいと説きました。そして海幢比丘を訪ねるよう勧めました。",
+      "gate": "如来の無礙荘厳の解脱門。見るところの仏はみな自らの心によると知ること。",
+      "explain": "静かな水がよく映すように、静かな心はものをはっきり映します。心の手入れは、自分の世界を大切にすることでもあります。",
+      "q": "あなたの心を、水のように静めてくれるものは何ですか。"
+    }
+  },
+  {
+    "n": 7,
+    "id": "sagaradhvaja",
+    "sanskrit": "Sāgaradhvaja",
+    "zhName": "海幢比丘",
+    "ref": "T279, fascicle 63",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_063",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-9"
+    ],
+    "scene": "garden",
+    "figure": "monk",
+    "tint": "#5b8c7b",
+    "en": {
+      "name": "Sagaradhvaja, a monk in deep meditation",
+      "place": "Milaspharana, near the edge of the continent",
+      "story": "Beside a walking path, Sudhana found the monk Sagaradhvaja sitting perfectly still, so deep in meditation that he did not seem to breathe. Yet from his quiet body streamed countless helpers. Some fed the poor, some healed the sick, some comforted those who were afraid.\n\nSudhana did not interrupt. He stood and watched, for a day and a night, then a week, then a month. He stayed for six months and six days. When the monk at last opened his eyes, Sudhana asked him the name of this meditation. The monk said that it came from practising the perfection of wisdom, and that inside it nothing in any world was an obstacle. Then he sent Sudhana to Asha, a laywoman living near the ocean.",
+      "gate": "The pure light of the perfection of wisdom, a deep stillness from which help flows out to others.",
+      "explain": "Being still is not the same as doing nothing. A quiet heart can become the source of kind action.",
+      "q": "When has a quiet moment helped you to be kinder afterwards?"
+    },
+    "zh-Hans": {
+      "name": "海幢比丘，深入禅定的出家人",
+      "place": "阎浮提边的摩利聚落",
+      "story": "在经行的小路旁，善财看见海幢比丘端坐不动，禅定深得好像连呼吸都停了。可是，从他宁静的身上，却出现无数的人去帮助众生：有的救济穷人，有的让病人康复，有的安慰害怕的人。\n\n善财没有打扰他，只是站着细细观看。一天一夜过去了，七天过去了，一个月过去了，他一共守候了六个月又六天。比丘终于出定，善财请问这三昧的名字。比丘说，这是修习般若波罗蜜而得到的，在其中，一切世界都没有障碍。然后，他请善财去海潮处拜访休舍优婆夷。",
+      "gate": "般若波罗蜜三昧光明：从深深的宁静中，流露出对众生的帮助。",
+      "explain": "安静不等于什么都不做。一颗安定的心，可以成为善行的泉源。",
+      "q": "什么时候，片刻的安静让你之后变得更温和？"
+    },
+    "zh-Hant": {
+      "name": "海幢比丘，深入禪定的出家人",
+      "place": "閻浮提邊的摩利聚落",
+      "story": "在經行的小路旁，善財看見海幢比丘端坐不動，禪定深得好像連呼吸都停了。可是，從他寧靜的身上，卻出現無數的人去幫助眾生：有的救濟窮人，有的讓病人康復，有的安慰害怕的人。\n\n善財沒有打擾他，只是站着細細觀看。一天一夜過去了，七天過去了，一個月過去了，他一共守候了六個月又六天。比丘終於出定，善財請問這三昧的名字。比丘說，這是修習般若波羅蜜而得到的，在其中，一切世界都沒有障礙。然後，他請善財去海潮處拜訪休捨優婆夷。",
+      "gate": "般若波羅蜜三昧光明：從深深的寧靜中，流露出對眾生的幫助。",
+      "explain": "安靜不等於什麼都不做。一顆安定的心，可以成為善行的泉源。",
+      "q": "什麼時候，片刻的安靜讓你之後變得更溫和？"
+    },
+    "ms": {
+      "name": "Sagaradhvaja, sami yang bermeditasi dengan mendalam",
+      "place": "Milaspharana, berhampiran pinggir benua",
+      "story": "Di tepi laluan berjalan, Sudhana menemui sami Sagaradhvaja yang duduk tanpa bergerak, begitu khusyuk bermeditasi sehingga seolah-olah tidak bernafas. Namun, dari tubuhnya yang tenang muncul penolong yang tidak terkira banyaknya. Ada yang membantu orang miskin, ada yang merawat orang sakit dan ada yang menenangkan mereka yang takut.\n\nSudhana tidak mengganggu. Dia berdiri memerhati selama sehari semalam, kemudian seminggu, kemudian sebulan. Dia menunggu selama enam bulan dan enam hari. Apabila sami itu selesai, Sudhana bertanya nama meditasi tersebut. Sami itu berkata bahawa ia lahir daripada amalan kesempurnaan kebijaksanaan, dan di dalamnya tiada apa-apa menjadi halangan. Beliau lalu menyuruh Sudhana menemui Asha di tepi laut.",
+      "gate": "Cahaya suci kesempurnaan kebijaksanaan: ketenangan mendalam yang mengalirkan bantuan kepada orang lain.",
+      "explain": "Duduk diam tidak sama dengan tidak berbuat apa-apa. Hati yang tenang boleh menjadi punca perbuatan yang baik.",
+      "q": "Bilakah saat yang tenang pernah membantu anda menjadi lebih baik hati?"
+    },
+    "ko": {
+      "name": "해당비구, 깊은 선정에 든 스님",
+      "place": "염부제 가장자리의 마리 마을",
+      "story": "선재는 거니는 길 옆에서 꼼짝 않고 앉아 있는 해당비구를 보았습니다. 숨조차 쉬지 않는 듯 깊은 선정에 들어 있었습니다. 그런데 그 고요한 몸에서 수없이 많은 이들이 나와 가난한 사람을 돕고, 아픈 사람을 낫게 하고, 두려워하는 사람을 달래 주었습니다.\n\n선재는 방해하지 않고 서서 지켜보았습니다. 하루 밤낮이 지나고, 이레가 지나고, 한 달이 지나, 모두 여섯 달하고도 엿새를 기다렸습니다. 마침내 스님이 선정에서 나오자 선재는 그 삼매의 이름을 물었습니다. 스님은 반야바라밀을 닦아 얻은 것이며, 그 안에서는 어떤 세계에도 걸림이 없다고 했습니다. 그리고 바닷가의 휴사 우바이를 찾아가라고 했습니다.",
+      "gate": "반야바라밀 삼매의 광명으로, 깊은 고요에서 중생을 돕는 일이 흘러나옵니다.",
+      "explain": "가만히 있는 것이 아무것도 하지 않는 것은 아닙니다. 고요한 마음은 친절한 행동의 샘이 될 수 있습니다.",
+      "q": "잠깐의 고요함 덕분에 더 친절해진 적이 있나요?"
+    },
+    "ja": {
+      "name": "海幢比丘（かいどうびく）、深い禅定に入る僧",
+      "place": "閻浮提のはずれにある摩利の村",
+      "story": "歩行の道のかたわらで、善財は身動きもせず座る海幢比丘を見つけました。息さえしていないかのような深い禅定でした。ところがその静かな身から、数えきれない人々が現れ、貧しい人を助け、病の人を癒やし、おびえる人をなぐさめていました。\n\n善財はじゃまをせず、立ったまま見守りました。一昼夜、七日、一か月と過ぎ、六か月と六日も待ちました。ようやく禅定から出た比丘に、善財はこの三昧の名を尋ねました。比丘は、般若波羅蜜を修めて得たもので、その中ではどの世界にも妨げがないと語りました。そして海辺の休捨優婆夷を訪ねるよう勧めました。",
+      "gate": "般若波羅蜜の三昧の光明。深い静けさから、人々への助けがあふれ出ること。",
+      "explain": "静かにしていることは、何もしないことではありません。落ち着いた心は、やさしい行いの泉になります。",
+      "q": "静かなひとときのあと、いつもよりやさしくなれたことはありますか。"
+    }
+  },
+  {
+    "n": 8,
+    "id": "asha",
+    "sanskrit": "Āśā",
+    "zhName": "休捨優婆夷",
+    "ref": "T279, fascicle 64",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_064",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-10"
+    ],
+    "scene": "garden",
+    "figure": "laywoman",
+    "tint": "#c98a9b",
+    "en": {
+      "name": "Asha, a laywoman of the great garden",
+      "place": "Samantavyuha Park, by the ocean tide",
+      "story": "Asha lived in a park full of flowering trees, clear pools and sweet scents. People came to her from every direction, and those who saw her felt their troubles grow lighter.\n\nSudhana asked how long she had been following the path. She remembered serving Buddha after Buddha, life after life, further back than she could count. Then he asked when she would finish. Asha answered that a bodhisattva does not make the great wish for one being, or for a hundred, or for one world only, but for all of them without leaving anyone out. \"When every world has been made pure, and every being's troubles have ended, then my wish will be complete,\" she said. She sent him next to a hermit in the forest.",
+      "gate": "The banner of peace without sorrow: a wish that ends only when everyone's suffering ends.",
+      "explain": "A wish that includes everyone does not have to be heavy. It can give us courage, because we are never working only for ourselves.",
+      "q": "Who could you include in your good wishes today that you usually forget?"
+    },
+    "zh-Hans": {
+      "name": "休舍优婆夷，住在大园林中的女居士",
+      "place": "海潮处，普庄严园",
+      "story": "休舍优婆夷住在一座美丽的园林里，有开满花的树、清澈的水池和阵阵清香。四面八方的人都来见她，见到她的人，心中的烦恼便减轻了。\n\n善财问她修行多久了。她说，自己曾在一位又一位佛前学习，久远得数也数不清。善财又问，什么时候才能圆满呢？她回答，菩萨发心，不是只为一个人，不是只为一百个人，也不是只为一个世界，而是为一切众生，一个也不遗漏。“所有世界都清净了，所有众生的烦恼都除尽了，我的愿才圆满。”最后，她请善财去林中拜访一位仙人。",
+      "gate": "离忧安隐幢解脱门：众生的烦恼除尽，我的愿才圆满。",
+      "explain": "把所有人都放进愿望里，并不一定沉重。知道自己不只为自己努力，反而会生出勇气。",
+      "q": "今天，你可以把哪一位平常忘记的人放进祝福里？"
+    },
+    "zh-Hant": {
+      "name": "休捨優婆夷，住在大園林中的女居士",
+      "place": "海潮處，普莊嚴園",
+      "story": "休捨優婆夷住在一座美麗的園林裡，有開滿花的樹、清澈的水池和陣陣清香。四面八方的人都來見她，見到她的人，心中的煩惱便減輕了。\n\n善財問她修行多久了。她說，自己曾在一位又一位佛前學習，久遠得數也數不清。善財又問，什麼時候才能圓滿呢？她回答，菩薩發心，不是只為一個人，不是只為一百個人，也不是只為一個世界，而是為一切眾生，一個也不遺漏。「所有世界都清淨了，所有眾生的煩惱都除盡了，我的願才圓滿。」最後，她請善財去林中拜訪一位仙人。",
+      "gate": "離憂安隱幢解脫門：眾生的煩惱除盡，我的願才圓滿。",
+      "explain": "把所有人都放進願望裡，並不一定沉重。知道自己不只為自己努力，反而會生出勇氣。",
+      "q": "今天，你可以把哪一位平常忘記的人放進祝福裡？"
+    },
+    "ms": {
+      "name": "Asha, wanita awam di taman besar",
+      "place": "Taman Samantavyuha, di tepi pasang surut laut",
+      "story": "Asha tinggal di sebuah taman yang dipenuhi pokok berbunga, kolam jernih dan haruman yang wangi. Orang datang kepadanya dari segenap arah, dan mereka yang melihatnya berasa beban hati mereka semakin ringan.\n\nSudhana bertanya sudah berapa lama beliau mengikuti jalan ini. Asha teringat bahawa beliau telah berkhidmat kepada para Buddha, seorang demi seorang, sejak masa yang tidak terkira. Sudhana bertanya pula bila ia akan selesai. Asha menjawab bahawa bodhisattva tidak berazam untuk seorang, seratus orang atau satu dunia sahaja, tetapi untuk semua makhluk tanpa meninggalkan sesiapa. \"Apabila setiap dunia menjadi suci dan penderitaan semua makhluk berakhir, barulah hasrat saya sempurna.\" Beliau lalu menyuruhnya menemui seorang pertapa di hutan.",
+      "gate": "Panji kedamaian tanpa dukacita: hasrat yang selesai hanya apabila penderitaan semua makhluk berakhir.",
+      "explain": "Hasrat yang merangkumi semua orang tidak semestinya berat. Ia boleh memberi keberanian kerana kita bukan berusaha untuk diri sendiri sahaja.",
+      "q": "Siapakah yang biasanya anda lupakan, tetapi boleh disertakan dalam doa baik anda hari ini?"
+    },
+    "ko": {
+      "name": "휴사 우바이, 큰 동산에 사는 여성 재가 수행자",
+      "place": "해조처의 보장엄 동산",
+      "story": "휴사 우바이는 꽃나무와 맑은 연못, 좋은 향기가 가득한 동산에 살았습니다. 사방에서 사람들이 찾아왔고, 그를 만난 이들은 마음의 괴로움이 가벼워졌습니다.\n\n선재는 수행한 지 얼마나 되었는지 물었습니다. 휴사는 헤아릴 수 없이 오랜 세월 동안 수많은 부처님 곁에서 배웠다고 했습니다. 언제 다 이루게 되느냐고 묻자, 보살은 한 사람이나 백 사람, 한 세계만을 위해 마음을 내지 않고 모든 중생을 한 명도 빠뜨리지 않고 위한다고 답했습니다. \"모든 세계가 맑아지고 모든 중생의 번뇌가 다할 때, 저의 원도 끝날 것입니다.\" 그리고 숲속의 선인을 찾아가라고 했습니다.",
+      "gate": "근심을 떠난 편안한 깃발의 해탈문으로, 모든 중생의 번뇌가 다해야 원이 이루어집니다.",
+      "explain": "모두를 품는 바람이 꼭 무거운 것은 아닙니다. 나만을 위한 일이 아니라는 생각이 용기를 주기도 합니다.",
+      "q": "평소에 잊고 지내던 누구를 오늘의 좋은 바람 속에 넣어 볼까요?"
+    },
+    "ja": {
+      "name": "休捨優婆夷（きゅうしゃうばい）、大きな園に住む在家の女性",
+      "place": "海潮のほとり、普荘厳園",
+      "story": "休捨優婆夷は、花の咲く木々と澄んだ池、よい香りに満ちた園に住んでいました。四方から人が訪れ、彼女に会った人は心の悩みが軽くなりました。\n\n善財は、修行してどれくらいになるのかと尋ねました。彼女は、数えきれない昔から、次々と多くの仏さまのもとで学んできたと答えました。いつ成しとげられるのかと問うと、菩薩は一人のため、百人のため、一つの世界のためだけに心を起こすのではなく、すべての生きものを一人も残さず思うのだと語りました。「すべての世界が清まり、みなの煩悩が尽きたとき、私の願いも満ちるのです。」そして林に住む仙人を訪ねるよう勧めました。",
+      "gate": "離憂安穏幢の解脱門。すべての生きものの煩悩が尽きてこそ、願いが満ちること。",
+      "explain": "みんなを含む願いは、重荷とはかぎりません。自分だけのためではないと思うと、勇気がわくこともあります。",
+      "q": "ふだん忘れがちなだれを、今日のよい願いの中に入れてみますか。"
+    }
+  },
+  {
+    "n": 9,
+    "id": "bhishmottaranirghosha",
+    "sanskrit": "Bhīṣmottaranirghoṣa",
+    "zhName": "毘目瞿沙仙人",
+    "ref": "T279, fascicle 64",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_064",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-11"
+    ],
+    "scene": "forest",
+    "figure": "ascetic",
+    "tint": "#7c8f4e",
+    "en": {
+      "name": "Bhishmottaranirghosha, a hermit sage",
+      "place": "A great forest in the land of Nalayu",
+      "story": "In a forest of blossoms, fruit trees and sandalwood, Sudhana found an old hermit sitting on a mat of grass. Ten thousand students sat around him, dressed in deerskin, bark or woven grass. The hermit praised Sudhana's good intention to them all, and they welcomed the boy with flowers.\n\nThen the hermit stretched out his right hand, stroked Sudhana's head and took him by the hand. At once Sudhana saw himself in worlds far away, before countless Buddhas, hearing and understanding every word they taught. When the hermit let go, he was back where he had been standing. \"Do you remember?\" the hermit asked. \"Yes,\" said Sudhana, \"thanks to the power of a good teacher.\" The hermit sent him on to the brahmin Jayoshmayatana.",
+      "gate": "The banner that cannot be defeated: with a good teacher's guidance, the mind can open to worlds beyond its own.",
+      "explain": "Sometimes one person's kindness and trust can show us how much more there is to see.",
+      "q": "Whose helping hand has opened a new world for you?"
+    },
+    "zh-Hans": {
+      "name": "毘目瞿沙仙人，林中的修行人",
+      "place": "那罗素国的大森林",
+      "story": "在开满花、结满果，又有栴檀树的森林里，善财找到一位坐在草席上的老仙人。一万名弟子围着他，有的披鹿皮，有的穿树皮，有的用草编成衣服。仙人向大家称赞善财的善心，弟子们便散花欢迎他。\n\n仙人伸出右手，摸摸善财的头，又握住他的手。刹那间，善财看见自己来到遥远的世界，在无数佛前听法，每一句都听得明白。仙人一放手，他又回到了原来的地方。“你记得吗？”仙人问。善财说：“记得，这是善知识的力量。”仙人接着请他去见胜热婆罗门。",
+      "gate": "菩萨无胜幢解脱：在善知识的引导下，心可以看见更广大的世界。",
+      "explain": "有时候，一个人的善意与信任，就能让我们知道世界原来那么大。",
+      "q": "谁曾经伸出手，为你打开一个新的世界？"
+    },
+    "zh-Hant": {
+      "name": "毘目瞿沙仙人，林中的修行人",
+      "place": "那羅素國的大森林",
+      "story": "在開滿花、結滿果，又有栴檀樹的森林裡，善財找到一位坐在草席上的老仙人。一萬名弟子圍着他，有的披鹿皮，有的穿樹皮，有的用草編成衣服。仙人向大家稱讚善財的善心，弟子們便散花歡迎他。\n\n仙人伸出右手，摸摸善財的頭，又握住他的手。剎那間，善財看見自己來到遙遠的世界，在無數佛前聽法，每一句都聽得明白。仙人一放手，他又回到了原來的地方。「你記得嗎？」仙人問。善財說：「記得，這是善知識的力量。」仙人接着請他去見勝熱婆羅門。",
+      "gate": "菩薩無勝幢解脫：在善知識的引導下，心可以看見更廣大的世界。",
+      "explain": "有時候，一個人的善意與信任，就能讓我們知道世界原來那麼大。",
+      "q": "誰曾經伸出手，為你打開一個新的世界？"
+    },
+    "ms": {
+      "name": "Bhishmottaranirghosha, seorang pertapa",
+      "place": "Hutan besar di negeri Nalayu",
+      "story": "Di sebuah hutan yang penuh bunga, pokok buah dan cendana, Sudhana menemui seorang pertapa yang duduk di atas hamparan rumput. Sepuluh ribu murid mengelilinginya, berpakaian kulit rusa, kulit kayu atau anyaman rumput. Pertapa itu memuji niat baik Sudhana di hadapan mereka, lalu mereka menyambutnya dengan bunga.\n\nPertapa itu menghulurkan tangan kanannya, mengusap kepala Sudhana dan memegang tangannya. Serta-merta Sudhana melihat dirinya berada di dunia-dunia yang jauh, di hadapan para Buddha yang tidak terkira, mendengar dan memahami setiap kata. Apabila tangannya dilepaskan, dia kembali ke tempat asalnya. \"Adakah kamu ingat?\" tanya pertapa itu. \"Ya, berkat kekuatan guru yang baik,\" jawab Sudhana. Pertapa itu menyuruhnya menemui brahmin Jayoshmayatana.",
+      "gate": "Panji yang tidak dapat dikalahkan: dengan bimbingan guru yang baik, minda dapat terbuka kepada dunia yang lebih luas.",
+      "explain": "Kadangkala kebaikan dan kepercayaan seseorang menunjukkan kepada kita betapa banyak lagi yang boleh dilihat.",
+      "q": "Tangan siapakah yang pernah membuka dunia baharu untuk anda?"
+    },
+    "ko": {
+      "name": "비목구사 선인, 숲속의 수행자",
+      "place": "나라소국의 큰 숲",
+      "story": "꽃과 열매, 전단향나무가 가득한 숲에서 선재는 풀을 깔고 앉은 선인을 만났습니다. 만 명의 제자가 사슴 가죽이나 나무껍질, 풀로 엮은 옷을 입고 둘러앉아 있었습니다. 선인이 제자들 앞에서 선재의 착한 뜻을 칭찬하자, 모두 꽃을 뿌리며 반겨 주었습니다.\n\n선인은 오른손을 뻗어 선재의 머리를 쓰다듬고 손을 잡았습니다. 그 순간 선재는 자신이 머나먼 세계의 수많은 부처님 앞에서 가르침을 듣고 모두 이해하는 모습을 보았습니다. 선인이 손을 놓자 다시 제자리에 돌아와 있었습니다. \"기억합니까?\" 하고 묻자 선재는 \"네, 선지식의 힘입니다.\" 하고 대답했습니다. 선인은 승열바라문을 찾아가라고 했습니다.",
+      "gate": "보살의 무승당 해탈로, 선지식이 이끌어 주면 마음이 더 넓은 세계를 볼 수 있습니다.",
+      "explain": "때로는 한 사람의 친절과 믿음이 세상이 얼마나 넓은지를 알려 줍니다.",
+      "q": "누가 손을 내밀어 새로운 세계를 열어 주었나요?"
+    },
+    "ja": {
+      "name": "毘目瞿沙仙人（びもくくしゃせんにん）、林に住む修行者",
+      "place": "那羅素国の大きな森",
+      "story": "花や果実、栴檀の木に満ちた森で、善財は草を敷いて座る仙人に出会いました。鹿の皮や木の皮、草で編んだ衣を着た一万人の弟子が、そのまわりを囲んでいました。仙人がみなの前で善財の志をほめると、弟子たちは花を散らして迎えました。\n\n仙人は右手を伸ばして善財の頭をなで、その手を取りました。すると善財は、はるか遠い世界の数えきれない仏さまの前で教えを聞き、すべてを理解している自分を見ました。仙人が手を放すと、もとの場所に戻っていました。「覚えていますか」と問われ、「はい、善知識のお力です」と答えました。仙人は勝熱婆羅門を訪ねるよう勧めました。",
+      "gate": "菩薩の無勝幢解脱。善知識の導きによって、心がより広い世界へ開かれること。",
+      "explain": "一人の親切と信頼が、世界の広さを教えてくれることがあります。",
+      "q": "あなたに手を差しのべ、新しい世界を開いてくれたのはだれですか。"
+    }
+  },
+  {
+    "n": 10,
+    "id": "jayoshmayatana",
+    "sanskrit": "Jayoṣmāyatana",
+    "zhName": "勝熱婆羅門",
+    "ref": "T279, fascicle 64",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_064",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-12"
+    ],
+    "scene": "mountain",
+    "figure": "brahmin",
+    "tint": "#c4552d",
+    "en": {
+      "name": "Jayoshmayatana, a brahmin of fierce practice",
+      "place": "The village of Ishana",
+      "story": "This was the visit that frightened Sudhana most. The brahmin lived among blazing fires beside a steep and dangerous mountain, and he told the boy to climb it and leap. Sudhana held back. \"Is this really a good teacher,\" he wondered, \"or someone who wants to harm me?\"\n\nThen voices from the sky spoke up for the brahmin, telling how his teaching had freed many from pride. Sudhana apologised for his suspicion. In the story he did climb and leap, and before the flames could touch him his mind became deeply calm, and he was unhurt. This is a wonder told in a sacred story about a wise teacher's hidden purpose. It is never something to copy. The brahmin then sent him to the girl Maitrayani.",
+      "gate": "The inexhaustible wheel: energy that burns away confusion and pride and never gives up.",
+      "explain": "The fire can be read as a picture of facing fear. In real life, being careful is wise, and a good teacher never minds honest questions.",
+      "q": "When something worries you, whom can you ask before you decide?"
+    },
+    "zh-Hans": {
+      "name": "胜热婆罗门，修行猛烈的婆罗门",
+      "place": "伊沙那聚落",
+      "story": "这是最让善财害怕的一次参访。婆罗门住在熊熊火焰之间，旁边有一座高耸险峻的山。他要善财登上山顶，再跳下去。善财犹豫了：“他真的是善知识吗？还是想要害我呢？”\n\n这时，空中传来许多声音，述说这位婆罗门怎样帮助他们放下骄傲。善财为自己的怀疑道歉。经中说，他登山跳下，还没碰到火焰，心已进入深深的安定，一点也没有受伤。这是经典里的神奇故事，说的是智者隐藏的用意，现实中绝对不可以模仿。之后，婆罗门请他去见慈行童女。",
+      "gate": "菩萨无尽轮解脱：以不退的精进，烧尽迷惑与骄慢。",
+      "explain": "火可以看作面对恐惧的比喻。在生活里，小心是有智慧的，真正的好老师也不怕我们诚实发问。",
+      "q": "遇到让你不安的事，做决定以前可以先问谁？"
+    },
+    "zh-Hant": {
+      "name": "勝熱婆羅門，修行猛烈的婆羅門",
+      "place": "伊沙那聚落",
+      "story": "這是最讓善財害怕的一次參訪。婆羅門住在熊熊火焰之間，旁邊有一座高聳險峻的山。他要善財登上山頂，再跳下去。善財猶豫了：「他真的是善知識嗎？還是想要害我呢？」\n\n這時，空中傳來許多聲音，述說這位婆羅門怎樣幫助他們放下驕傲。善財為自己的懷疑道歉。經中說，他登山跳下，還沒碰到火焰，心已進入深深的安定，一點也沒有受傷。這是經典裡的神奇故事，說的是智者隱藏的用意，現實中絕對不可以模仿。之後，婆羅門請他去見慈行童女。",
+      "gate": "菩薩無盡輪解脫：以不退的精進，燒盡迷惑與驕慢。",
+      "explain": "火可以看作面對恐懼的比喻。在生活裡，小心是有智慧的，真正的好老師也不怕我們誠實發問。",
+      "q": "遇到讓你不安的事，做決定以前可以先問誰？"
+    },
+    "ms": {
+      "name": "Jayoshmayatana, seorang brahmin dengan amalan yang keras",
+      "place": "Kampung Ishana",
+      "story": "Inilah lawatan yang paling menakutkan Sudhana. Brahmin itu tinggal di tengah api yang marak, di sisi sebuah gunung yang curam dan berbahaya. Dia menyuruh budak itu mendaki lalu melompat. Sudhana teragak-agak. \"Benarkah dia guru yang baik, atau orang yang mahu mencelakakan saya?\"\n\nKemudian suara-suara dari langit membela brahmin itu dan menceritakan bagaimana ajarannya telah membebaskan ramai daripada keangkuhan. Sudhana meminta maaf atas syak wasangkanya. Dalam kisah ini, dia mendaki dan melompat, tetapi sebelum api menyentuhnya, mindanya menjadi amat tenang dan dia tidak cedera. Ini keajaiban dalam kisah suci tentang tujuan tersembunyi seorang guru bijaksana, dan tidak boleh sekali-kali ditiru. Brahmin itu kemudian menyuruhnya menemui gadis Maitrayani.",
+      "gate": "Roda yang tidak berkesudahan: semangat yang membakar kekeliruan dan keangkuhan serta tidak pernah mengalah.",
+      "explain": "Api itu boleh difahami sebagai gambaran menghadapi ketakutan. Dalam kehidupan sebenar, berhati-hati itu bijak, dan guru yang baik tidak keberatan dengan soalan yang jujur.",
+      "q": "Apabila ada perkara yang merisaukan anda, siapakah yang boleh anda tanya sebelum membuat keputusan?"
+    },
+    "ko": {
+      "name": "승열바라문, 매섭게 수행하는 바라문",
+      "place": "이사나 마을",
+      "story": "선재가 가장 두려워했던 만남입니다. 바라문은 타오르는 불길 사이, 높고 험한 산 곁에서 지내고 있었습니다. 그는 선재에게 산에 올라 뛰어내리라고 했습니다. 선재는 망설였습니다. '정말 선지식일까, 아니면 나를 해치려는 사람일까?'\n\n그때 하늘에서 여러 목소리가 들려와, 바라문의 가르침 덕분에 교만을 버릴 수 있었다고 말해 주었습니다. 선재는 의심한 것을 뉘우쳤습니다. 경전에서 선재는 산에서 몸을 던지지만, 불길에 닿기도 전에 마음이 깊이 고요해져 조금도 다치지 않습니다. 이것은 지혜로운 스승의 숨은 뜻을 전하는 경전 속 신비한 이야기이며, 절대로 따라 해서는 안 됩니다. 바라문은 자행동녀를 찾아가라고 했습니다.",
+      "gate": "보살의 무진륜 해탈로, 물러서지 않는 정진이 미혹과 교만을 태워 없앱니다.",
+      "explain": "불은 두려움과 마주하는 일을 빗댄 그림으로 볼 수 있습니다. 실제 삶에서는 조심하는 것이 지혜이며, 좋은 스승은 솔직한 질문을 꺼리지 않습니다.",
+      "q": "걱정되는 일이 있을 때, 결정하기 전에 누구에게 물어볼 수 있나요?"
+    },
+    "ja": {
+      "name": "勝熱婆羅門（しょうねつばらもん）、激しい修行をする婆羅門",
+      "place": "伊沙那の村",
+      "story": "善財がいちばん恐れた出会いでした。婆羅門は燃えさかる火の中、けわしく危険な山のそばにいて、山に登って飛び降りるよう善財に言いました。善財はためらいました。「この人は本当に善知識だろうか。私を傷つけようとしているのだろうか。」\n\nすると空から多くの声が聞こえ、この婆羅門の教えのおかげで慢心を離れられたと語りました。善財は疑ったことをわびました。経典では、善財は山に登って身を投げますが、炎に触れる前に心が深く静まり、けがもありませんでした。これは賢い師の隠れた意図を伝える経典の不思議な物語で、決してまねをしてはいけません。婆羅門は次に慈行童女を訪ねるよう勧めました。",
+      "gate": "菩薩の無尽輪解脱。退くことのない精進で、迷いと慢心を焼き尽くすこと。",
+      "explain": "火は、恐れと向き合うことのたとえとして読めます。実際の生活では用心することが賢明で、よい先生は正直な質問をいやがりません。",
+      "q": "不安なことがあるとき、決める前にだれに相談できますか。"
+    }
+  },
+  {
+    "n": 11,
+    "id": "maitrayani",
+    "sanskrit": "Maitrāyaṇī",
+    "zhName": "慈行童女",
+    "ref": "T279, fascicle 65",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_065",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-13"
+    ],
+    "scene": "palace",
+    "figure": "girl",
+    "tint": "#d08fa8",
+    "en": {
+      "name": "Maitrayani, a princess who teaches",
+      "place": "The city of Simhavijrimbhita, the Lion's Stretch",
+      "story": "Maitrayani was a king's daughter who taught in a shining palace. Sudhana wondered whether he would be allowed in, but he saw crowds walking through the open gates to hear her. \"Nobody is stopped here,\" he thought, \"so I may enter too.\"\n\nThe palace had crystal floors, pillars of blue gemstone and hundreds of golden bells. Maitrayani told him simply, \"Look around.\" When Sudhana looked closely, he found that every wall, every mirror and even every little bell reflected all the Buddhas, from their first good wish to their awakening. She said she had learned this gate from Buddhas as many as the sands of thirty-six Ganges rivers, and each had shown her a different way in. Then she told him about a young monk named Sudarshana.",
+      "gate": "The perfection of wisdom that adorns everything: each thing can reflect the whole path to awakening.",
+      "explain": "There can be many doors into the same truth. Ordinary things around us may teach us something, if we look with care.",
+      "q": "What ordinary thing near you could teach you something today?"
+    },
+    "zh-Hans": {
+      "name": "慈行童女，说法的公主",
+      "place": "师子奋迅城",
+      "story": "慈行童女是国王的女儿，在明亮的宫殿里说法。善财起初不知道自己能不能进去，后来看见许多人走进敞开的宫门听法，心想：“这里没有阻挡任何人，我也可以进去。”\n\n宫殿以水晶铺地，以琉璃为柱，还挂着许多金铃。童女只对他说：“你看看我的宫殿。”善财仔细一看，发现每一面墙、每一面镜子，甚至每一个小铃铛里，都映现出诸佛从发心到成佛的经过。童女说，她在多如三十六条恒河沙数的佛前学习这个法门，每一位佛都教她不同的入门方法。最后，她介绍善财去见年轻的善见比丘。",
+      "gate": "般若波罗蜜普庄严门：每一样事物，都能映现成佛的道路。",
+      "explain": "通向同一个真理，可以有许多扇门。用心去看，身边平常的东西也可能教我们一些道理。",
+      "q": "今天，身边哪一样平常的东西能教你一点什么？"
+    },
+    "zh-Hant": {
+      "name": "慈行童女，說法的公主",
+      "place": "師子奮迅城",
+      "story": "慈行童女是國王的女兒，在明亮的宮殿裡說法。善財起初不知道自己能不能進去，後來看見許多人走進敞開的宮門聽法，心想：「這裡沒有阻擋任何人，我也可以進去。」\n\n宮殿以水晶鋪地，以琉璃為柱，還掛着許多金鈴。童女只對他說：「你看看我的宮殿。」善財仔細一看，發現每一面牆、每一面鏡子，甚至每一個小鈴鐺裡，都映現出諸佛從發心到成佛的經過。童女說，她在多如三十六條恒河沙數的佛前學習這個法門，每一位佛都教她不同的入門方法。最後，她介紹善財去見年輕的善見比丘。",
+      "gate": "般若波羅蜜普莊嚴門：每一樣事物，都能映現成佛的道路。",
+      "explain": "通向同一個真理，可以有許多扇門。用心去看，身邊平常的東西也可能教我們一些道理。",
+      "q": "今天，身邊哪一樣平常的東西能教你一點什麼？"
+    },
+    "ms": {
+      "name": "Maitrayani, seorang puteri yang mengajar",
+      "place": "Kota Simhavijrimbhita, Regangan Singa",
+      "story": "Maitrayani ialah puteri raja yang mengajar di sebuah istana yang bercahaya. Sudhana tertanya-tanya sama ada dia dibenarkan masuk, tetapi dia melihat orang ramai melangkah melalui pintu yang terbuka untuk mendengar ajarannya. \"Tiada sesiapa dihalang di sini,\" fikirnya, \"jadi saya juga boleh masuk.\"\n\nIstana itu berlantai kristal, bertiang permata biru dan dihiasi banyak loceng emas. Maitrayani hanya berkata, \"Lihatlah sekeliling.\" Apabila Sudhana melihat dengan teliti, setiap dinding, cermin dan loceng kecil memantulkan semua Buddha, daripada hasrat baik mereka yang pertama hingga mencapai kesedaran. Beliau telah mempelajari pintu ini daripada para Buddha sebanyak pasir tiga puluh enam Sungai Ganges, dan setiap seorang menunjukkan jalan masuk yang berlainan. Kemudian beliau memperkenalkan sami muda bernama Sudarshana.",
+      "gate": "Kesempurnaan kebijaksanaan yang menghiasi segalanya: setiap benda dapat memantulkan seluruh jalan ke arah kesedaran.",
+      "explain": "Mungkin ada banyak pintu menuju kebenaran yang sama. Benda biasa di sekeliling kita pun boleh mengajar sesuatu jika kita melihat dengan teliti.",
+      "q": "Apakah benda biasa berhampiran anda yang boleh mengajar anda sesuatu hari ini?"
+    },
+    "ko": {
+      "name": "자행동녀, 가르침을 펴는 공주",
+      "place": "사자분신성",
+      "story": "자행동녀는 왕의 딸로, 빛나는 궁전에서 가르침을 펴고 있었습니다. 선재는 들어가도 되는지 망설였지만, 많은 사람이 열린 문으로 들어가는 것을 보고 생각했습니다. '여기서는 아무도 막지 않으니 나도 들어가도 되겠구나.'\n\n궁전은 수정 바닥과 유리 기둥, 수많은 금방울로 꾸며져 있었습니다. 자행동녀는 \"이 궁전을 살펴보세요.\"라고만 말했습니다. 자세히 보니 벽과 거울, 작은 방울 하나하나마다 부처님들이 처음 마음을 낸 때부터 깨달음을 이룰 때까지의 모습이 비치고 있었습니다. 자행동녀는 서른여섯 갠지스강의 모래처럼 많은 부처님께 이 법문을 배웠는데, 부처님마다 다른 길로 이끌어 주셨다고 했습니다. 그리고 젊은 선견비구를 소개해 주었습니다.",
+      "gate": "반야바라밀로 두루 장엄하는 문으로, 사물 하나하나에 깨달음의 길이 비칩니다.",
+      "explain": "같은 진리로 들어가는 문은 여럿일 수 있습니다. 주변의 평범한 것도 찬찬히 보면 무언가를 가르쳐 줄지 모릅니다.",
+      "q": "오늘 곁에 있는 평범한 물건에서 무엇을 배울 수 있을까요?"
+    },
+    "ja": {
+      "name": "慈行童女（じぎょうどうにょ）、教えを説く王女",
+      "place": "師子奮迅城",
+      "story": "慈行童女は王の娘で、輝く宮殿で教えを説いていました。善財は入ってよいのか迷いましたが、大勢の人が開いた門を通っていくのを見て思いました。「ここではだれも止められない。私も入ってよいのだ。」\n\n宮殿の床は水晶、柱は瑠璃で、たくさんの金の鈴が下がっていました。童女はただ「私の宮殿をごらんなさい」と言いました。よく見ると、壁にも鏡にも小さな鈴の一つ一つにも、仏さま方が初めて志を起こしてから悟りを開くまでの姿が映っていました。童女は、ガンジス川三十六本分の砂の数ほどの仏さまからこの法門を学び、それぞれ違う入り口を教わったと語りました。そして若い善見比丘を紹介しました。",
+      "gate": "般若波羅蜜普荘厳の門。一つ一つのものに、悟りへの道が映っていること。",
+      "explain": "同じ真理へ入る門は、いくつもあるのかもしれません。身近なものも、ていねいに見れば何かを教えてくれます。",
+      "q": "今日、身のまわりのありふれたものから何を学べそうですか。"
+    }
+  },
+  {
+    "n": 12,
+    "id": "sudarshana",
+    "sanskrit": "Sudarśana",
+    "zhName": "善見比丘",
+    "ref": "T279, fascicle 65",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_065",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-14"
+    ],
+    "scene": "forest",
+    "figure": "monk",
+    "tint": "#4f8a5b",
+    "en": {
+      "name": "Sudarshana, a young monk",
+      "place": "A woodland in the land of Trinayana, the Three Eyes",
+      "story": "Sudhana searched towns, markets, hills and valleys before he found Sudarshana walking in a wood. The monk was young and handsome, and his mind was as calm as the ocean. He walked neither too fast nor too slowly, paying attention to every step.\n\n\"I am still young, and I left home only recently,\" Sudarshana told him. And yet, he said, in this very life he had practised under Buddhas as many as the sands of thirty-eight Ganges rivers, sometimes for a day and a night, sometimes for ages beyond counting. While he walked, every direction became clear to him in a single moment. He called himself someone who knew only one lamp of wisdom. Then he sent Sudhana to find a boy who was playing by a river.",
+      "gate": "The lamp of following along: a light of wisdom that is never put out.",
+      "explain": "It is not only age that makes someone wise. Walking with attention, step by step, is something anyone can try.",
+      "q": "Could you walk a short way today, noticing each step?"
+    },
+    "zh-Hans": {
+      "name": "善见比丘，年轻的出家人",
+      "place": "三眼国的树林",
+      "story": "善财走遍城镇、市集、高山和河谷，最后在树林里找到正在行走的善见比丘。这位比丘年轻俊美，内心却像大海一样平静。他走得不快也不慢，每一步都清清楚楚。\n\n“我年纪还轻，出家也不久。”善见比丘说。可是他又说，在这一生中，他曾在多如三十八条恒河沙数的佛前修行，有时一天一夜，有时久得无法计算。当他行走时，十方世界在一念之间都清楚地现前。他谦虚地说，自己只知道这一盏智慧的灯。然后，他请善财去河边，找一位正在玩沙的童子。",
+      "gate": "菩萨随顺灯解脱门：智慧的灯，常明不灭。",
+      "explain": "智慧不只看年纪。专心地走，一步一步地走，每个人都可以试试。",
+      "q": "今天，你能不能专心走一小段路，留意每一步？"
+    },
+    "zh-Hant": {
+      "name": "善見比丘，年輕的出家人",
+      "place": "三眼國的樹林",
+      "story": "善財走遍城鎮、市集、高山和河谷，最後在樹林裡找到正在行走的善見比丘。這位比丘年輕俊美，內心卻像大海一樣平靜。他走得不快也不慢，每一步都清清楚楚。\n\n「我年紀還輕，出家也不久。」善見比丘說。可是他又說，在這一生中，他曾在多如三十八條恒河沙數的佛前修行，有時一天一夜，有時久得無法計算。當他行走時，十方世界在一念之間都清楚地現前。他謙虛地說，自己只知道這一盞智慧的燈。然後，他請善財去河邊，找一位正在玩沙的童子。",
+      "gate": "菩薩隨順燈解脫門：智慧的燈，常明不滅。",
+      "explain": "智慧不只看年紀。專心地走，一步一步地走，每個人都可以試試。",
+      "q": "今天，你能不能專心走一小段路，留意每一步？"
+    },
+    "ms": {
+      "name": "Sudarshana, seorang sami muda",
+      "place": "Sebuah hutan di negeri Trinayana, Tiga Mata",
+      "story": "Sudhana mencari di bandar, pasar, bukit dan lembah sebelum menemui Sudarshana yang sedang berjalan di dalam hutan. Sami itu muda dan kacak, manakala mindanya setenang lautan. Beliau berjalan tidak terlalu laju dan tidak terlalu perlahan, memberi perhatian kepada setiap langkah.\n\n\"Saya masih muda, dan baru sahaja meninggalkan rumah,\" katanya. Namun, dalam kehidupan ini juga beliau telah beramal di bawah para Buddha sebanyak pasir tiga puluh lapan Sungai Ganges, ada kalanya sehari semalam, ada kalanya selama zaman yang tidak terkira. Ketika beliau berjalan, segenap penjuru menjadi jelas dalam sekelip mata. Beliau berkata bahawa beliau hanya mengenal satu pelita kebijaksanaan. Kemudian beliau menyuruh Sudhana mencari seorang budak yang sedang bermain di tepi sungai.",
+      "gate": "Pelita yang mengikut keadaan: cahaya kebijaksanaan yang tidak pernah padam.",
+      "explain": "Kebijaksanaan bukan soal usia sahaja. Berjalan dengan penuh perhatian, selangkah demi selangkah, boleh dicuba oleh sesiapa sahaja.",
+      "q": "Bolehkah anda berjalan sebentar hari ini sambil menyedari setiap langkah?"
+    },
+    "ko": {
+      "name": "선견비구, 젊은 스님",
+      "place": "삼안국의 숲",
+      "story": "선재는 도시와 시장, 산과 골짜기를 두루 찾아다닌 끝에 숲에서 걷고 있는 선견비구를 만났습니다. 스님은 젊고 용모가 단정했으며, 마음은 바다처럼 고요했습니다. 너무 빠르지도 느리지도 않게, 한 걸음 한 걸음 살피며 걷고 있었습니다.\n\n\"저는 아직 나이가 어리고 출가한 지도 얼마 되지 않았습니다.\" 하지만 스님은 이번 생에 서른여덟 갠지스강의 모래처럼 많은 부처님 곁에서, 때로는 하루 밤낮을, 때로는 헤아릴 수 없는 세월을 수행했다고 했습니다. 걸을 때면 한 생각 사이에 시방이 모두 또렷이 나타난다고도 했습니다. 그러면서 자신은 이 지혜의 등불 하나만 알 뿐이라고 겸손히 말하고, 강가에서 노는 동자를 찾아가라고 했습니다.",
+      "gate": "보살의 수순등 해탈문으로, 꺼지지 않는 지혜의 등불입니다.",
+      "explain": "지혜는 나이로만 정해지지 않습니다. 마음을 모아 한 걸음씩 걷는 일은 누구나 해 볼 수 있습니다.",
+      "q": "오늘 잠깐이라도 걸음 하나하나를 느끼며 걸어 볼 수 있을까요?"
+    },
+    "ja": {
+      "name": "善見比丘（ぜんけんびく）、若い僧",
+      "place": "三眼国の林",
+      "story": "善財は町や市場、山や谷を探し歩き、林の中を歩いている善見比丘を見つけました。比丘は若く美しい姿で、心は海のように静かでした。速すぎず遅すぎず、一歩一歩に気を配りながら歩いていました。\n\n「私はまだ若く、出家して間もない身です。」そう言いながらも比丘は、この一生のうちに、ガンジス川三十八本分の砂の数ほどの仏さまのもとで修行し、あるときは一昼夜、あるときは数えきれない長い時を過ごしたと語りました。歩いているとき、十方が一瞬のうちに明らかに現れるのだともいいます。それでも自分が知るのはこの智慧の灯一つだけだと言い、川辺で遊ぶ童子を訪ねるよう勧めました。",
+      "gate": "菩薩の随順灯解脱門。消えることのない智慧の灯。",
+      "explain": "智慧は年齢だけでは決まりません。心を込めて一歩ずつ歩くことは、だれでも試せます。",
+      "q": "今日、少しの距離を、一歩一歩感じながら歩いてみませんか。"
+    }
+  },
+  {
+    "n": 13,
+    "id": "indriyeshvara",
+    "sanskrit": "Indriyeśvara",
+    "zhName": "自在主童子",
+    "ref": "T279, fascicle 65",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_065",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-15"
+    ],
+    "scene": "river",
+    "figure": "boy",
+    "tint": "#d2a65a",
+    "en": {
+      "name": "Indriyeshvara, a boy playing in the sand",
+      "place": "A river island in the land of Sumukha",
+      "story": "On the bank of a river, ten thousand children were playing in the sand. Among them was Indriyeshvara, the teacher Sudhana had come to find. Sudhana bowed to the boy as respectfully as he had bowed to old and famous teachers.\n\nIndriyeshvara told him that he had studied writing, numbers and seals with Manjushri. From this he had learned many useful skills: healing illnesses, building towns and houses, farming and trading. He could also work out enormous numbers, and could even tell how many grains lay in a great heap of sand. He taught these things to others so that they too would grow. Then he told Sudhana about the laywoman Prabhuta.",
+      "gate": "The light of knowledge in every craft and skill, used for the good of others.",
+      "explain": "Maths, building, medicine and farming can all be part of a good life when they are used to help.",
+      "q": "Which of your skills, even a small one, could help someone this week?"
+    },
+    "zh-Hans": {
+      "name": "自在主童子，在沙滩上玩耍的孩子",
+      "place": "名闻国的河渚",
+      "story": "河边有一万个孩子正在堆沙游戏，善财要找的老师自在主童子，就在他们中间。善财向他恭敬顶礼，就像向年长而有名的老师顶礼一样。\n\n自在主说，他曾跟文殊菩萨学习书写、数学和印章等学问，因此懂得许多有用的本领：医治疾病、建造城市和房屋、种田、做买卖。他还会计算极大的数目，连一大堆沙有多少粒，也能算得出来。他把这些学问教给别人，让大家一起进步。最后，他请善财去拜访具足优婆夷。",
+      "gate": "一切工巧大神通智光明法门：精通各种技艺，用来利益他人。",
+      "explain": "数学、建筑、医药、农耕，只要用来帮助人，都可以成为善的一部分。",
+      "q": "你有哪一项本领，即使很小，这个星期可以拿来帮助别人？"
+    },
+    "zh-Hant": {
+      "name": "自在主童子，在沙灘上玩耍的孩子",
+      "place": "名聞國的河渚",
+      "story": "河邊有一萬個孩子正在堆沙遊戲，善財要找的老師自在主童子，就在他們中間。善財向他恭敬頂禮，就像向年長而有名的老師頂禮一樣。\n\n自在主說，他曾跟文殊菩薩學習書寫、數學和印章等學問，因此懂得許多有用的本領：醫治疾病、建造城市和房屋、種田、做買賣。他還會計算極大的數目，連一大堆沙有多少粒，也能算得出來。他把這些學問教給別人，讓大家一起進步。最後，他請善財去拜訪具足優婆夷。",
+      "gate": "一切工巧大神通智光明法門：精通各種技藝，用來利益他人。",
+      "explain": "數學、建築、醫藥、農耕，只要用來幫助人，都可以成為善的一部分。",
+      "q": "你有哪一項本領，即使很小，這個星期可以拿來幫助別人？"
+    },
+    "ms": {
+      "name": "Indriyeshvara, budak yang bermain pasir",
+      "place": "Sebuah pulau sungai di negeri Sumukha",
+      "story": "Di tebing sungai, sepuluh ribu kanak-kanak sedang bermain pasir. Antara mereka ialah Indriyeshvara, guru yang dicari oleh Sudhana. Sudhana tunduk kepada budak itu dengan hormat yang sama seperti kepada guru yang tua dan terkenal.\n\nIndriyeshvara berkata bahawa dia pernah belajar menulis, mengira dan ilmu cap mohor daripada Manjushri. Daripada situ dia mempelajari pelbagai kemahiran berguna: merawat penyakit, membina bandar dan rumah, bertani serta berniaga. Dia juga boleh mengira angka yang amat besar, malah jumlah butir dalam timbunan pasir yang besar. Dia mengajarkan semua ini kepada orang lain supaya mereka turut maju. Kemudian dia memberitahu Sudhana tentang seorang wanita awam bernama Prabhuta.",
+      "gate": "Cahaya pengetahuan dalam segala kemahiran, digunakan untuk kebaikan orang lain.",
+      "explain": "Matematik, pembinaan, perubatan dan pertanian boleh menjadi sebahagian daripada kehidupan yang baik apabila digunakan untuk membantu.",
+      "q": "Kemahiran anda yang manakah, walaupun kecil, dapat membantu seseorang minggu ini?"
+    },
+    "ko": {
+      "name": "자재주 동자, 모래놀이를 하는 아이",
+      "place": "명문국의 강가 모래섬",
+      "story": "강가에서 만 명의 아이들이 모래를 쌓으며 놀고 있었습니다. 선재가 찾던 스승 자재주 동자도 그 속에 있었습니다. 선재는 나이 많고 이름난 스승에게 하듯이 공손히 절했습니다.\n\n자재주는 문수보살에게 글씨와 셈, 인장 등을 배웠다고 했습니다. 그 덕분에 병을 고치는 법, 도시와 집을 짓는 법, 농사와 장사 같은 쓸모 있는 재주를 많이 익혔습니다. 아주 큰 수도 셀 수 있어서, 커다란 모래 더미에 모래알이 몇 개인지도 알 수 있었습니다. 그는 이런 배움을 다른 사람들에게 가르쳐 함께 자라게 했습니다. 그리고 구족 우바이를 찾아가라고 했습니다.",
+      "gate": "온갖 기술에 통달한 지혜 광명의 법문으로, 재주를 남을 위해 씁니다.",
+      "explain": "수학, 건축, 의술, 농사도 남을 돕는 데 쓰면 좋은 삶의 일부가 됩니다.",
+      "q": "작더라도 이번 주에 누군가를 도울 수 있는 나의 재주는 무엇인가요?"
+    },
+    "ja": {
+      "name": "自在主童子（じざいしゅどうじ）、砂遊びをする子ども",
+      "place": "名聞国の川の中州",
+      "story": "川辺で一万人の子どもたちが砂遊びをしていました。善財が探していた師、自在主童子もその中にいました。善財は、年長の名高い師に対するのと同じように、うやうやしく礼拝しました。\n\n自在主は、文殊菩薩から書や算数、印の学問を習ったと話しました。そのおかげで、病を治すこと、町や家を建てること、農業や商いなど、役に立つ技をたくさん身につけました。とても大きな数も計算でき、大きな砂山の粒の数まで分かるのです。そして学んだことを人に教え、ともに成長できるようにしていました。それから具足優婆夷を訪ねるよう勧めました。",
+      "gate": "一切工巧の智光明の法門。あらゆる技に通じ、人のために役立てること。",
+      "explain": "算数も建築も医療も農業も、人を助けるために使えば、よい生き方の一部になります。",
+      "q": "小さなものでも、今週だれかの役に立てられるあなたの得意なことは何ですか。"
+    }
+  }
+]

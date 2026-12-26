@@ -1,0 +1,821 @@
+[
+  {
+    "n": 28,
+    "id": "avalokiteshvara",
+    "sanskrit": "Avalokiteśvara",
+    "zhName": "觀自在菩薩",
+    "ref": "T279, fascicle 68",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_068",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-30"
+    ],
+    "scene": "mountain",
+    "figure": "bodhisattva",
+    "tint": "#7fb2a0",
+    "en": {
+      "name": "Guanyin (Avalokiteshvara), the bodhisattva of great compassion",
+      "place": "Mount Potalaka, by the sea",
+      "story": "On the western side of Mount Potalaka, Sudhana came to a rocky valley with clear streams, thick woods and soft, sweet-smelling grass. There sat Guanyin on a diamond rock, speaking about great kindness and compassion to many bodhisattvas. Seeing the boy from afar, Guanyin called out, \"Welcome!\"\n\nGuanyin taught Sudhana the gate of great compassion. This compassion treats all beings equally and never stops. It may take the form of a gift, a gentle word, a helpful deed, or simply being beside someone as one of their own. Guanyin also spoke of a vow: to free living beings from every kind of fear, such as fear of danger, of poverty, of the dark, of being parted from those they love. Just then another bodhisattva arrived through the sky, and Guanyin asked Sudhana to go and speak with him.",
+      "gate": "The gate of great compassion: caring for all beings equally, without stopping, in whatever way will help.",
+      "explain": "Compassion can be very simple: a gift, a kind word, a helping hand, or staying beside someone who is afraid.",
+      "q": "Who might be afraid or lonely today, and how could you keep them company?"
+    },
+    "zh-Hans": {
+      "name": "观自在菩萨（观音菩萨），大悲的菩萨",
+      "place": "海上的补怛洛迦山",
+      "story": "在补怛洛迦山的西面，善财来到一个山谷。那里泉水清澈，树木茂密，香草柔软。观自在菩萨坐在金刚宝石上，正为许多菩萨宣说大慈悲法。菩萨远远看见善财，便说：“善来！”\n\n观音菩萨教给善财大悲法门：平等对待一切众生，从不间断。大悲可以是一份布施、一句温柔的话、一件有益的事，也可以是化作同类的样子，陪在他们身边。菩萨又说出自己的愿：愿一切众生远离种种恐惧，不再害怕险路、贫穷、黑暗，也不再害怕与所爱的人分离。这时，另一位菩萨从空中来到，观音菩萨便请善财前去请教。",
+      "gate": "菩萨大悲行门：平等关怀一切众生，相续不断，用适合的方式帮助他们。",
+      "explain": "慈悲可以很简单：一份礼物、一句好话、一次帮忙，或者陪着害怕的人。",
+      "q": "今天，谁可能感到害怕或孤单？你可以怎样陪伴他？"
+    },
+    "zh-Hant": {
+      "name": "觀自在菩薩（觀音菩薩），大悲的菩薩",
+      "place": "海上的補怛洛迦山",
+      "story": "在補怛洛迦山的西面，善財來到一個山谷。那裡泉水清澈，樹木茂密，香草柔軟。觀自在菩薩坐在金剛寶石上，正為許多菩薩宣說大慈悲法。菩薩遠遠看見善財，便說：「善來！」\n\n觀音菩薩教給善財大悲法門：平等對待一切眾生，從不間斷。大悲可以是一份布施、一句溫柔的話、一件有益的事，也可以是化作同類的樣子，陪在他們身邊。菩薩又說出自己的願：願一切眾生遠離種種恐懼，不再害怕險路、貧窮、黑暗，也不再害怕與所愛的人分離。這時，另一位菩薩從空中來到，觀音菩薩便請善財前去請教。",
+      "gate": "菩薩大悲行門：平等關懷一切眾生，相續不斷，用適合的方式幫助他們。",
+      "explain": "慈悲可以很簡單：一份禮物、一句好話、一次幫忙，或者陪着害怕的人。",
+      "q": "今天，誰可能感到害怕或孤單？你可以怎樣陪伴他？"
+    },
+    "ms": {
+      "name": "Guanyin (Avalokiteshvara), Bodhisattva belas kasihan agung",
+      "place": "Gunung Potalaka, di tepi laut",
+      "story": "Di sebelah barat Gunung Potalaka, Sudhana tiba di sebuah lembah berbatu dengan anak sungai yang jernih, hutan tebal dan rumput yang lembut lagi wangi. Di situ Guanyin duduk di atas batu permata, mengajarkan kasih sayang dan belas kasihan agung kepada ramai bodhisattva. Apabila ternampak budak itu dari jauh, Guanyin berkata, \"Selamat datang!\"\n\nGuanyin mengajar Sudhana pintu belas kasihan agung, yang melayan semua makhluk sama rata dan tidak pernah berhenti. Ia boleh menjadi pemberian, kata-kata yang lembut, perbuatan yang membantu, atau sekadar berada di sisi seseorang sebagai kaumnya sendiri. Guanyin juga menyatakan ikrarnya: membebaskan makhluk daripada segala ketakutan, seperti takut akan bahaya, kemiskinan, kegelapan dan perpisahan dengan yang dikasihi. Ketika itu, seorang bodhisattva lain tiba dari langit, dan Guanyin meminta Sudhana menemuinya.",
+      "gate": "Pintu belas kasihan agung: mengasihi semua makhluk sama rata, tanpa henti, dengan cara yang dapat membantu.",
+      "explain": "Belas kasihan boleh menjadi sangat mudah: pemberian, kata yang baik, bantuan, atau menemani orang yang takut.",
+      "q": "Siapakah yang mungkin takut atau kesunyian hari ini, dan bagaimana anda boleh menemaninya?"
+    },
+    "ko": {
+      "name": "관자재보살(관세음보살), 크나큰 자비의 보살",
+      "place": "바다 위의 보달락가산(보타락가산)",
+      "story": "보타락가산 서쪽에서 선재는 바위 골짜기에 이르렀습니다. 맑은 샘이 흐르고 숲이 우거지고 향기로운 풀이 부드럽게 깔려 있었습니다. 관세음보살은 금강보석 위에 앉아 많은 보살에게 큰 자비의 법을 설하고 있었습니다. 멀리서 선재를 본 보살은 \"잘 왔습니다!\" 하고 맞아 주었습니다.\n\n관세음보살은 선재에게 대비 법문을 가르쳐 주었습니다. 모든 중생을 평등하게 대하며 끊임없이 이어지는 자비입니다. 그것은 베풂이나 부드러운 말, 도움이 되는 행동이 되기도 하고, 같은 모습으로 곁에 있어 주는 일이 되기도 합니다. 보살은 중생이 험한 길, 가난, 어둠, 사랑하는 이와의 이별 같은 온갖 두려움에서 벗어나기를 바라는 원도 말했습니다. 그때 다른 보살이 하늘에서 왔고, 관세음보살은 그분께도 가르침을 청하라고 했습니다.",
+      "gate": "보살의 대비행문으로, 모든 중생을 평등하게, 쉼 없이, 알맞은 방법으로 돕습니다.",
+      "explain": "자비는 아주 소박할 수 있습니다. 작은 선물, 고운 말 한마디, 도움의 손길, 두려워하는 사람 곁에 있어 주는 일도 자비입니다.",
+      "q": "오늘 두렵거나 외로운 사람은 누구일까요? 어떻게 곁에 있어 줄 수 있을까요?"
+    },
+    "ja": {
+      "name": "観自在菩薩（かんじざいぼさつ）、大悲の観音さま",
+      "place": "海の上の補怛洛迦山",
+      "story": "補怛洛迦山の西側で、善財は岩の谷にたどり着きました。澄んだ泉が流れ、木々が茂り、香りのよい草がやわらかく生えていました。観音菩薩は金剛の宝石の上に座り、多くの菩薩に大いなる慈悲の教えを説いていました。遠くから善財を見つけると、「よく来ました」と声をかけました。\n\n観音菩薩は善財に大悲の法門を教えました。すべての生きものを平等に思い、途切れることのない慈悲です。それは施しであったり、やさしい言葉や役に立つ行いであったり、同じ姿になってそばにいることであったりします。菩薩はまた、生きものたちが険しい道、貧しさ、暗闇、愛する人との別れなど、あらゆる恐れから離れるようにという願いを語りました。そのとき別の菩薩が空から現れ、観音菩薩は善財に、その方にも教えを請うよう勧めました。",
+      "gate": "菩薩の大悲行の門。すべての生きものを平等に、絶え間なく、ふさわしい方法で助けること。",
+      "explain": "慈悲はとても素朴なものでもあります。贈り物、やさしい一言、手助け、おびえている人のそばにいること。",
+      "q": "今日、怖がっている人やさびしい人はいませんか。どうすればそばにいてあげられますか。"
+    }
+  },
+  {
+    "n": 29,
+    "id": "ananyagamin",
+    "sanskrit": "Ananyagāmin",
+    "zhName": "正趣菩薩",
+    "ref": "T279, fascicle 68",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_068",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-31"
+    ],
+    "scene": "sky",
+    "figure": "bodhisattva",
+    "tint": "#d9a441",
+    "en": {
+      "name": "Ananyagamin, a bodhisattva from the far east",
+      "place": "A peak of the encircling mountains, in the sky near Guanyin",
+      "story": "While Sudhana was still with Guanyin, a bodhisattva came flying from the east and set his foot on a mountain top. The whole world shook, and light brighter than sun, moon and lightning spread everywhere. It reached even the saddest places, and suffering there grew quiet.\n\nGuanyin sent Sudhana to greet him. \"How far have you come, and how long did it take?\" asked the boy. Ananyagamin replied that he had been travelling for more ages than there are specks of dust in countless worlds. With each thought he had taken countless steps, and each step had crossed countless lands. Yet he had not rushed past anyone. In every land he had honoured the Buddha and helped the people there. Then he sent Sudhana to the deity Mahadeva.",
+      "gate": "The swift practice through every gate: travel far and quickly, yet stop to help in every place.",
+      "explain": "We can move quickly and still notice people. Being busy does not have to mean passing everybody by.",
+      "q": "Whom did you hurry past recently, and could you stop for them next time?"
+    },
+    "zh-Hans": {
+      "name": "正趣菩萨，从东方远来的菩萨",
+      "place": "轮围山顶，观音菩萨会中的空中",
+      "story": "善财还在观音菩萨那里时，有一位菩萨从东方的空中飞来，把脚踏在山顶上。整个世界都震动了，菩萨身上的光比日月和闪电还明亮，连最痛苦的地方也被照到，那里的苦恼都平息下来。\n\n观音菩萨请善财前去问候。善财问：“您从多远的地方来？走了多久？”正趣菩萨说，他走了无法计算的岁月，每一念跨出无数步，每一步越过无数世界。可是，他并没有匆匆走过任何人。在每一个世界，他都供养那里的佛，也帮助那里的众生。之后，他请善财去拜访大天神。",
+      "gate": "菩萨普门速疾行解脱：走得又快又远，仍在每一处停下来帮助众生。",
+      "explain": "我们可以走得很快，同时仍然看见别人。忙碌不一定要从所有人身边匆匆走过。",
+      "q": "最近你曾匆匆走过谁的身边？下一次可以为他停一停吗？"
+    },
+    "zh-Hant": {
+      "name": "正趣菩薩，從東方遠來的菩薩",
+      "place": "輪圍山頂，觀音菩薩會中的空中",
+      "story": "善財還在觀音菩薩那裡時，有一位菩薩從東方的空中飛來，把腳踏在山頂上。整個世界都震動了，菩薩身上的光比日月和閃電還明亮，連最痛苦的地方也被照到，那裡的苦惱都平息下來。\n\n觀音菩薩請善財前去問候。善財問：「您從多遠的地方來？走了多久？」正趣菩薩說，他走了無法計算的歲月，每一念跨出無數步，每一步越過無數世界。可是，他並沒有匆匆走過任何人。在每一個世界，他都供養那裡的佛，也幫助那裡的眾生。之後，他請善財去拜訪大天神。",
+      "gate": "菩薩普門速疾行解脫：走得又快又遠，仍在每一處停下來幫助眾生。",
+      "explain": "我們可以走得很快，同時仍然看見別人。忙碌不一定要從所有人身邊匆匆走過。",
+      "q": "最近你曾匆匆走過誰的身邊？下一次可以為他停一停嗎？"
+    },
+    "ms": {
+      "name": "Ananyagamin, bodhisattva dari timur yang jauh",
+      "place": "Puncak banjaran yang mengelilingi dunia, di langit berhampiran Guanyin",
+      "story": "Ketika Sudhana masih bersama Guanyin, seorang bodhisattva terbang dari timur dan memijakkan kaki di puncak gunung. Seluruh dunia bergetar, dan cahaya yang lebih terang daripada matahari, bulan dan kilat tersebar ke mana-mana. Ia sampai ke tempat yang paling sedih, dan penderitaan di situ pun reda.\n\nGuanyin meminta Sudhana menyambutnya. \"Berapa jauhkah tuan datang, dan berapa lamakah perjalanan itu?\" tanya Sudhana. Ananyagamin menjawab bahawa beliau telah berjalan selama zaman yang tidak terkira. Dengan setiap detik fikiran beliau mengambil langkah yang tidak terkira, dan setiap langkah merentasi negeri yang tidak terkira. Namun, beliau tidak bergegas meninggalkan sesiapa. Di setiap negeri, beliau menghormati Buddha dan membantu penduduknya. Kemudian beliau menyuruh Sudhana menemui dewa Mahadeva.",
+      "gate": "Amalan pantas melalui setiap pintu: mengembara jauh dan laju, tetapi tetap berhenti membantu di setiap tempat.",
+      "explain": "Kita boleh bergerak pantas dan masih menyedari orang lain. Kesibukan tidak semestinya membuat kita melintasi semua orang begitu sahaja.",
+      "q": "Siapakah yang anda lintasi dengan tergesa-gesa baru-baru ini, dan bolehkah anda berhenti untuknya lain kali?"
+    },
+    "ko": {
+      "name": "정취보살, 먼 동쪽에서 온 보살",
+      "place": "윤위산 꼭대기, 관세음보살 곁의 하늘",
+      "story": "선재가 아직 관세음보살과 함께 있을 때, 한 보살이 동쪽 하늘에서 날아와 산꼭대기를 디뎠습니다. 온 세계가 흔들리고, 해와 달과 번개보다 밝은 빛이 퍼졌습니다. 그 빛은 가장 괴로운 곳까지 닿아 그곳의 고통을 가라앉혔습니다.\n\n관세음보살의 권유로 선재가 다가가 물었습니다. \"얼마나 먼 곳에서, 얼마나 오래 걸려 오셨습니까?\" 정취보살은 헤아릴 수 없는 세월을 걸어왔으며, 한 생각마다 수없이 걸음을 옮기고 한 걸음마다 수많은 세계를 지났다고 했습니다. 하지만 누구도 급히 지나치지 않았습니다. 세계마다 그곳의 부처님께 공양하고 중생을 도왔던 것입니다. 그리고 대천신을 찾아가라고 했습니다.",
+      "gate": "보살의 보문속질행 해탈로, 빠르고 멀리 가면서도 가는 곳마다 멈추어 돕습니다.",
+      "explain": "빨리 움직이면서도 사람을 살펴볼 수 있습니다. 바쁘다고 해서 모두를 지나쳐야 하는 것은 아닙니다.",
+      "q": "최근에 급히 지나친 사람은 누구인가요? 다음에는 잠시 멈출 수 있을까요?"
+    },
+    "ja": {
+      "name": "正趣菩薩（しょうしゅぼさつ）、東の彼方から来た菩薩",
+      "place": "輪囲山の頂、観音菩薩のもとの空",
+      "story": "善財がまだ観音菩薩のもとにいたとき、一人の菩薩が東の空から飛んできて、山の頂に足を下ろしました。世界中が震え、太陽や月や稲妻よりも明るい光が広がりました。光は最も苦しみの深い所にまで届き、その苦しみを静めました。\n\n観音菩薩に勧められ、善財は尋ねました。「どれほど遠くから、どれほどの時をかけて来られたのですか。」正趣菩薩は、数えきれない長い時を歩み、一瞬ごとに無数の歩みを進め、一歩ごとに無数の世界を越えてきたと答えました。それでも、だれかのそばを急いで通り過ぎたのではありません。どの世界でも仏さまを供養し、そこに住むものたちを助けてきたのです。そして大天神を訪ねるよう勧めました。",
+      "gate": "菩薩の普門速疾行解脱。遠くへ速く進みながら、どこでも立ち止まって助けること。",
+      "explain": "急いでいても、人に目を向けることはできます。忙しいからといって、みなのそばを素通りしなくてもよいのです。",
+      "q": "最近、急いで通り過ぎてしまった人はいませんか。次は少し立ち止まれるでしょうか。"
+    }
+  },
+  {
+    "n": 30,
+    "id": "mahadeva",
+    "sanskrit": "Mahādeva",
+    "zhName": "大天神",
+    "ref": "T279, fascicle 68",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_068",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-32"
+    ],
+    "scene": "temple",
+    "figure": "king",
+    "tint": "#8c6fc0",
+    "en": {
+      "name": "Mahadeva, a great deity with four long arms",
+      "place": "The city of Dvaravati",
+      "story": "In the city of Dvaravati, people told Sudhana, \"Mahadeva is here, in a huge form, teaching the crowd.\" When Sudhana greeted him, the great deity stretched out four long arms, scooped up water from the four oceans and washed his face. Then he scattered golden flowers over the boy.\n\nNext he made heaps of gold, silver and jewels appear, each as high as a mountain. \"Take these,\" he said. \"Offer them, share them, and teach others the joy of giving.\" He explained that he helped people in different ways. Sometimes he showed the proud or the lazy something startling, so that they would wake up and change for the better. Then he sent Sudhana to an earth goddess called Sthavara.",
+      "gate": "The net of clouds: like generous rain, give freely and help others learn to give.",
+      "explain": "Holding on tightly to things can make us worried. Giving something away can feel surprisingly light.",
+      "q": "What could you give away this week that someone else would enjoy?"
+    },
+    "zh-Hans": {
+      "name": "大天神，有四只长手的天神",
+      "place": "堕罗钵底城",
+      "story": "在堕罗钵底城，人们告诉善财：“大天就在城里，现出高大的身体，正为大众说法。”善财向他行礼，大天伸出四只长长的手，捧起四大海的水洗脸，又把金色的花撒在善财身上。\n\n接着，他变现出一堆堆金银珠宝，每一堆都像高山。“你可以拿去，”他说，“用来供养，也用来布施，让大家学会给予的快乐。”他说，自己用不同的方法帮助众生。对骄慢或懒惰的人，有时会让他们看见吓人的景象，使他们醒悟，改过向善。最后，他请善财去见大地之神安住。",
+      "gate": "云网解脱：像云降下雨水一样慷慨给予，也带领别人学习布施。",
+      "explain": "把东西抓得太紧，心会不安。送出一些，反而可能觉得轻松。",
+      "q": "这个星期，你可以把什么送给会喜欢它的人？"
+    },
+    "zh-Hant": {
+      "name": "大天神，有四隻長手的天神",
+      "place": "墮羅鉢底城",
+      "story": "在墮羅鉢底城，人們告訴善財：「大天就在城裡，現出高大的身體，正為大眾說法。」善財向他行禮，大天伸出四隻長長的手，捧起四大海的水洗臉，又把金色的花撒在善財身上。\n\n接着，他變現出一堆堆金銀珠寶，每一堆都像高山。「你可以拿去，」他說，「用來供養，也用來布施，讓大家學會給予的快樂。」他說，自己用不同的方法幫助眾生。對驕慢或懶惰的人，有時會讓他們看見嚇人的景象，使他們醒悟，改過向善。最後，他請善財去見大地之神安住。",
+      "gate": "雲網解脫：像雲降下雨水一樣慷慨給予，也帶領別人學習布施。",
+      "explain": "把東西抓得太緊，心會不安。送出一些，反而可能覺得輕鬆。",
+      "q": "這個星期，你可以把什麼送給會喜歡它的人？"
+    },
+    "ms": {
+      "name": "Mahadeva, dewa agung dengan empat tangan yang panjang",
+      "place": "Kota Dvaravati",
+      "story": "Di kota Dvaravati, orang memberitahu Sudhana, \"Mahadeva ada di sini dalam rupa yang sangat besar, sedang mengajar orang ramai.\" Apabila Sudhana memberi hormat, dewa agung itu menghulurkan empat tangan yang panjang, menceduk air dari empat lautan dan membasuh mukanya. Kemudian beliau menaburkan bunga emas ke atas budak itu.\n\nSelepas itu, beliau menampakkan timbunan emas, perak dan permata setinggi gunung. \"Ambillah,\" katanya. \"Persembahkan, kongsikan, dan ajarkan orang lain kegembiraan memberi.\" Beliau menerangkan bahawa beliau membantu orang dengan cara yang berbeza. Kadangkala beliau memperlihatkan sesuatu yang mengejutkan kepada orang yang angkuh atau malas supaya mereka sedar dan berubah. Kemudian beliau menyuruh Sudhana menemui dewi bumi Sthavara.",
+      "gate": "Jaringan awan: memberi dengan murah hati seperti hujan, dan membantu orang lain belajar memberi.",
+      "explain": "Memegang sesuatu terlalu erat boleh merisaukan kita. Memberikannya kepada orang lain mungkin terasa sangat ringan.",
+      "q": "Apakah yang boleh anda berikan minggu ini kepada seseorang yang akan menyukainya?"
+    },
+    "ko": {
+      "name": "대천신, 긴 팔 네 개를 지닌 신",
+      "place": "타라발저성",
+      "story": "타라발저성 사람들은 선재에게 \"대천신이 이 성에서 커다란 몸을 나타내어 가르치고 계십니다.\" 하고 알려 주었습니다. 선재가 인사하자 대천신은 긴 네 팔을 뻗어 네 바다의 물로 얼굴을 씻고, 금빛 꽃을 선재 위에 뿌려 주었습니다.\n\n그리고 금과 은, 보석 더미를 산처럼 높이 나타내 보였습니다. \"이것을 가져가 공양하고 나누면서, 다른 이들도 베풂을 배우게 하십시오.\" 그는 저마다 다른 방법으로 중생을 돕는다고 했습니다. 때로는 교만하거나 게으른 이들에게 깜짝 놀랄 모습을 보여 스스로 깨닫고 바르게 살도록 했습니다. 그리고 땅의 신 안주를 찾아가라고 했습니다.",
+      "gate": "구름 그물 해탈로, 구름이 비를 내리듯 아낌없이 베풀고 남도 베풀도록 이끕니다.",
+      "explain": "물건을 꽉 붙잡고 있으면 마음이 불안해지기도 합니다. 나누어 주고 나면 뜻밖에 홀가분할 수 있습니다.",
+      "q": "이번 주에 좋아할 만한 사람에게 나누어 줄 수 있는 것은 무엇인가요?"
+    },
+    "ja": {
+      "name": "大天神（だいてんじん）、四本の長い腕を持つ神",
+      "place": "堕羅鉢底城",
+      "story": "堕羅鉢底城の人々は善財に、「大天はこの町で大きな姿を現し、みなに教えを説いておられます」と話しました。善財があいさつすると、大天は四本の長い腕を伸ばし、四つの大海の水をくんで顔を洗い、金の花を善財に散らしました。\n\nそれから金や銀、宝石の山を、いくつも高くそびえるほど現しました。「これを持っていきなさい。供養し、分け与え、人々にも施すことを教えなさい。」大天は、相手によって違う方法で助けるのだと語りました。おごる人や怠ける人には、ときにはっとするような光景を見せ、自ら気づいて改めるようにするのです。そして大地の神、安住を訪ねるよう勧めました。",
+      "gate": "雲網の解脱。雲が雨を降らせるように惜しみなく与え、人にも施しを勧めること。",
+      "explain": "ものを強く握りしめていると、心が落ち着かなくなることがあります。分けてみると、意外に軽やかな気持ちになります。",
+      "q": "今週、喜んでくれる人にゆずれるものは何ですか。"
+    }
+  },
+  {
+    "n": 31,
+    "id": "sthavara",
+    "sanskrit": "Sthāvarā",
+    "zhName": "安住主地神",
+    "ref": "T279, fascicle 68",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_068",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-33"
+    ],
+    "scene": "garden",
+    "figure": "goddess",
+    "tint": "#7d8b3f",
+    "en": {
+      "name": "Sthavara, a goddess of the earth",
+      "place": "The place of awakening in the land of Magadha",
+      "story": "Sudhana now came to the place where the Buddha had awakened. A million earth goddesses were gathered there, and they were glad to see him. The earth hummed, trees burst into leaf and flower, rivers ran full, and a fine, scented rain fell.\n\n\"Welcome,\" said the goddess Sthavara. \"You once planted good roots in this very ground. Would you like to see them?\" She pressed her foot to the earth, and countless treasures rose up. They were the fruits, she said, of good things Sudhana had done long ago, and he could use them freely. She told him that since a time long past she had always followed and protected those on the bodhisattva path. Then she sent him to Vasanti, the first of the night goddesses.",
+      "gate": "The indestructible store of wisdom: goodness that has been planted is not lost.",
+      "explain": "Kind acts are like seeds. We may not see them growing for a long time.",
+      "q": "What small \"seed\" of kindness could you plant today?"
+    },
+    "zh-Hans": {
+      "name": "安住主地神，大地的女神",
+      "place": "摩竭提国，菩提场",
+      "story": "善财来到佛陀成道的地方。一百万位地神聚在那里，欢喜地迎接他。大地发出声响，树木长叶开花，河水满满地流着，细细的香雨从空中落下。\n\n“善来，童子！”安住地神说，“你从前曾在这片土地上种下善根，想看一看吗？”她用脚按了按大地，无数宝藏便涌现出来。她说，这些都是善财过去善行的果实，可以随意使用。她又说，从很久很久以前开始，自己就一直跟随并守护修行菩萨道的人。最后，她请善财去见第一位夜神，婆珊婆演底。",
+      "gate": "不可坏智慧藏法门：种下的善根，不会失去。",
+      "explain": "善行就像种子。我们可能很久都看不见它在生长。",
+      "q": "今天，你可以种下哪一颗小小的善良种子？"
+    },
+    "zh-Hant": {
+      "name": "安住主地神，大地的女神",
+      "place": "摩竭提國，菩提場",
+      "story": "善財來到佛陀成道的地方。一百萬位地神聚在那裡，歡喜地迎接他。大地發出聲響，樹木長葉開花，河水滿滿地流着，細細的香雨從空中落下。\n\n「善來，童子！」安住地神說，「你從前曾在這片土地上種下善根，想看一看嗎？」她用腳按了按大地，無數寶藏便湧現出來。她說，這些都是善財過去善行的果實，可以隨意使用。她又說，從很久很久以前開始，自己就一直跟隨並守護修行菩薩道的人。最後，她請善財去見第一位夜神，婆珊婆演底。",
+      "gate": "不可壞智慧藏法門：種下的善根，不會失去。",
+      "explain": "善行就像種子。我們可能很久都看不見它在生長。",
+      "q": "今天，你可以種下哪一顆小小的善良種子？"
+    },
+    "ms": {
+      "name": "Sthavara, dewi bumi",
+      "place": "Tempat pencapaian kesedaran di negeri Magadha",
+      "story": "Sudhana tiba di tempat Buddha mencapai kesedaran. Sejuta dewi bumi berkumpul di situ dan gembira melihatnya. Bumi bergema, pokok mengeluarkan daun dan bunga, sungai mengalir penuh, dan hujan halus yang wangi turun.\n\n\"Selamat datang,\" kata dewi Sthavara. \"Kamu pernah menanam akar kebaikan di tanah ini. Mahukah kamu melihatnya?\" Beliau menekan kakinya ke bumi, lalu khazanah yang tidak terkira muncul. Itulah buah daripada perbuatan baik Sudhana lama dahulu, katanya, dan dia boleh menggunakannya dengan bebas. Beliau memberitahu bahawa sejak zaman yang lampau, beliau sentiasa mengikuti dan melindungi mereka yang menempuh jalan bodhisattva. Kemudian beliau menyuruh Sudhana menemui Vasanti, dewi malam yang pertama.",
+      "gate": "Khazanah kebijaksanaan yang tidak dapat dimusnahkan: kebaikan yang ditanam tidak akan hilang.",
+      "explain": "Perbuatan baik ibarat benih. Mungkin lama sebelum kita dapat melihatnya tumbuh.",
+      "q": "Apakah \"benih\" kebaikan yang kecil yang boleh anda tanam hari ini?"
+    },
+    "ko": {
+      "name": "안주 주지신, 땅의 여신",
+      "place": "마갈제국의 보리도량",
+      "story": "선재는 부처님이 깨달음을 이루신 곳에 이르렀습니다. 백만 명의 땅의 신들이 모여 반갑게 맞아 주었습니다. 대지가 울리고 나무들은 잎과 꽃을 피웠으며, 강물은 넉넉히 흐르고 향기로운 가랑비가 내렸습니다.\n\n\"잘 왔습니다, 동자여. 당신은 예전에 이 땅에 선근을 심었습니다. 보고 싶습니까?\" 안주신이 발로 땅을 누르자 수없이 많은 보배가 솟아올랐습니다. 모두 선재가 옛날에 한 선한 일의 열매이니 마음껏 써도 된다고 했습니다. 또 자신은 아주 먼 옛날부터 보살의 길을 가는 이들을 늘 따르며 지켜 왔다고 말했습니다. 그리고 첫 번째 밤의 신인 바산바연저를 찾아가라고 했습니다.",
+      "gate": "무너뜨릴 수 없는 지혜장 법문으로, 심어 둔 선근은 사라지지 않습니다.",
+      "explain": "친절한 행동은 씨앗과 같습니다. 오랫동안 자라는 모습이 보이지 않을 수도 있습니다.",
+      "q": "오늘 심을 수 있는 작은 친절의 씨앗은 무엇인가요?"
+    },
+    "ja": {
+      "name": "安住主地神（あんじゅうしゅじしん）、大地の女神",
+      "place": "摩竭提国の菩提の道場",
+      "story": "善財は、仏さまが悟りを開かれた場所にやって来ました。百万の地の神々が集まり、喜んで迎えました。大地は響き、木々は葉を伸ばして花を咲かせ、川は豊かに流れ、香りのよい細かな雨が降りました。\n\n「よく来ましたね、童子よ。あなたは昔、この地に善根を植えました。見たいですか。」安住神が足で大地を押すと、数えきれない宝がわき出てきました。それは善財が昔行った善いことの実りなので、自由に使ってよいのだといいます。安住神は、はるか昔から、菩薩の道を歩む人々にいつも付き添い、守ってきたと語りました。そして最初の夜の神、婆珊婆演底を訪ねるよう勧めました。",
+      "gate": "不可壊智慧蔵の法門。植えた善根は失われないこと。",
+      "explain": "親切な行いは種に似ています。長いあいだ、芽が見えないこともあります。",
+      "q": "今日、どんな小さな親切の種をまけるでしょうか。"
+    }
+  },
+  {
+    "n": 32,
+    "id": "vasanti",
+    "sanskrit": "Vāsantī",
+    "zhName": "婆珊婆演底主夜神",
+    "ref": "T279, fascicle 68",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_068",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-34"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#3f4a8a",
+    "en": {
+      "name": "Vasanti, a night goddess who guides the lost",
+      "place": "The city of Kapilavastu, after sunset",
+      "story": "Sudhana entered Kapilavastu by the east gate just as the sun was going down, and he longed to meet the night goddess. Soon he saw her in the sky, seated in a jewelled tower. She wore a red robe, and all the stars seemed to shine from her body.\n\nVasanti told him what she did when the night was dark, stormy and frightening. For sailors in danger she calmed the wind and waves and showed them the shore. For travellers lost in forests or mountains she shone a light and pointed out the path. While she helped them, she made a wish: just as she lit up the night, might she also light up the darkness of not understanding. Then she sent Sudhana to the night goddess who had first inspired her.",
+      "gate": "The light of the Dharma that dispels the darkness of living beings.",
+      "explain": "When we are worried at night, one small light helps. We can be such a light by listening, or by staying with someone.",
+      "q": "Who has been a light for you in a dark time?"
+    },
+    "zh-Hans": {
+      "name": "婆珊婆演底主夜神，为迷路者引路的夜神",
+      "place": "迦毘罗城，日落之后",
+      "story": "太阳下山时，善财从东门走进迦毘罗城，一心盼望见到夜神。不久，他看见夜神在空中的宝楼阁里，身穿红衣，满天的星星好像都在她身上闪耀。\n\n夜神说，每当黑夜里风雨大作、令人害怕时，她便去帮助众生。海上的人遇到危险，她平息风浪，指出海岸；有人在山林里迷路，她放出光明，照亮道路。她一边帮助他们，一边发愿：“我能照亮黑夜，也愿我能照亮众生心中的无明。”最后，她请善财去见当初启发她发心的另一位夜神。",
+      "gate": "破一切众生暗法光明解脱：以佛法的光，照亮心中的黑暗。",
+      "explain": "夜里担心的时候，一盏小灯就很有帮助。愿意聆听、愿意陪伴，也能成为别人的灯。",
+      "q": "在你难过的时候，谁曾经是你的一盏灯？"
+    },
+    "zh-Hant": {
+      "name": "婆珊婆演底主夜神，為迷路者引路的夜神",
+      "place": "迦毘羅城，日落之後",
+      "story": "太陽下山時，善財從東門走進迦毘羅城，一心盼望見到夜神。不久，他看見夜神在空中的寶樓閣裡，身穿紅衣，滿天的星星好像都在她身上閃耀。\n\n夜神說，每當黑夜裡風雨大作、令人害怕時，她便去幫助眾生。海上的人遇到危險，她平息風浪，指出海岸；有人在山林裡迷路，她放出光明，照亮道路。她一邊幫助他們，一邊發願：「我能照亮黑夜，也願我能照亮眾生心中的無明。」最後，她請善財去見當初啟發她發心的另一位夜神。",
+      "gate": "破一切眾生暗法光明解脫：以佛法的光，照亮心中的黑暗。",
+      "explain": "夜裡擔心的時候，一盞小燈就很有幫助。願意聆聽、願意陪伴，也能成為別人的燈。",
+      "q": "在你難過的時候，誰曾經是你的一盞燈？"
+    },
+    "ms": {
+      "name": "Vasanti, dewi malam yang membimbing orang sesat",
+      "place": "Kota Kapilavastu, selepas matahari terbenam",
+      "story": "Sudhana memasuki Kapilavastu melalui pintu timur ketika matahari terbenam, dan dia sangat berharap untuk bertemu dewi malam. Tidak lama kemudian dia melihatnya di langit, duduk di dalam menara permata. Beliau memakai jubah merah, dan semua bintang seolah-olah bersinar daripada tubuhnya.\n\nVasanti menceritakan apa yang dilakukannya apabila malam gelap, berangin ribut dan menakutkan. Bagi pelaut yang dalam bahaya, beliau meredakan angin dan ombak lalu menunjukkan pantai. Bagi pengembara yang sesat di hutan atau gunung, beliau memancarkan cahaya dan menunjukkan jalan. Sambil membantu, beliau berikrar: sebagaimana beliau menerangi malam, semoga beliau juga menerangi kegelapan kejahilan. Kemudian beliau menyuruh Sudhana menemui dewi malam yang mula-mula memberinya ilham.",
+      "gate": "Cahaya Dharma yang menghalau kegelapan semua makhluk.",
+      "explain": "Apabila kita risau pada waktu malam, satu cahaya kecil pun membantu. Kita boleh menjadi cahaya itu dengan mendengar atau menemani seseorang.",
+      "q": "Siapakah yang pernah menjadi cahaya bagi anda pada saat yang gelap?"
+    },
+    "ko": {
+      "name": "바산바연저 주야신, 길 잃은 이를 이끄는 밤의 신",
+      "place": "해가 진 뒤의 가비라성",
+      "story": "해가 질 무렵 선재는 동쪽 문으로 가비라성에 들어가, 밤의 신을 만나기를 간절히 바랐습니다. 이윽고 허공의 보배 누각에 앉은 밤의 신이 보였습니다. 붉은 옷을 입었고, 온갖 별이 그 몸에서 반짝이는 듯했습니다.\n\n밤의 신은 어둡고 비바람이 몰아쳐 무서운 밤에 자신이 하는 일을 들려주었습니다. 바다에서 위험에 빠진 이들에게는 바람과 물결을 가라앉히고 해안을 알려 주었습니다. 숲이나 산에서 길을 잃은 이들에게는 빛을 비추어 길을 보여 주었습니다. 그렇게 도우면서 '내가 이 밤을 밝히듯 중생의 어두운 무명도 밝힐 수 있기를.' 하고 원을 세웠습니다. 그리고 자신에게 처음 보리심을 일깨워 준 다른 밤의 신을 찾아가라고 했습니다.",
+      "gate": "모든 중생의 어둠을 깨뜨리는 법의 광명 해탈입니다.",
+      "explain": "걱정스러운 밤에는 작은 등불 하나도 힘이 됩니다. 귀 기울여 듣거나 곁에 있어 주는 것으로 우리도 그런 빛이 될 수 있습니다.",
+      "q": "어두운 때에 나에게 빛이 되어 준 사람은 누구인가요?"
+    },
+    "ja": {
+      "name": "婆珊婆演底主夜神（ばさんばえんていしゅやじん）、道に迷った人を導く夜の神",
+      "place": "日が沈んだあとの迦毘羅城",
+      "story": "日が沈むころ、善財は東の門から迦毘羅城に入り、夜の神に会いたいと心から願いました。やがて、空の宝の楼閣に座る夜の神が見えました。赤い衣をまとい、すべての星がその身に輝いているようでした。\n\n夜の神は、暗く嵐の吹く恐ろしい夜に自分がしていることを話しました。海で危険にあった人には、風や波を静めて岸を教えます。山や林で迷った人には、光を放って道を示します。そうして助けながら、「夜を照らすように、生きものたちの心の闇も照らせますように」と願うのでした。そして、初めに自分の心を目覚めさせてくれた別の夜の神を訪ねるよう勧めました。",
+      "gate": "一切の生きものの闇を破る、法の光明の解脱。",
+      "explain": "不安な夜には、小さな明かり一つでも助けになります。話を聞いたり、そばにいたりすることで、私たちもそんな明かりになれます。",
+      "q": "つらいとき、あなたの明かりになってくれたのはだれですか。"
+    }
+  },
+  {
+    "n": 33,
+    "id": "samantagambhirashrivimalaprabha",
+    "sanskrit": "Samantagambhīraśrīvimalaprabhā",
+    "zhName": "普德淨光主夜神",
+    "ref": "T279, fascicle 69",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_069",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-35"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#5a6bb0",
+    "en": {
+      "name": "Samantagambhira, a night goddess of pure light",
+      "place": "The place of awakening in Magadha",
+      "story": "This was the night goddess who had once inspired Vasanti. Her long name describes deep goodness and stainless light. When Sudhana asked how a bodhisattva grows, she spoke of ten things to develop. Among them were a clear and steady mind, eyes that recognise the Buddha's qualities, and an understanding of how much the Buddhas do to help living beings.\n\nHer own gate was the quiet joy of meditation. She described the mind growing calm step by step, until it could move freely everywhere and still care for everyone. She also helped others who were trying to meditate alone. In the silence of night she softened harsh noises, eased their fears, lit up the darkness and taught them. Then she sent Sudhana to another night goddess who was close by.",
+      "gate": "The peaceful joy of meditation that walks everywhere: a calm mind that stays caring.",
+      "explain": "Meditation is not a way of shutting the world out. It can help us meet the world more gently.",
+      "q": "Could you give someone the gift of quiet today?"
+    },
+    "zh-Hans": {
+      "name": "普德净光主夜神，清净光明的夜神",
+      "place": "摩竭提国，菩提场内",
+      "story": "这位夜神，就是当初启发婆珊婆演底夜神发心的善知识。善财请问菩萨怎样成长，她说了十种修行的方法，包括：得到清净安定的心，常常看见佛的美德，明白诸佛怎样利益众生。\n\n她自己的法门，是禅定中寂静的喜乐。她描述心怎样一步一步安定下来，直到能自在地走遍各处，同时仍然关怀一切众生。她也帮助独自在安静地方修行的人：在寂静的夜里，为他们止息刺耳的声音，消除恐惧，照亮黑暗，并为他们说法。最后，她请善财去见不远处的另一位夜神。",
+      "gate": "菩萨寂静禅定乐普游步解脱门：心安定下来，仍然处处关怀。",
+      "explain": "禅修不是把世界关在门外。它可以帮助我们更温柔地面对世界。",
+      "q": "今天，你能不能送给别人一份安静？"
+    },
+    "zh-Hant": {
+      "name": "普德淨光主夜神，清淨光明的夜神",
+      "place": "摩竭提國，菩提場內",
+      "story": "這位夜神，就是當初啟發婆珊婆演底夜神發心的善知識。善財請問菩薩怎樣成長，她說了十種修行的方法，包括：得到清淨安定的心，常常看見佛的美德，明白諸佛怎樣利益眾生。\n\n她自己的法門，是禪定中寂靜的喜樂。她描述心怎樣一步一步安定下來，直到能自在地走遍各處，同時仍然關懷一切眾生。她也幫助獨自在安靜地方修行的人：在寂靜的夜裡，為他們止息刺耳的聲音，消除恐懼，照亮黑暗，並為他們說法。最後，她請善財去見不遠處的另一位夜神。",
+      "gate": "菩薩寂靜禪定樂普遊步解脫門：心安定下來，仍然處處關懷。",
+      "explain": "禪修不是把世界關在門外。它可以幫助我們更溫柔地面對世界。",
+      "q": "今天，你能不能送給別人一份安靜？"
+    },
+    "ms": {
+      "name": "Samantagambhira, dewi malam dengan cahaya suci",
+      "place": "Tempat pencapaian kesedaran di Magadha",
+      "story": "Inilah dewi malam yang pernah memberi ilham kepada Vasanti. Namanya yang panjang menggambarkan kebajikan yang mendalam dan cahaya yang tidak bernoda. Apabila Sudhana bertanya bagaimana seorang bodhisattva berkembang, beliau menyebut sepuluh perkara, termasuk minda yang jernih dan teguh, mata yang mengenali sifat mulia Buddha, dan pemahaman tentang cara para Buddha membantu semua makhluk.\n\nPintu beliau sendiri ialah kegembiraan tenang dalam meditasi. Beliau menerangkan bagaimana minda menjadi tenang langkah demi langkah sehingga dapat bergerak bebas ke mana-mana dan tetap mengasihi semua. Beliau juga membantu mereka yang bermeditasi seorang diri. Dalam kesunyian malam, beliau meredakan bunyi yang keras, menghilangkan ketakutan, menerangi kegelapan dan mengajar mereka. Kemudian beliau menyuruh Sudhana menemui dewi malam lain yang berhampiran.",
+      "gate": "Kegembiraan meditasi yang damai dan melangkah ke mana-mana: minda yang tenang dan tetap prihatin.",
+      "explain": "Meditasi bukan cara untuk menutup pintu kepada dunia. Ia boleh membantu kita menghadapi dunia dengan lebih lembut.",
+      "q": "Bolehkah anda menghadiahkan sedikit ketenangan kepada seseorang hari ini?"
+    },
+    "ko": {
+      "name": "보덕정광 주야신, 맑은 빛을 지닌 밤의 신",
+      "place": "마갈제국 보리도량 안",
+      "story": "이 밤의 신은 예전에 바산바연저 주야신의 마음을 일깨워 준 선지식이었습니다. 보살이 어떻게 자라나는지 묻자, 열 가지를 갖추라고 가르쳐 주었습니다. 맑고 안정된 마음을 얻는 것, 부처님의 훌륭한 덕을 보는 눈을 갖는 것, 부처님들이 중생을 어떻게 이롭게 하시는지 아는 것 등이었습니다.\n\n그의 법문은 선정 속의 고요한 기쁨이었습니다. 마음이 한 단계씩 고요해져 어디든 자유롭게 다니면서도 모든 중생을 보살피게 되는 과정을 들려주었습니다. 또 조용한 곳에서 홀로 수행하는 이들을 도왔습니다. 고요한 밤에 거친 소리를 그치게 하고, 두려움을 덜어 주고, 어둠을 밝히며 가르침을 전했습니다. 그리고 가까이 있는 다른 밤의 신을 찾아가라고 했습니다.",
+      "gate": "적정한 선정의 즐거움으로 두루 거니는 해탈문으로, 고요하면서도 늘 보살피는 마음입니다.",
+      "explain": "명상은 세상을 문밖에 가두는 일이 아닙니다. 세상을 좀 더 부드럽게 만나도록 도와줄 수 있습니다.",
+      "q": "오늘 누군가에게 고요함을 선물할 수 있을까요?"
+    },
+    "ja": {
+      "name": "普徳浄光主夜神（ふとくじょうこうしゅやじん）、清らかな光の夜の神",
+      "place": "摩竭提国の菩提の道場",
+      "story": "この夜の神は、かつて婆珊婆演底の心を目覚めさせた善知識でした。菩薩はどのように成長するのかと善財が尋ねると、十の事がらを説きました。澄んで落ち着いた心を得ること、仏さまのすぐれた徳を見る目を持つこと、仏さま方がどのように生きものを助けておられるかを知ることなどです。\n\nこの神の法門は、禅定の静かな喜びでした。心が一段ずつ静まり、やがてどこへでも自由に歩みながら、すべての生きものを思いやれるようになると語りました。また、静かな所で一人修行する人々を助けてもいました。夜の静けさの中で耳ざわりな音をしずめ、恐れを除き、闇を照らして教えを説くのです。そして近くにいる別の夜の神を訪ねるよう勧めました。",
+      "gate": "寂静なる禅定の楽しみであまねく歩む解脱の門。静まりながら、思いやりを失わない心。",
+      "explain": "瞑想は、世界を締め出すためのものではありません。世界とやさしく向き合う助けになります。",
+      "q": "今日、だれかに静けさを贈ることはできますか。"
+    }
+  },
+  {
+    "n": 34,
+    "id": "pramuditanayanajagadvirochana",
+    "sanskrit": "Pramuditanayanajagadvirocanā",
+    "zhName": "喜目觀察眾生主夜神",
+    "ref": "T279, fascicle 69",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_069",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-36"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#b07aa8",
+    "en": {
+      "name": "Pramuditanayana, the night goddess with joyful eyes",
+      "place": "Near the place of awakening, among the Buddha's assembly",
+      "story": "Even before Sudhana arrived, this night goddess had silently encouraged him to keep close to good teachers. He found her seated on a lotus throne among the Buddha's assembly. Her name speaks of joyful eyes that look upon all beings.\n\nShe did not need to say very much. From every pore of her skin came clouds of forms that floated out to every living being and taught them in the way each could understand. Some taught giving. Others taught good conduct, or patience when people are unkind, or joyful effort, or meditation, or wisdom. All who saw them felt glad and were helped. When Sudhana asked about her past, she answered in verse with a story of long ages spent honouring the Buddhas. Then she pointed out another night goddess in the same assembly.",
+      "gate": "The banner of great joy: teaching many good qualities, each in a form that people can understand.",
+      "explain": "Joy is a good teacher. People often learn more from a cheerful example than from a scolding.",
+      "q": "Which good quality would you like to show through your actions today?"
+    },
+    "zh-Hans": {
+      "name": "喜目观察众生主夜神，以欢喜的眼睛看众生的夜神",
+      "place": "菩提场旁，如来的众会中",
+      "story": "善财还没到，这位夜神已经默默鼓励他，要亲近善知识。善财看见她坐在佛陀众会中的莲华座上。她的名字，说的是以欢喜的眼睛观看众生。\n\n她不必多说话。从她身上每一个毛孔，涌出无数变化身，像云一样飘向一切众生，用他们听得懂的方式说法。有的教人布施，有的教人持守善行，有的教人在受到不友善的对待时保持忍耐，还有的教人精进、禅定和智慧。见到的人都很欢喜，也得到了帮助。善财问起她的过去，她便用诗歌讲述在漫长岁月中供养诸佛的故事。最后，她指出众会中另一位夜神，请善财前去参访。",
+      "gate": "大势力普喜幢解脱门：以各种众生能明白的方式，教导种种善行。",
+      "explain": "欢喜是一位好老师。比起责骂，人们往往从快乐的榜样学到更多。",
+      "q": "今天，你想用行动表现哪一种美好的品德？"
+    },
+    "zh-Hant": {
+      "name": "喜目觀察眾生主夜神，以歡喜的眼睛看眾生的夜神",
+      "place": "菩提場旁，如來的眾會中",
+      "story": "善財還沒到，這位夜神已經默默鼓勵他，要親近善知識。善財看見她坐在佛陀眾會中的蓮華座上。她的名字，說的是以歡喜的眼睛觀看眾生。\n\n她不必多說話。從她身上每一個毛孔，湧出無數變化身，像雲一樣飄向一切眾生，用他們聽得懂的方式說法。有的教人布施，有的教人持守善行，有的教人在受到不友善的對待時保持忍耐，還有的教人精進、禪定和智慧。見到的人都很歡喜，也得到了幫助。善財問起她的過去，她便用詩歌講述在漫長歲月中供養諸佛的故事。最後，她指出眾會中另一位夜神，請善財前去參訪。",
+      "gate": "大勢力普喜幢解脫門：以各種眾生能明白的方式，教導種種善行。",
+      "explain": "歡喜是一位好老師。比起責罵，人們往往從快樂的榜樣學到更多。",
+      "q": "今天，你想用行動表現哪一種美好的品德？"
+    },
+    "ms": {
+      "name": "Pramuditanayana, dewi malam dengan mata yang gembira",
+      "place": "Berhampiran tempat pencapaian kesedaran, dalam perhimpunan Buddha",
+      "story": "Sebelum Sudhana tiba lagi, dewi malam ini telah menggalakkannya secara senyap supaya sentiasa dekat dengan guru yang baik. Sudhana menemuinya duduk di atas takhta teratai dalam perhimpunan Buddha. Namanya menggambarkan mata gembira yang memandang semua makhluk.\n\nBeliau tidak perlu banyak bercakap. Dari setiap liang romanya keluar awan pelbagai rupa yang melayang kepada setiap makhluk dan mengajar mengikut cara yang dapat difahami. Ada yang mengajar tentang memberi, kelakuan baik, kesabaran apabila orang bersikap kasar, usaha yang gembira, meditasi dan kebijaksanaan. Semua yang melihatnya berasa gembira dan mendapat bantuan. Apabila Sudhana bertanya tentang masa silamnya, beliau menjawab dengan syair tentang zaman yang panjang ketika menghormati para Buddha. Kemudian beliau menunjukkan dewi malam lain dalam perhimpunan yang sama.",
+      "gate": "Panji kegembiraan agung: mengajarkan pelbagai sifat baik dalam bentuk yang dapat difahami.",
+      "explain": "Kegembiraan ialah guru yang baik. Orang sering belajar lebih banyak daripada contoh yang ceria berbanding teguran yang keras.",
+      "q": "Apakah sifat baik yang ingin anda tunjukkan melalui perbuatan hari ini?"
+    },
+    "ko": {
+      "name": "희목관찰중생 주야신, 기쁜 눈으로 중생을 바라보는 밤의 신",
+      "place": "보리도량 가까이, 여래의 대중 모임",
+      "story": "선재가 도착하기도 전에 이 밤의 신은 선지식을 가까이하라고 조용히 북돋아 주었습니다. 선재는 부처님의 대중 가운데 연꽃 자리에 앉은 그를 만났습니다. 그의 이름은 기쁜 눈으로 중생을 살펴본다는 뜻입니다.\n\n그는 많은 말을 할 필요가 없었습니다. 털구멍 하나하나에서 수많은 변화신이 구름처럼 나와 모든 중생에게 다가가, 저마다 알아들을 수 있는 방법으로 가르쳤습니다. 베풂을 가르치는 이도 있고, 바른 행실과 남이 거칠게 대할 때의 인내, 즐거운 노력, 선정과 지혜를 가르치는 이도 있었습니다. 본 이들은 모두 기뻐하며 도움을 얻었습니다. 과거를 묻자 그는 오랜 세월 부처님들께 공양한 이야기를 게송으로 들려주었습니다. 그리고 같은 모임에 있는 다른 밤의 신을 알려 주었습니다.",
+      "gate": "큰 힘으로 두루 기쁘게 하는 깃발의 해탈문으로, 저마다 알아들을 수 있게 온갖 선행을 가르칩니다.",
+      "explain": "기쁨은 좋은 스승입니다. 사람들은 꾸중보다 밝은 본보기에서 더 많이 배우곤 합니다.",
+      "q": "오늘 행동으로 보여 주고 싶은 좋은 품성은 무엇인가요?"
+    },
+    "ja": {
+      "name": "喜目観察衆生主夜神（きもくかんざつしゅじょうしゅやじん）、喜びの目で生きものを見守る夜の神",
+      "place": "菩提の道場の近く、如来の集い",
+      "story": "善財が着く前から、この夜の神は、善知識に親しむようにと静かに励ましていました。善財は、仏さまの集いの中で蓮華の座に座る姿を見つけました。その名は、喜びの目で生きものたちを見守るという意味です。\n\n多くを語る必要はありませんでした。毛穴の一つ一つから無数の姿が雲のように現れ、すべての生きもののもとへ行き、それぞれに分かる方法で教えたのです。施しを教えるもの、正しい行いを教えるもの、つらく当たられたときの忍耐、喜びのある努力、禅定や智慧を教えるものもありました。見た人はみな喜び、助けられました。昔のことを尋ねると、長い時をかけて諸仏を供養した物語を詩で語りました。そして同じ集いにいる別の夜の神を教えました。",
+      "gate": "大勢力普喜幢の解脱門。相手に分かる形で、さまざまな善い行いを教えること。",
+      "explain": "喜びはよい先生です。人は叱られるより、明るいお手本から多くを学ぶことがあります。",
+      "q": "今日、行いで表したいよい心がけは何ですか。"
+    }
+  },
+  {
+    "n": 35,
+    "id": "samantasattvatranojahshri",
+    "sanskrit": "Samantasattvatrāṇojaḥśrī",
+    "zhName": "普救眾生妙德主夜神",
+    "ref": "T279, fascicle 70",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_070",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-37"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#4c5fa0",
+    "en": {
+      "name": "Samantasattvatrana, the night goddess who protects all beings",
+      "place": "In the same assembly of the Buddha",
+      "story": "As soon as Sudhana came near, a great light shone from between this night goddess's eyebrows. It lit up all the worlds, then entered the crown of Sudhana's head and filled his whole body. His mind became perfectly clear.\n\nNow he could see something amazing. In every speck of dust there were worlds, and in every world he saw the same goddess at work. She appeared to each kind of being in a shape and a language it could trust. She helped animals stop harming one another, gave relief to the hungry, and protected those who were afraid. When Sudhana had seen enough, she let the splendid vision go and returned to her ordinary form. He praised her with a song, and she sent him to a night goddess whose name means \"ocean of peaceful sound\".",
+      "gate": "Appearing in every world to guide living beings, in forms they can trust.",
+      "explain": "Helping often starts with speaking in a way that the other person can understand.",
+      "q": "How could you change your words so that someone younger, or someone very different from you, feels at ease?"
+    },
+    "zh-Hans": {
+      "name": "普救众生妙德主夜神，救护一切众生的夜神",
+      "place": "同在如来的众会中",
+      "story": "善财刚走近，夜神的两眉之间便放出大光明。这道光照遍世界，又从善财的头顶进入，充满他的全身，他的心立刻变得无比清明。\n\n这时，他看见了不可思议的景象：每一粒微尘里都有世界，每一个世界里都有这位夜神在帮助众生。她随着不同的众生，变化出他们能信任的样子，说他们听得懂的话。她让动物不再互相伤害，让饥饿的得到饱足，让害怕的得到保护。等善财看清楚以后，她收起庄严的景象，恢复原来的样子。善财唱偈赞叹，夜神便请他去见寂静音海夜神。",
+      "gate": "菩萨普现一切世间调伏众生解脱：以众生能信任的样子，出现在每一个世界。",
+      "explain": "帮助别人，常常要先学会用对方听得懂的方式说话。",
+      "q": "面对年纪较小或和你很不同的人，你可以怎样说话，让对方感到自在？"
+    },
+    "zh-Hant": {
+      "name": "普救眾生妙德主夜神，救護一切眾生的夜神",
+      "place": "同在如來的眾會中",
+      "story": "善財剛走近，夜神的兩眉之間便放出大光明。這道光照遍世界，又從善財的頭頂進入，充滿他的全身，他的心立刻變得無比清明。\n\n這時，他看見了不可思議的景象：每一粒微塵裡都有世界，每一個世界裡都有這位夜神在幫助眾生。她隨着不同的眾生，變化出他們能信任的樣子，說他們聽得懂的話。她讓動物不再互相傷害，讓飢餓的得到飽足，讓害怕的得到保護。等善財看清楚以後，她收起莊嚴的景象，恢復原來的樣子。善財唱偈讚歎，夜神便請他去見寂靜音海夜神。",
+      "gate": "菩薩普現一切世間調伏眾生解脫：以眾生能信任的樣子，出現在每一個世界。",
+      "explain": "幫助別人，常常要先學會用對方聽得懂的方式說話。",
+      "q": "面對年紀較小或和你很不同的人，你可以怎樣說話，讓對方感到自在？"
+    },
+    "ms": {
+      "name": "Samantasattvatrana, dewi malam pelindung semua makhluk",
+      "place": "Dalam perhimpunan Buddha yang sama",
+      "story": "Sebaik sahaja Sudhana menghampiri, cahaya besar terpancar dari antara kening dewi malam ini. Ia menerangi semua dunia, kemudian memasuki ubun-ubun Sudhana dan memenuhi seluruh tubuhnya. Mindanya menjadi sangat jernih.\n\nKini dia dapat melihat sesuatu yang menakjubkan. Dalam setiap butir debu ada dunia, dan di setiap dunia dewi yang sama sedang bekerja. Beliau muncul kepada setiap jenis makhluk dalam rupa dan bahasa yang dapat dipercayai. Beliau membantu haiwan berhenti menyakiti satu sama lain, melegakan yang lapar dan melindungi yang ketakutan. Setelah Sudhana melihat semuanya, beliau menghentikan penglihatan yang indah itu dan kembali kepada rupa asalnya. Sudhana memujinya dengan nyanyian, lalu beliau menyuruhnya menemui dewi malam yang namanya bermaksud \"lautan bunyi yang damai\".",
+      "gate": "Muncul di setiap dunia untuk membimbing makhluk, dalam rupa yang mereka percayai.",
+      "explain": "Membantu sering bermula dengan bercakap menggunakan cara yang dapat difahami oleh orang lain.",
+      "q": "Bagaimanakah anda boleh menyesuaikan kata-kata supaya orang yang lebih muda atau sangat berbeza daripada anda berasa selesa?"
+    },
+    "ko": {
+      "name": "보구중생묘덕 주야신, 모든 중생을 지키는 밤의 신",
+      "place": "여래의 같은 대중 모임",
+      "story": "선재가 다가가자마자 밤의 신의 두 눈썹 사이에서 큰 빛이 나왔습니다. 빛은 온 세계를 비춘 뒤 선재의 정수리로 들어와 온몸을 채웠고, 마음이 더없이 맑아졌습니다.\n\n그러자 놀라운 광경이 보였습니다. 티끌 하나하나마다 세계가 있고, 세계마다 이 밤의 신이 중생을 돕고 있었습니다. 그는 저마다 믿을 수 있는 모습과 알아듣는 말로 나타났습니다. 짐승들이 서로 해치지 않게 하고, 굶주린 이를 배부르게 하고, 두려워하는 이를 지켜 주었습니다. 선재가 모두 보고 나자 찬란한 모습을 거두고 본래 모습으로 돌아왔습니다. 선재는 게송으로 찬탄했고, 밤의 신은 적정음해 주야신을 찾아가라고 했습니다.",
+      "gate": "온 세상에 두루 나타나 중생을 이끄는 해탈로, 상대가 믿을 수 있는 모습으로 다가갑니다.",
+      "explain": "남을 돕는 일은 상대가 알아들을 수 있게 말하는 데서 시작될 때가 많습니다.",
+      "q": "나보다 어리거나 나와 많이 다른 사람이 편안해하도록 말을 어떻게 바꾸어 볼까요?"
+    },
+    "ja": {
+      "name": "普救衆生妙徳主夜神（ふくしゅじょうみょうとくしゅやじん）、すべての生きものを守る夜の神",
+      "place": "同じ如来の集い",
+      "story": "善財が近づくとすぐ、夜の神の眉のあいだから大きな光が放たれました。光は世界中を照らしたあと、善財の頭の頂から入って全身に満ち、心はこのうえなく澄みわたりました。\n\nすると、驚くべき光景が見えました。小さなちりの一つ一つに世界があり、どの世界でもこの夜の神が生きものを助けていたのです。相手が信じられる姿と、分かる言葉で現れました。動物が互いに傷つけ合わないようにし、飢えたものを満たし、おびえるものを守っていました。善財が見終えると、輝く光景を収め、もとの姿に戻りました。善財が詩でたたえると、夜の神は寂静音海主夜神を訪ねるよう勧めました。",
+      "gate": "あまねく世間に現れて生きものを導く解脱。相手が信じられる姿で寄り添うこと。",
+      "explain": "人を助けることは、相手に分かる言葉で話すことから始まることが多いものです。",
+      "q": "年下の人や自分と違う人が安心できるように、話し方をどう変えてみますか。"
+    }
+  },
+  {
+    "n": 36,
+    "id": "prashantarutasagaravati",
+    "sanskrit": "Praśāntarutasāgaravatī",
+    "zhName": "寂靜音海主夜神",
+    "ref": "T279, fascicle 71",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_071",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-38"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#6f8fbf",
+    "en": {
+      "name": "Prashantaruta, the night goddess of peaceful sound",
+      "place": "Not far from the place of awakening, on a lotus seat",
+      "story": "This night goddess sat on a lotus seat beneath a banner of shining gems, surrounded by a vast gathering of other night goddesses. Sudhana told her that he wished to learn by relying on good teachers, and she was pleased.\n\nHer gate was a joy that grows in every moment. Where did it come from? It came, she explained, from seeing others set free. When people were too attached to houses, wealth or power, she taught them gently, one by one, until their hearts grew lighter, and that made her glad. Gazing at the Buddha made her glad again and again. In verse she remembered respecting her parents, and caring for the old, the sick and the poor in ages past. Then she sent Sudhana to a goddess who guards cities.",
+      "gate": "Great joy arising moment by moment, from helping others and from seeing goodness.",
+      "explain": "Some happiness comes from getting things. Another kind comes from seeing someone else feel better.",
+      "q": "When did helping someone last make you happy?"
+    },
+    "zh-Hans": {
+      "name": "寂静音海主夜神，声音宁静如海的夜神",
+      "place": "离菩提场不远处的莲华座上",
+      "story": "这位夜神坐在摩尼宝幢庄严的莲华座上，无数夜神围绕着她。善财说，自己想依靠善知识学习，夜神听了很欢喜。\n\n她的法门，是念念之中生起的喜悦。这份喜悦从哪里来呢？她说，来自看见众生得到自在。有人太执着房屋、财富或权势，她便为他们一一说法，直到他们的心渐渐轻松，她也因此欢喜。每次瞻仰佛，她又一次一次地生起欢喜。她用诗歌回忆过去：长久以来，她尊敬父母，也照顾年老、生病和贫穷的人。最后，她请善财去参访守护一切城夜神。",
+      "gate": "念念出生广大喜庄严解脱门：因帮助众生、见到美善，而时时生起欢喜。",
+      "explain": "有些快乐来自得到东西，另一种快乐，来自看见别人好起来。",
+      "q": "上一次因为帮助别人而快乐，是什么时候？"
+    },
+    "zh-Hant": {
+      "name": "寂靜音海主夜神，聲音寧靜如海的夜神",
+      "place": "離菩提場不遠處的蓮華座上",
+      "story": "這位夜神坐在摩尼寶幢莊嚴的蓮華座上，無數夜神圍繞着她。善財說，自己想依靠善知識學習，夜神聽了很歡喜。\n\n她的法門，是念念之中生起的喜悅。這份喜悅從哪裡來呢？她說，來自看見眾生得到自在。有人太執着房屋、財富或權勢，她便為他們一一說法，直到他們的心漸漸輕鬆，她也因此歡喜。每次瞻仰佛，她又一次一次地生起歡喜。她用詩歌回憶過去：長久以來，她尊敬父母，也照顧年老、生病和貧窮的人。最後，她請善財去參訪守護一切城夜神。",
+      "gate": "念念出生廣大喜莊嚴解脫門：因幫助眾生、見到美善，而時時生起歡喜。",
+      "explain": "有些快樂來自得到東西，另一種快樂，來自看見別人好起來。",
+      "q": "上一次因為幫助別人而快樂，是什麼時候？"
+    },
+    "ms": {
+      "name": "Prashantaruta, dewi malam dengan bunyi yang damai",
+      "place": "Tidak jauh dari tempat pencapaian kesedaran, di atas takhta teratai",
+      "story": "Dewi malam ini duduk di atas takhta teratai berhias panji permata, dikelilingi perhimpunan besar dewi malam yang lain. Sudhana memberitahu bahawa dia ingin belajar dengan bergantung pada guru yang baik, dan beliau berasa gembira.\n\nPintunya ialah kegembiraan yang tumbuh pada setiap saat. Dari manakah datangnya? Katanya, daripada melihat orang lain menjadi bebas. Apabila orang terlalu terikat pada rumah, harta atau kuasa, beliau mengajar mereka dengan lembut, seorang demi seorang, sehingga hati mereka menjadi ringan, dan itu membuatnya gembira. Memandang Buddha juga membuatnya gembira berulang kali. Dalam syair, beliau mengenang bagaimana beliau menghormati ibu bapa serta menjaga orang tua, orang sakit dan orang miskin pada zaman lampau. Kemudian beliau menyuruh Sudhana menemui dewi yang menjaga kota.",
+      "gate": "Kegembiraan agung yang timbul saat demi saat, daripada membantu orang dan melihat kebaikan.",
+      "explain": "Ada kebahagiaan yang datang daripada mendapat sesuatu. Ada pula yang datang apabila melihat orang lain pulih dan lega.",
+      "q": "Bilakah kali terakhir anda gembira kerana membantu seseorang?"
+    },
+    "ko": {
+      "name": "적정음해 주야신, 바다처럼 고요한 소리를 지닌 밤의 신",
+      "place": "보리도량에서 멀지 않은 연꽃 자리",
+      "story": "이 밤의 신은 보배 깃발로 장엄된 연꽃 자리에 앉아 있었고, 수많은 밤의 신이 둘러싸고 있었습니다. 선재가 선지식에게 의지해 배우고 싶다고 하자 매우 기뻐했습니다.\n\n그의 법문은 순간마다 자라나는 기쁨이었습니다. 그 기쁨은 어디서 올까요? 중생이 자유로워지는 모습을 보는 데서 온다고 했습니다. 집이나 재물, 권세에 너무 매인 이들에게 하나하나 가르침을 들려주어 마음이 가벼워지면 그도 기뻤습니다. 부처님을 우러러볼 때마다 기쁨이 거듭 일어났습니다. 그는 먼 옛날부터 부모님을 공경하고, 늙고 병들고 가난한 이들을 돌보았던 일을 게송으로 노래했습니다. 그리고 성을 지키는 밤의 신을 찾아가라고 했습니다.",
+      "gate": "생각마다 넓고 큰 기쁨이 솟아나는 장엄 해탈문으로, 남을 돕고 선함을 보는 데서 기쁨이 일어납니다.",
+      "explain": "무언가를 얻어서 생기는 기쁨도 있지만, 누군가가 나아지는 모습을 보며 생기는 기쁨도 있습니다.",
+      "q": "남을 도와서 기뻤던 가장 최근의 일은 무엇인가요?"
+    },
+    "ja": {
+      "name": "寂静音海主夜神（じゃくじょうおんかいしゅやじん）、海のように静かな音の夜の神",
+      "place": "菩提の道場から遠くない、蓮華の座",
+      "story": "この夜の神は、宝の幢で飾られた蓮華の座に座り、数えきれない夜の神々に囲まれていました。善財が、善知識を頼りに学びたいと言うと、たいへん喜びました。\n\nその法門は、一瞬ごとに生まれる喜びでした。喜びはどこから来るのでしょう。それは、人々が自由になるのを見ることから来ると語りました。家や財産、権力にとらわれすぎた人に、一人ずつ教えを説き、心が軽くなると、自分もうれしくなるのです。仏さまを仰ぐたびにも、喜びが何度もわいてきました。そして、はるか昔から父母を敬い、老いた人や病の人、貧しい人の世話をしてきたことを詩で語りました。それから町を守る夜の神を訪ねるよう勧めました。",
+      "gate": "念々に広大な喜びを生じる荘厳の解脱門。人を助け、善いものを見て、時々刻々に喜びが生まれること。",
+      "explain": "何かを手に入れる喜びもあれば、だれかが元気になるのを見る喜びもあります。",
+      "q": "人を助けてうれしかった、いちばん最近の出来事は何ですか。"
+    }
+  },
+  {
+    "n": 37,
+    "id": "sarvanagararaksha",
+    "sanskrit": "Sarvanagararakṣāsaṃbhavatejaḥśrī",
+    "zhName": "守護一切城增長威力主夜神",
+    "ref": "T279, fascicle 71",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_071",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-39"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#5d5a9e",
+    "en": {
+      "name": "Sarvanagararaksha, the night goddess who guards every city",
+      "place": "The Buddha's assembly at the place of awakening",
+      "story": "This goddess's name says that she protects all cities. But the city she cared about most was not made of stone. It was the city of the heart.\n\nShe told Sudhana a story from long ago. There was once a time when a Buddha's teaching was fading and people were quarrelling. A good king became a monk and spoke up to protect the teaching. His daughter became a nun, and she worked for the same cause with a great many companions. \"I was that nun,\" said the goddess. Ever since, while others were asleep in the night of not understanding, she had tried to stay awake and to help them guard the city of the heart. Her words were always truthful, never two-faced. Then she directed Sudhana to a goddess of trees and blossoms.",
+      "gate": "The wonderful, free and profound voice: true and pure words that protect the heart.",
+      "explain": "We guard our homes with doors and locks. We can guard our hearts by choosing honest and kind words.",
+      "q": "What do you want to let into the \"city\" of your heart, and what would you rather keep out?"
+    },
+    "zh-Hans": {
+      "name": "守护一切城增长威力主夜神，守护城市的夜神",
+      "place": "菩提场的如来会中",
+      "story": "这位夜神的名字，说的是守护所有的城市。不过，她最关心的城，不是用石头建造的，而是“心城”。\n\n她向善财讲了一个很久以前的故事。那时，有一位佛的教法渐渐衰微，人们争论不休。一位贤明的国王出家为僧，挺身护持佛法。他的女儿也出家成为比丘尼，和许多同伴一起努力。“那位比丘尼就是我。”夜神说。从那以后，当众生在无明的长夜里沉睡时，她努力保持清醒，帮助大家守护心城。她说的话始终真实，从不说两面的话。之后，她请善财去见开敷一切树华夜神。",
+      "gate": "甚深自在妙音解脱：以真实清净的语言守护人心。",
+      "explain": "我们用门和锁保护家园，也可以用诚实、友善的话保护自己的心。",
+      "q": "你想让什么进入自己的“心城”？又想把什么留在门外？"
+    },
+    "zh-Hant": {
+      "name": "守護一切城增長威力主夜神，守護城市的夜神",
+      "place": "菩提場的如來會中",
+      "story": "這位夜神的名字，說的是守護所有的城市。不過，她最關心的城，不是用石頭建造的，而是「心城」。\n\n她向善財講了一個很久以前的故事。那時，有一位佛的教法漸漸衰微，人們爭論不休。一位賢明的國王出家為僧，挺身護持佛法。他的女兒也出家成為比丘尼，和許多同伴一起努力。「那位比丘尼就是我。」夜神說。從那以後，當眾生在無明的長夜裡沉睡時，她努力保持清醒，幫助大家守護心城。她說的話始終真實，從不說兩面的話。之後，她請善財去見開敷一切樹華夜神。",
+      "gate": "甚深自在妙音解脫：以真實清淨的語言守護人心。",
+      "explain": "我們用門和鎖保護家園，也可以用誠實、友善的話保護自己的心。",
+      "q": "你想讓什麼進入自己的「心城」？又想把什麼留在門外？"
+    },
+    "ms": {
+      "name": "Sarvanagararaksha, dewi malam yang menjaga setiap kota",
+      "place": "Perhimpunan Buddha di tempat pencapaian kesedaran",
+      "story": "Nama dewi ini menyatakan bahawa beliau melindungi semua kota. Namun, kota yang paling diambil berat olehnya bukan diperbuat daripada batu. Itulah kota hati.\n\nBeliau menceritakan kisah lama kepada Sudhana. Pernah ada masa apabila ajaran seorang Buddha semakin pudar dan orang bertelagah. Seorang raja yang baik menjadi sami dan bersuara untuk melindungi ajaran itu. Puterinya menjadi bhikkhuni dan berusaha untuk tujuan yang sama bersama ramai teman. \"Sayalah bhikkhuni itu,\" kata dewi tersebut. Sejak itu, ketika makhluk lain tidur dalam malam kejahilan, beliau cuba kekal terjaga dan membantu mereka menjaga kota hati. Kata-katanya sentiasa benar dan tidak pernah bermuka-muka. Kemudian beliau menyuruh Sudhana menemui dewi pokok dan bunga.",
+      "gate": "Suara indah yang bebas dan mendalam: kata-kata yang benar dan suci untuk melindungi hati.",
+      "explain": "Kita menjaga rumah dengan pintu dan kunci. Kita boleh menjaga hati dengan memilih kata-kata yang jujur dan baik.",
+      "q": "Apakah yang ingin anda benarkan masuk ke \"kota\" hati anda, dan apakah yang ingin anda tinggalkan di luar?"
+    },
+    "ko": {
+      "name": "수호일체성증장위력 주야신, 모든 성을 지키는 밤의 신",
+      "place": "보리도량의 여래 모임",
+      "story": "이 밤의 신의 이름에는 모든 성을 지킨다는 뜻이 담겨 있습니다. 하지만 그가 가장 아끼는 성은 돌로 쌓은 것이 아니라 '마음의 성'이었습니다.\n\n그는 선재에게 아주 오래전 이야기를 들려주었습니다. 어느 부처님의 가르침이 희미해지고 사람들이 다투던 때, 한 어진 왕이 출가하여 가르침을 지키려고 나섰습니다. 왕의 딸도 비구니가 되어 많은 벗과 함께 힘썼습니다. \"그 비구니가 바로 나였습니다.\" 그 뒤로 중생이 무명의 긴 밤에 잠들어 있을 때, 그는 깨어 있으면서 마음의 성을 지키도록 도왔습니다. 그의 말은 언제나 진실했고 한 입으로 두말하지 않았습니다. 그리고 온갖 나무의 꽃을 피우는 밤의 신을 찾아가라고 했습니다.",
+      "gate": "매우 깊고 자재한 묘한 음성의 해탈로, 진실하고 맑은 말로 마음을 지킵니다.",
+      "explain": "우리는 문과 자물쇠로 집을 지킵니다. 마음은 정직하고 친절한 말로 지킬 수 있습니다.",
+      "q": "내 '마음의 성'에 들이고 싶은 것은 무엇이고, 문밖에 두고 싶은 것은 무엇인가요?"
+    },
+    "ja": {
+      "name": "守護一切城増長威力主夜神（しゅごいっさいじょうぞうちょういりきしゅやじん）、すべての城を守る夜の神",
+      "place": "菩提の道場の如来の集い",
+      "story": "この夜の神の名には、すべての城を守るという意味があります。けれども最も大切にしていた城は、石でできたものではなく、「心の城」でした。\n\n夜の神は、はるか昔の話を善財に聞かせました。ある仏さまの教えが衰え、人々が言い争っていたころ、一人の賢い王が出家し、教えを守るために立ち上がりました。王の娘も尼僧となり、大勢の仲間とともに力を尽くしました。「その尼僧が私です。」それからというもの、人々が無明の長い夜に眠っているあいだも目を覚まし、心の城を守れるように助けてきたのです。その言葉はいつも真実で、裏表がありませんでした。そして、あらゆる木の花を咲かせる夜の神を訪ねるよう勧めました。",
+      "gate": "甚深自在なる妙音の解脱。真実で清らかな言葉によって心を守ること。",
+      "explain": "家は戸や鍵で守ります。心は、正直でやさしい言葉を選ぶことで守れます。",
+      "q": "あなたの「心の城」に入れたいもの、外に置いておきたいものは何ですか。"
+    }
+  },
+  {
+    "n": 38,
+    "id": "sarvavrikshapraphullana",
+    "sanskrit": "Sarvavṛkṣapraphullanasukhasaṃvāsā",
+    "zhName": "開敷一切樹華主夜神",
+    "ref": "T279, fascicle 72",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_072",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-40"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#c98fb5",
+    "en": {
+      "name": "Sarvavriksha, the night goddess of opening blossoms",
+      "place": "A tower of fragrant jewelled trees in the Buddha's assembly",
+      "story": "\"When the sun sets and the lotuses close,\" this goddess told Sudhana, \"people stop playing and start for home.\" From the hills, the waters, the towns and the fields, everyone wants to get back. She quietly watched over them all, so that they found the right road, arrived safely and slept well.\n\nShe also told him a story of long ago. In a time of famine and sickness, hungry crowds came crying to their king. He was filled with compassion. He opened all his storehouses and gave away food, clothes and medicine, and his joy in giving was greater than any joy in heaven. A girl named Ratnaprabha admired his goodness and praised him. \"I was that girl,\" said the goddess. Then she sent Sudhana to another night goddess close by.",
+      "gate": "The light of great joy: watching over others, and delighting in the good that people do.",
+      "explain": "Seeing goodness in somebody else, and saying so, is a kind of generosity too.",
+      "q": "Whose good deed could you notice and praise today?"
+    },
+    "zh-Hans": {
+      "name": "开敷一切树华主夜神，让花朵开放的夜神",
+      "place": "如来会中，宝香树的楼阁",
+      "story": "“太阳下山，莲花合起来的时候，游玩的人便要回家了。”这位夜神对善财说。无论在山上、水边、城市还是田野，大家都想回到自己的地方。她静静守护他们，让他们找到正确的路，平安到家，安稳地睡一夜。\n\n她又说起一个久远的故事。有一次发生饥荒和疾病，饥饿的百姓哭着来求国王。国王生起大悲心，打开所有仓库，把食物、衣服和医药分给大家。他布施时的欢喜，胜过天上的快乐。有一位名叫宝光明的少女，敬佩国王的善行，衷心赞叹他。“那位少女就是我。”夜神说。最后，她请善财去见附近的另一位夜神。",
+      "gate": "菩萨出生广大喜光明解脱门：守护众生，也为别人的善行而欢喜。",
+      "explain": "看见别人的好，并且说出来，也是一种布施。",
+      "q": "今天，你可以留意并称赞谁的善行？"
+    },
+    "zh-Hant": {
+      "name": "開敷一切樹華主夜神，讓花朵開放的夜神",
+      "place": "如來會中，寶香樹的樓閣",
+      "story": "「太陽下山，蓮花合起來的時候，遊玩的人便要回家了。」這位夜神對善財說。無論在山上、水邊、城市還是田野，大家都想回到自己的地方。她靜靜守護他們，讓他們找到正確的路，平安到家，安穩地睡一夜。\n\n她又說起一個久遠的故事。有一次發生饑荒和疾病，飢餓的百姓哭着來求國王。國王生起大悲心，打開所有倉庫，把食物、衣服和醫藥分給大家。他布施時的歡喜，勝過天上的快樂。有一位名叫寶光明的少女，敬佩國王的善行，衷心讚歎他。「那位少女就是我。」夜神說。最後，她請善財去見附近的另一位夜神。",
+      "gate": "菩薩出生廣大喜光明解脫門：守護眾生，也為別人的善行而歡喜。",
+      "explain": "看見別人的好，並且說出來，也是一種布施。",
+      "q": "今天，你可以留意並稱讚誰的善行？"
+    },
+    "ms": {
+      "name": "Sarvavriksha, dewi malam yang mengembangkan bunga",
+      "place": "Menara pokok permata yang wangi dalam perhimpunan Buddha",
+      "story": "\"Apabila matahari terbenam dan teratai menguncup,\" kata dewi ini kepada Sudhana, \"orang berhenti bermain dan mula pulang.\" Dari bukit, sungai, bandar dan ladang, semua orang mahu kembali. Secara senyap beliau menjaga mereka supaya menemui jalan yang betul, sampai dengan selamat dan tidur dengan nyenyak.\n\nBeliau juga menceritakan kisah lama. Pada zaman kebuluran dan penyakit, orang ramai yang lapar datang menangis kepada raja mereka. Raja itu dipenuhi belas kasihan. Baginda membuka semua gudang dan memberikan makanan, pakaian serta ubat. Kegembiraannya ketika memberi melebihi kegembiraan di syurga. Seorang gadis bernama Ratnaprabha mengagumi kebaikan raja lalu memujinya. \"Sayalah gadis itu,\" kata dewi tersebut. Kemudian beliau menyuruh Sudhana menemui dewi malam lain yang berhampiran.",
+      "gate": "Cahaya kegembiraan agung: menjaga orang lain dan bergembira dengan kebaikan yang dilakukan oleh sesiapa sahaja.",
+      "explain": "Menyedari kebaikan orang lain dan menyatakannya juga satu bentuk kemurahan hati.",
+      "q": "Perbuatan baik siapakah yang boleh anda perhatikan dan puji hari ini?"
+    },
+    "ko": {
+      "name": "개부일체수화 주야신, 꽃을 피우는 밤의 신",
+      "place": "여래 모임 속, 향기로운 보배 나무의 누각",
+      "story": "\"해가 지고 연꽃이 오므라들면 놀던 사람들도 집으로 돌아가려 합니다.\" 밤의 신이 말했습니다. 산과 물가, 도시와 들에서 저마다 제자리로 돌아가고 싶어 합니다. 그는 사람들이 바른길을 찾아 무사히 도착하고 편히 잠들 수 있도록 조용히 지켜 준다고 했습니다.\n\n그리고 아주 오래전 이야기도 들려주었습니다. 흉년이 들고 병이 돌아 굶주린 백성들이 울며 왕을 찾아왔습니다. 왕은 큰 자비심을 일으켜 모든 창고를 열고 음식과 옷과 약을 나누어 주었습니다. 베풀 때의 기쁨은 하늘나라의 즐거움보다 컸습니다. 보광명이라는 소녀가 왕의 선행을 우러르며 진심으로 찬탄했습니다. \"그 소녀가 바로 나였습니다.\" 밤의 신은 가까이에 있는 다른 밤의 신을 찾아가라고 했습니다.",
+      "gate": "넓고 큰 기쁨의 광명을 내는 해탈문으로, 중생을 지키고 남의 선행을 함께 기뻐합니다.",
+      "explain": "다른 사람의 좋은 점을 알아보고 말해 주는 것도 하나의 베풂입니다.",
+      "q": "오늘 누구의 선한 행동을 알아보고 칭찬해 줄 수 있을까요?"
+    },
+    "ja": {
+      "name": "開敷一切樹華主夜神（かいふいっさいじゅけしゅやじん）、花を開かせる夜の神",
+      "place": "如来の集いにある、香り高い宝の木の楼閣",
+      "story": "「日が沈み、蓮の花が閉じるころ、遊んでいた人々は家に帰ろうとします。」夜の神は善財にそう語りました。山からも水辺からも、町からも野原からも、みな自分の所へ戻ろうとします。夜の神は、人々が正しい道を見つけ、無事に帰り着き、安らかに眠れるように、そっと見守っていました。\n\nまた、はるか昔の話もしました。飢饉と病が広がり、おなかをすかせた人々が泣きながら王のもとに集まりました。王は深くあわれみ、すべての蔵を開いて、食べ物や衣服、薬を配りました。施すときの喜びは、天の楽しみにもまさるものでした。宝光明という少女が王の善い行いに感動し、心からたたえました。「その少女が私です。」そして近くにいる別の夜の神を訪ねるよう勧めました。",
+      "gate": "広大な喜びの光明を生む解脱門。人々を見守り、他の人の善い行いをともに喜ぶこと。",
+      "explain": "人のよいところに気づき、それを言葉にすることも、施しの一つです。",
+      "q": "今日、だれの善い行いに気づき、ほめることができますか。"
+    }
+  },
+  {
+    "n": 39,
+    "id": "sarvajagadraksha",
+    "sanskrit": "Sarvajagadrakṣāpraṇidhānavīryaprabhā",
+    "zhName": "大願精進力救護一切眾生主夜神",
+    "ref": "T279, fascicle 73",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_073",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-41"
+    ],
+    "scene": "night",
+    "figure": "goddess",
+    "tint": "#a5533f",
+    "en": {
+      "name": "Sarvajagadraksha, the night goddess of brave vows",
+      "place": "The Buddha's assembly at the place of awakening",
+      "story": "This goddess told Sudhana about a kind-hearted prince who lived ages ago. One day he heard cries from his father's prison. He went inside and found the prisoners cold, hungry and hurt. \"Do not be afraid,\" he told them. \"I will help you.\"\n\nThe prince begged the king to release them. The ministers were angry and said that this would ruin the kingdom. The prince offered to take the prisoners' punishment on himself. His mother pleaded for him, and he was given half a month to make gifts to everybody. On the last day a Buddha arrived and taught the whole crowd, and hearts were changed. \"I was that prince,\" said the goddess. She had wanted no reward and no fame. Then she sent Sudhana to Lumbini, the grove where the Buddha was born.",
+      "gate": "Teaching living beings and helping goodness to grow in them, even in those whom others have given up on.",
+      "explain": "Courage can mean speaking up for people who are not being treated kindly. It is safest and strongest to do it together with others.",
+      "q": "Who needs someone to speak up for them, and who could help you to do it?"
+    },
+    "zh-Hans": {
+      "name": "大愿精进力救护一切众生主夜神，勇敢发愿的夜神",
+      "place": "菩提场的如来会中",
+      "story": "这位夜神向善财讲起久远以前的善伏太子。有一天，太子听见父王的监狱里传来哭喊声。他走进去，看见囚犯又冷又饿，身上还有伤。太子对他们说：“不要害怕，我会帮助你们。”\n\n太子请求父王释放他们，大臣们却很生气，说这样会毁掉国家。太子愿意代替囚犯受罚。母后为他求情，国王便准他用半个月的时间广行布施。到了最后一天，一位佛来到会场，为所有人说法，许多人的心都改变了。“那位太子就是我。”夜神说，当时她只想利益众生，不求回报，也不求名声。最后，她请善财前往佛陀诞生的岚毘尼园。",
+      "gate": "教化众生令生善根解脱门：即使是别人放弃的人，也帮助他长出善根。",
+      "explain": "勇敢，有时就是替没有得到善待的人说话。和别人一起做，会更安全，也更有力量。",
+      "q": "谁需要有人替他说话？你可以请谁和你一起帮忙？"
+    },
+    "zh-Hant": {
+      "name": "大願精進力救護一切眾生主夜神，勇敢發願的夜神",
+      "place": "菩提場的如來會中",
+      "story": "這位夜神向善財講起久遠以前的善伏太子。有一天，太子聽見父王的監獄裡傳來哭喊聲。他走進去，看見囚犯又冷又餓，身上還有傷。太子對他們說：「不要害怕，我會幫助你們。」\n\n太子請求父王釋放他們，大臣們卻很生氣，說這樣會毀掉國家。太子願意代替囚犯受罰。母后為他求情，國王便准他用半個月的時間廣行布施。到了最後一天，一位佛來到會場，為所有人說法，許多人的心都改變了。「那位太子就是我。」夜神說，當時她只想利益眾生，不求回報，也不求名聲。最後，她請善財前往佛陀誕生的嵐毘尼園。",
+      "gate": "教化眾生令生善根解脫門：即使是別人放棄的人，也幫助他長出善根。",
+      "explain": "勇敢，有時就是替沒有得到善待的人說話。和別人一起做，會更安全，也更有力量。",
+      "q": "誰需要有人替他說話？你可以請誰和你一起幫忙？"
+    },
+    "ms": {
+      "name": "Sarvajagadraksha, dewi malam dengan ikrar yang berani",
+      "place": "Perhimpunan Buddha di tempat pencapaian kesedaran",
+      "story": "Dewi ini menceritakan kepada Sudhana tentang seorang putera baik hati yang hidup pada zaman yang lampau. Pada suatu hari, putera itu terdengar tangisan dari penjara ayahandanya. Baginda masuk dan mendapati para tahanan kesejukan, kelaparan dan cedera. \"Jangan takut,\" katanya. \"Saya akan membantu kamu.\"\n\nPutera itu merayu supaya raja membebaskan mereka. Para menteri marah dan berkata bahawa hal itu akan meruntuhkan negara. Putera itu menawarkan diri untuk menerima hukuman mereka. Bondanya merayu bagi pihaknya, lalu baginda diberi setengah bulan untuk bersedekah kepada semua orang. Pada hari terakhir, seorang Buddha tiba dan mengajar orang ramai, lalu hati mereka berubah. \"Sayalah putera itu,\" kata dewi tersebut. Beliau tidak mahukan ganjaran atau kemasyhuran. Kemudian beliau menyuruh Sudhana ke Lumbini, tempat Buddha dilahirkan.",
+      "gate": "Mendidik makhluk dan menumbuhkan kebaikan dalam diri mereka, termasuk mereka yang telah ditinggalkan oleh orang lain.",
+      "explain": "Keberanian boleh bermaksud bersuara untuk orang yang tidak dilayan dengan baik. Lebih selamat dan kuat jika dilakukan bersama orang lain.",
+      "q": "Siapakah yang memerlukan seseorang untuk bersuara bagi pihaknya, dan siapakah yang boleh membantu anda?"
+    },
+    "ko": {
+      "name": "대원정진력구호일체중생 주야신, 용감하게 원을 세운 밤의 신",
+      "place": "보리도량의 여래 모임",
+      "story": "밤의 신은 아주 먼 옛날의 선복 태자 이야기를 들려주었습니다. 어느 날 태자는 아버지인 왕의 감옥에서 울부짖는 소리를 들었습니다. 들어가 보니 죄수들이 춥고 굶주리고 다쳐 있었습니다. \"두려워하지 마십시오. 제가 돕겠습니다.\"\n\n태자는 왕에게 그들을 풀어 달라고 간청했습니다. 대신들은 나라를 망치는 일이라며 화를 냈고, 태자는 자신이 대신 벌을 받겠다고 했습니다. 왕비가 애원한 덕분에 태자는 보름 동안 모두에게 베풀 시간을 얻었습니다. 마지막 날 부처님이 오셔서 모인 이들을 가르치시자 많은 사람의 마음이 바뀌었습니다. \"그 태자가 바로 나였습니다.\" 밤의 신은 보답도 명예도 바라지 않았다고 했습니다. 그리고 부처님이 태어나신 룸비니 숲으로 가라고 했습니다.",
+      "gate": "중생을 가르쳐 선근이 자라게 하는 해탈문으로, 남들이 포기한 이들까지 돕습니다.",
+      "explain": "용기란 대접받지 못하는 사람을 위해 말해 주는 일일 수도 있습니다. 여럿이 함께하면 더 안전하고 힘이 있습니다.",
+      "q": "누군가 대신 말해 주어야 할 사람은 누구이고, 나와 함께해 줄 사람은 누구일까요?"
+    },
+    "ja": {
+      "name": "大願精進力救護一切衆生主夜神（だいがんしょうじんりきくごいっさいしゅじょうしゅやじん）、勇気ある誓いの夜の神",
+      "place": "菩提の道場の如来の集い",
+      "story": "夜の神は、はるか昔の善伏太子の話をしました。ある日、太子は父である王の牢獄から泣き叫ぶ声を聞きました。中に入ると、囚人たちは寒さと飢えに苦しみ、けがをしていました。「怖がらないでください。私が助けます。」\n\n太子は王に、彼らを放してほしいと願いました。大臣たちは国が滅びると怒り、太子は自分が代わりに罰を受けると申し出ました。母の王妃が懸命に頼んだので、太子は半月のあいだ、すべての人に施しをすることを許されました。最後の日、仏さまが来られて人々に教えを説かれ、多くの人の心が変わりました。「その太子が私です。」見返りも名声も求めなかった、と夜の神は語りました。そして仏さまがお生まれになった嵐毘尼園へ行くよう勧めました。",
+      "gate": "生きものを教え導き、善根を育てる解脱門。ほかの人が見放した人も助けること。",
+      "explain": "勇気とは、大切にされていない人のために声を上げることでもあります。だれかと一緒なら、より安全で力強くなります。",
+      "q": "だれかの声を必要としている人はいませんか。一緒に助けてくれるのはだれでしょう。"
+    }
+  },
+  {
+    "n": 40,
+    "id": "sutejomandalaratishri",
+    "sanskrit": "Sutejomaṇḍalaratiśrī",
+    "zhName": "妙德圓滿神",
+    "ref": "T279, fascicle 74",
+    "sources": [
+      "https://cbetaonline.dila.edu.tw/zh/T0279_074",
+      "https://cbetaonline.dila.edu.tw/zh/T1891_001",
+      "https://84000.co/translation/toh44-45/UT22084-037-007-chapter-42"
+    ],
+    "scene": "garden",
+    "figure": "goddess",
+    "tint": "#8fb56a",
+    "en": {
+      "name": "Sutejomandala, the goddess of Lumbini Grove",
+      "place": "Lumbini, the garden of the Buddha's birth",
+      "story": "In Lumbini, Sudhana found the grove's goddess seated in a tower of jewelled trees, teaching about birth. She did not mean only the birth of a body. She spoke of ten ways in which a bodhisattva is \"born into the family of the Buddhas\". The first is the wish to honour all Buddhas. The second is the wish to awaken and help every being. Other births come through practice, a pure heart and wisdom.\n\nThen she remembered the day when Queen Maya came to this garden. Light and wonders filled the trees, and a great jewelled lotus rose from the earth. The child was born as the sun appears in a clear sky. She had watched it all with joy. After that she sent Sudhana to a woman of the Shakya family named Gopa.",
+      "gate": "Being born in every place and time for the good of living beings; each good resolve is also a kind of birth.",
+      "explain": "A birthday comes once a year, but we can begin again whenever we make a good decision.",
+      "q": "If today were a new beginning, what would you like to start?"
+    },
+    "zh-Hans": {
+      "name": "妙德圆满神，岚毘尼园的女神",
+      "place": "岚毘尼园，佛陀诞生的地方",
+      "story": "在岚毘尼园，善财看见园中的女神坐在宝树楼阁里，正在讲“受生”的道理。她说的不只是身体的出生。她说，菩萨有十种“生在如来家”的方式：第一是发愿供养一切佛；第二是发菩提心，愿意帮助一切众生；其他还有从修行、清净心和智慧中而生。\n\n接着，她回忆摩耶夫人来到这座园林的那一天。光明和奇妙的景象布满林间，巨大的宝莲华从地下升起，菩萨就在这时诞生，像太阳出现在晴朗的天空。她满怀欢喜，亲眼看见了这一切。最后，她请善财去拜访释迦族的瞿波。",
+      "gate": "遍一切处示现受生自在解脱：为利益众生而受生，每一次发善愿，也像一次新生。",
+      "explain": "生日一年只有一次，但每当我们作出一个好的决定，都可以重新开始。",
+      "q": "如果今天是一个新的开始，你想开始做什么？"
+    },
+    "zh-Hant": {
+      "name": "妙德圓滿神，嵐毘尼園的女神",
+      "place": "嵐毘尼園，佛陀誕生的地方",
+      "story": "在嵐毘尼園，善財看見園中的女神坐在寶樹樓閣裡，正在講「受生」的道理。她說的不只是身體的出生。她說，菩薩有十種「生在如來家」的方式：第一是發願供養一切佛；第二是發菩提心，願意幫助一切眾生；其他還有從修行、清淨心和智慧中而生。\n\n接着，她回憶摩耶夫人來到這座園林的那一天。光明和奇妙的景象布滿林間，巨大的寶蓮華從地下升起，菩薩就在這時誕生，像太陽出現在晴朗的天空。她滿懷歡喜，親眼看見了這一切。最後，她請善財去拜訪釋迦族的瞿波。",
+      "gate": "遍一切處示現受生自在解脫：為利益眾生而受生，每一次發善願，也像一次新生。",
+      "explain": "生日一年只有一次，但每當我們作出一個好的決定，都可以重新開始。",
+      "q": "如果今天是一個新的開始，你想開始做什麼？"
+    },
+    "ms": {
+      "name": "Sutejomandala, dewi Taman Lumbini",
+      "place": "Lumbini, taman kelahiran Buddha",
+      "story": "Di Lumbini, Sudhana menemui dewi taman itu duduk di dalam menara pokok permata, sedang mengajar tentang kelahiran. Beliau bukan bercakap tentang kelahiran tubuh sahaja. Beliau menerangkan sepuluh cara seorang bodhisattva \"dilahirkan dalam keluarga para Buddha\". Yang pertama ialah hasrat untuk menghormati semua Buddha. Yang kedua ialah hasrat untuk mencapai kesedaran dan membantu setiap makhluk. Kelahiran yang lain datang melalui amalan, hati yang suci dan kebijaksanaan.\n\nKemudian beliau mengenang hari Permaisuri Maya datang ke taman ini. Cahaya dan keajaiban memenuhi pepohon, dan sekuntum teratai permata yang besar muncul dari bumi. Bayi itu dilahirkan seperti matahari yang muncul di langit cerah. Beliau menyaksikannya dengan gembira. Selepas itu beliau menyuruh Sudhana menemui Gopa daripada keluarga Shakya.",
+      "gate": "Dilahirkan di setiap tempat dan masa demi kebaikan makhluk; setiap azam yang baik juga seperti satu kelahiran.",
+      "explain": "Hari lahir datang setahun sekali, tetapi kita boleh bermula semula setiap kali membuat keputusan yang baik.",
+      "q": "Jika hari ini satu permulaan baharu, apakah yang ingin anda mulakan?"
+    },
+    "ko": {
+      "name": "묘덕원만신, 룸비니 숲의 여신",
+      "place": "부처님이 태어나신 룸비니 동산",
+      "story": "룸비니에서 선재는 보배 나무 누각에 앉아 '태어남'에 대해 가르치는 숲의 여신을 만났습니다. 몸이 태어나는 일만을 말한 것이 아니었습니다. 여신은 보살이 '여래의 집안에 태어나는' 열 가지 길을 설명했습니다. 첫째는 모든 부처님께 공양하겠다는 원이고, 둘째는 보리심을 내어 모든 중생을 돕겠다는 마음입니다. 그 밖에 수행과 맑은 마음과 지혜로도 새로 태어난다고 했습니다.\n\n그리고 마야부인이 이 동산에 오신 날을 떠올렸습니다. 숲은 빛과 신비로움으로 가득했고, 커다란 보배 연꽃이 땅에서 솟았습니다. 아기 보살은 맑은 하늘에 해가 뜨듯 태어났습니다. 여신은 기쁨에 차서 그 모든 일을 지켜보았다고 했습니다. 그리고 석가족의 구파를 찾아가라고 했습니다.",
+      "gate": "모든 곳에 태어남을 나타내는 자재한 해탈로, 중생을 위해 태어나며 착한 원을 세울 때마다 새로 태어나는 것과 같습니다.",
+      "explain": "생일은 한 해에 한 번이지만, 좋은 결심을 할 때마다 우리는 다시 시작할 수 있습니다.",
+      "q": "오늘이 새로운 시작이라면 무엇을 시작하고 싶나요?"
+    },
+    "ja": {
+      "name": "妙徳円満神（みょうとくえんまんしん）、嵐毘尼園の女神",
+      "place": "仏さまがお生まれになった嵐毘尼園",
+      "story": "嵐毘尼園で善財は、宝の木の楼閣に座り「生まれること」を説く女神に会いました。体の誕生だけの話ではありません。菩薩が「如来の家に生まれる」十の道を語っていたのです。第一は、すべての仏さまを供養したいという願い。第二は、菩提心を起こし、すべての生きものを助けたいという心。そのほか、修行や清らかな心、智慧によっても生まれるのだといいます。\n\nそれから女神は、摩耶夫人がこの園に来られた日のことを思い出しました。林は光と不思議に満ち、大きな宝の蓮華が大地から現れました。菩薩は、晴れた空に太陽が昇るようにお生まれになりました。女神は喜びに満ちて、すべてを見ていたのです。そして釈迦族の瞿波を訪ねるよう勧めました。",
+      "gate": "あらゆる所に生まれを現す自在の解脱。生きもののために生まれ、善い願いを起こすたびに新しく生まれるようであること。",
+      "explain": "誕生日は年に一度ですが、よい決心をするたびに、私たちはまた始めることができます。",
+      "q": "今日が新しい始まりだとしたら、何を始めたいですか。"
+    }
+  }
+]

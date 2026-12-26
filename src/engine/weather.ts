@@ -25,7 +25,7 @@ export const FADE_S = 5;
 const WET_IN_S = 15, WET_OUT_S = 30, COVER_IN_S = 25, COVER_OUT_S = 40;
 
 /** Shared shader inputs for snow on roofs and wet ground (one value drives every patched material). */
-export const WX_UNIFORMS = { uSnow: { value: 0 }, uWet: { value: 0 } };
+export const WX_UNIFORMS = { uSnow: { value: 0 }, uWet: { value: 0 }, uShade: { value: 0 }, uDrift: { value: new THREE.Vector2() } };
 
 /**
  * Teach a standard material about weather, at no draw-call cost: upward-facing surfaces whiten with
@@ -38,9 +38,9 @@ export function weatherPatch(mat: THREE.Material, snow: boolean) {
   const prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (sh, r) => {
     prev(sh, r);
-    sh.uniforms.uSnow = WX_UNIFORMS.uSnow; sh.uniforms.uWet = WX_UNIFORMS.uWet;
+    sh.uniforms.uSnow = WX_UNIFORMS.uSnow; sh.uniforms.uWet = WX_UNIFORMS.uWet; sh.uniforms.uShade = WX_UNIFORMS.uShade; sh.uniforms.uDrift = WX_UNIFORMS.uDrift;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uSnow;\nuniform float uWet;')
+      .replace('#include <common>', '#include <common>\nuniform float uSnow;\nuniform float uWet;\nuniform float uShade;\nuniform vec2 uDrift;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       float wxS = 0.0;
       ${snow ? `float wxUp = (vec4(normal, 0.0) * viewMatrix).y; // view space -> world "up"
@@ -48,7 +48,12 @@ export function weatherPatch(mat: THREE.Material, snow: boolean) {
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98), wxS);
       roughnessFactor = mix(roughnessFactor, 0.85, wxS);` : ''}
       diffuseColor.rgb *= 1.0 - 0.36 * uWet * (1.0 - wxS);
-      roughnessFactor = mix(roughnessFactor, 0.3, uWet * (1.0 - wxS));`);
+      roughnessFactor = mix(roughnessFactor, 0.3, uWet * (1.0 - wxS));
+      if (uShade > 0.0) { // soft cloud shade drifting over the ground (three slow waves, no texture)
+        vec2 wxP = (cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz).xz * 0.021 + uDrift;
+        float wxC = sin(wxP.x + 1.7 * sin(wxP.y * 0.8)) + sin(wxP.y * 1.3 + 1.3 * sin(wxP.x * 0.7 + 2.0)) + 0.5 * sin((wxP.x + wxP.y) * 2.3);
+        diffuseColor.rgb *= 1.0 - uShade * smoothstep(0.35, 1.5, wxC);
+      }`);
   };
   mat.customProgramCacheKey = () => prevKey() + (snow ? '|wxS' : '|wx');
   mat.needsUpdate = true;

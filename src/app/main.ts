@@ -862,7 +862,7 @@ class App {
     this.fpsAcc += dt; this.fpsN++;
     if (this.fpsAcc > 1) {
       this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
-      this.world.setTimeOfDay(dayFraction(prefs.time));
+      this.world.timeTo(dayFraction(prefs.time));
       this.fest.tick();
       if (this.fps < 24 && prefs.quality !== 'low') {
         if (++this.lowFpsFor === 6) {
@@ -1316,12 +1316,13 @@ class App {
   openAsk(view?: number | 'next') {
     const me = this.controls.pos;
     const monk = this.npcs.length ? this.npcs.reduce((a, b) => (a.av.root.position.distanceTo(me) <= b.av.root.position.distanceTo(me) ? a : b)) : null;
-    const name = monk ? L(monk.def.name) : L(CFG.name);
+    // in the Guest Hall the virtual guest master answers; elsewhere the nearest resident monk does
+    const guide = this.home.get('guide')?.ask, name = this.zone?.id === 'guest' && guide ? t('gd.name') : monk ? L(monk.def.name) : L(CFG.name);
     const qs = Array.from({ length: MONK_QUESTIONS }, (_, i) => i + 1);
     let body: string;
     if (view === undefined) {
       body = `<p>${esc(t('ask.intro', { name }))}</p><div class="zone-list ask-list">${qs.map((i) => `<button data-q="${i}">${esc(t('ask.q' + i))}</button>`).join('')}
-        <button data-q="next">🧭 ${esc(t('ask.next'))}</button></div>`;
+        <button data-q="next">🧭 ${esc(t('ask.next'))}</button></div>${guide?.html() ?? ''}`;
     } else {
       let answer: string, extra = '';
       if (view === 'next') {
@@ -1334,8 +1335,8 @@ class App {
       body = `<p class="ask-q">${esc(view === 'next' ? t('ask.next') : t('ask.q' + view))}</p><blockquote class="ask-a">${esc(answer)}</blockquote>
         <div class="row gap">${extra}<button class="ghost" data-q="menu">${esc(t('ask.back'))}</button></div>`;
     }
-    this.modal(`<h2>🙋 ${esc(t('ask.title', { name }))}</h2>${body}<p class="tiny muted">${esc(t('ask.note'))}</p>`);
-    const mb = $('modal-body');
+    this.modal(`<h2>🙋 ${esc(t('ask.title', { name }))}</h2>${body}<p class="tiny muted">${esc(guide?.note() ?? t('ask.note'))}</p>`);
+    const mb = $('modal-body'); guide?.wire(mb);
     mb.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => (b.onclick = () => {
       const q = b.dataset.q!;
       if (q === 'menu') return this.openAsk();
@@ -1879,7 +1880,7 @@ class App {
     $<HTMLInputElement>('s-master').oninput = (e) => { a.master = Number((e.target as HTMLInputElement).value); this.sound.applyPrefs(); };
     body.querySelectorAll<HTMLInputElement>('[data-ch]').forEach((r) => (r.oninput = () => { a.ch[r.dataset.ch as Channel] = Number(r.value); this.sound.applyPrefs(); }));
     $<HTMLSelectElement>('s-weather').onchange = (e) => { prefs.weather = (e.target as HTMLSelectElement).value as Weather; this.world.setWeather(prefs.weather === 'auto' ? 'clear' : prefs.weather as Exclude<Weather, 'auto'>); };
-    $<HTMLSelectElement>('s-time').onchange = (e) => { prefs.time = (e.target as HTMLSelectElement).value as TimeMode; this.world.setTimeOfDay(dayFraction(prefs.time)); };
+    $<HTMLSelectElement>('s-time').onchange = (e) => { prefs.time = (e.target as HTMLSelectElement).value as TimeMode; this.world.timeTo(dayFraction(prefs.time)); };
     $<HTMLSelectElement>('s-camera').onchange = (e) => { prefs.firstPerson = (e.target as HTMLSelectElement).value === 'first'; this.controls.firstPerson = prefs.firstPerson; };
     $('s-save').onclick = () => {
       const needReload = $<HTMLSelectElement>('s-quality').value !== prefs.quality || $<HTMLSelectElement>('s-season').value !== prefs.season;

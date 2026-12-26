@@ -84,6 +84,10 @@ export interface Feature {
   /** the visitor is in the temple and everything is ready */
   entered?: (first: boolean) => void;
   lang?: () => void;
+  /** guide: the free question box shown inside Ask a Monk */
+  ask?: { html: () => string; wire: (root: HTMLElement) => void; note: () => string };
+  /** photo: every picture in the album, as data URLs (for the memory book) */
+  photos?: () => Promise<{ id: string; cat: string; date: string; caption: string; src: string }[]>;
   /** state for the tests */
   info?: () => unknown;
 }
