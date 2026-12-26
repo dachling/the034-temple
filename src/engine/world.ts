@@ -342,6 +342,23 @@ export class World {
     return y;
   }
 
+  private slabs: { ax: number; az: number; dx: number; dz: number; len: number; half: number; n: number }[] | null = null;
+  /** The ground with the paving on it: path slabs stand 10 cm proud (architecture.ts path()), enough to bury a kitten's paws. */
+  pavedY(x: number, z: number) {
+    this.slabs ??= this.cfg.structures.filter((s) => s.type === 'path').flatMap((s) => {
+      const p = (s.params?.points ?? []) as [number, number][], half = ((s.params?.width as number | undefined) ?? 3) * 0.46;
+      return p.slice(1).map(([bx, bz], i) => { const [ax, az] = p[i], len = Math.hypot(bx - ax, bz - az) || 1; return { ax, az, dx: (bx - ax) / len, dz: (bz - az) / len, len, half, n: Math.ceil(len / 1.1) }; });
+    });
+    let y = this.groundY(x, z);
+    for (const s of this.slabs) {
+      const u = (x - s.ax) * s.dx + (z - s.az) * s.dz, w = Math.abs((x - s.ax) * s.dz - (z - s.az) * s.dx);
+      if (u < 0 || u > s.len || w > s.half) continue;
+      const c = ((Math.min(s.n - 1, Math.floor((u / s.len) * s.n)) + 0.5) / s.n) * s.len; // the middle of this slab: each lies level
+      y = Math.max(y, heightAt(s.ax + s.dx * c, s.az + s.dz * c) + 0.1);
+    }
+    return y;
+  }
+
   /** Push a circle of radius r out of all colliders. Returns corrected position. */
   collide(x: number, z: number, r = 0.4): [number, number] {
     for (let pass = 0; pass < 2; pass++) {

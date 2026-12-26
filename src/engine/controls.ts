@@ -8,6 +8,8 @@ export class Controls {
   yaw = 0;                // avatar facing
   camYaw = 0; camPitch = 0.32; dist = 7;
   firstPerson = false;
+  /** the point the camera looks at, from the visitor's feet: their shoulders, or lower and to one side for a small animal */
+  readonly focus = new THREE.Vector3(0, 1.3, 0);
   speed = 0;
   enabled = true;
   locked = false;         // during seated rituals movement is ignored until the user moves
@@ -178,7 +180,7 @@ export class Controls {
       this.camera.lookAt(eye.add(look));
     } else {
       const off = new THREE.Vector3(Math.sin(this.camYaw) * Math.cos(this.camPitch), Math.sin(this.camPitch), Math.cos(this.camYaw) * Math.cos(this.camPitch)).multiplyScalar(this.dist);
-      const focus = this.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
+      const focus = this.pos.clone().add(this.focus);
       // keep the camera out of buildings: shorten the boom at the first wall/roof it would cross
       let dist = this.dist;
       const ray = new THREE.Ray(focus, off.clone().normalize());

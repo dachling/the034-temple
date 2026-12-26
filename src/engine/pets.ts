@@ -11,7 +11,7 @@ import type { Localised, Quality, Vec2 } from './types';
 //  - distance LOD: full detail near, a ~150-triangle silhouette further out, hidden beyond;
 //  - hidden animals skip all animation work (only their schedule position is computed).
 
-export type PetKind = 'cat' | 'puppy';
+export type PetKind = 'cat' | 'puppy' | 'rabbit';
 export type Personality = 'sleepy' | 'curious' | 'shy' | 'playful';
 export type PetReaction = 'pet' | 'feed';
 
@@ -24,7 +24,7 @@ export interface PetDef {
   fur: number; mark?: number; light?: number;
   markings?: 'tabby' | 'tuxedo' | 'calico' | 'none' | 'maro';
   ears?: 'pointy' | 'floppy';
-  tail?: 'long' | 'curl' | 'puff';
+  tail?: 'long' | 'curl' | 'puff' | 'plume';
   collar: number;
   iris?: number;
   /** a loop of waypoints, with a rest (seconds) at each one */
@@ -120,10 +120,105 @@ export interface Rig {
   body: THREE.Group; head: THREE.Group; tail: THREE.Group; legsA: THREE.Group; legsB: THREE.Group;
   lids: THREE.Object3D; tongue?: THREE.Object3D; bowl: THREE.Group; food: THREE.Object3D;
   headY: number; tris: number; lowTris: number;
+  /** a visitor's own companion only: four legs that move on their own (front left, front right, back left, back
+   *  right), so it can really sit, lie, stretch and wash; hip gives the pivot's height */
+  legs?: THREE.Group[]; hip?: number;
+  /** water in the bowl (own companion), the rabbit's two ears and its nose */
+  water?: THREE.Object3D; ears?: THREE.Group[]; nose?: THREE.Object3D;
 }
 
-/** Build one animal (cat or puppy) facing +z, about 0.6 m tall. */
-export function buildPet(def: PetDef): Rig {
+/** The little red bowl: food for this kind of animal, and (own companion) water that takes its place. */
+function buildBowl(root: THREE.Group, kind: PetKind, z: number, withWater: boolean) {
+  const bowl = anim(new THREE.Group()); bowl.position.set(0, 0, z); root.add(bowl);
+  const bowlM = toon(0xd84a3a, 0.2), rim = toon(0xf6efe2, 0.2);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, 0.05, 12, 1, true), bowlM); b.position.y = 0.025; bowl.add(b);
+  const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.01, 12), bowlM); bt.position.y = 0.005; bowl.add(bt);
+  const rr = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.008, 3, 14), rim); rr.position.y = 0.05; rr.rotation.x = Math.PI / 2; bowl.add(rr);
+  const food = anim(new THREE.Group()); food.position.y = 0.045; bowl.add(food);
+  if (kind === 'cat') { // a little fish
+    food.add(sp(0.04, toon(0x9ab8c8, 0.2), 0, 0.005, 0, 1.6, 0.6, 0.7, 7));
+    food.add(cone(0.025, 0.04, toon(0x9ab8c8, 0.2), -0.075, 0.005, 0, Math.PI / 2, 0, 4));
+  } else if (kind === 'rabbit') { // fresh leaves and a slice of carrot
+    const leaf = toon(0x6fb04a, 0.2);
+    for (let k = 0; k < 5; k++) { const l = sp(0.034, leaf, Math.cos(k * 1.26) * 0.035, 0.012 + (k % 2) * 0.01, Math.sin(k * 1.26) * 0.035, 1.3, 0.35, 0.8, 6); l.rotation.y = -k * 1.26; food.add(l); }
+    food.add(sp(0.024, toon(0xf08a3a, 0.2), 0, 0.03, 0, 1, 0.5, 1, 7));
+  } else { // a bone-shaped biscuit
+    const bis = toon(0xd9a45a, 0.2);
+    food.add(capsule(0.016, 0.07, bis, 0, 0.01, 0).rotateZ(Math.PI / 2));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) food.add(sp(0.018, bis, sx * 0.05, 0.01, sz * 0.014, 1, 1, 1, 5));
+  }
+  bowl.visible = false;
+  if (!withWater) return { bowl, food };
+  const water = anim(new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.084, 0.006, 14), toon(0x8fd0ea, 0.45)));
+  water.position.y = 0.04; water.visible = false; bowl.add(water);
+  return { bowl, food, water };
+}
+const triCount = (o: THREE.Object3D) => { let n = 0; o.traverse((m) => { const g = (m as THREE.Mesh).geometry; if ((m as THREE.Mesh).isMesh && g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return Math.round(n); };
+
+/**
+ * A white rabbit, drawn from scratch: a pear-shaped body with a high round rump, big back feet, small front paws,
+ * a cotton tail and two long ears that move on their own. Faces +z, about 0.6 m to the tips of its ears.
+ */
+function buildRabbit(def: PetDef, four: boolean): Rig {
+  const furM = toon(def.fur, 0.16), lightM = toon(def.light ?? 0xffffff, 0.2), shade = toon(def.mark ?? 0xeadfd6, 0.12);
+  const pink = toon(0xf7b3bf, 0.25), collarM = toon(def.collar, 0.25), gold = toon(0xf2c14e, 0.35), iris = def.iris ?? 0xa8485a;
+  const root = new THREE.Group(), full = anim(new THREE.Group()), body = anim(new THREE.Group()); root.add(full); full.add(body);
+  const legY = 0.11;
+  // ---- body: round rump, narrower chest, a fluffy bib and a cotton tail
+  body.add(sp(0.155, furM, 0, legY + 0.075, -0.075, 1, 0.94, 1.1, 14, true));
+  body.add(sp(0.118, furM, 0, legY + 0.055, 0.065, 0.98, 0.95, 1.1, 12));
+  body.add(sp(0.082, lightM, 0, legY + 0.075, 0.13, 1.05, 0.95, 0.7, 9));
+  const tail = anim(new THREE.Group()); tail.position.set(0, legY + 0.1, -0.235); body.add(tail);
+  tail.add(sp(0.056, lightM, 0, 0, 0, 1, 1, 0.9, 9), sp(0.03, lightM, 0, 0.035, -0.02, 1, 1, 1, 6));
+  const col = new THREE.Mesh(new THREE.TorusGeometry(0.084, 0.014, 4, 14), collarM); col.position.set(0, legY + 0.135, 0.105); col.rotation.x = Math.PI / 2 - 0.45; body.add(col);
+  body.add(sp(0.021, gold, 0, legY + 0.095, 0.195, 1, 1, 1, 7));
+  body.add(sp(0.08, furM, 0, legY + 0.15, 0.1, 1, 1, 1, 9)); // neck
+  // ---- legs: slim front paws; behind, a round thigh and a long flat foot
+  const legsA = anim(new THREE.Group()), legsB = anim(new THREE.Group()); body.add(legsA, legsB);
+  legsA.position.set(0, legY, 0.09); legsB.position.set(0, legY, -0.08);
+  const legs: THREE.Group[] = [];
+  for (const [front, sx] of [[true, 1], [true, -1], [false, 1], [false, -1]] as const) {
+    let g = front ? legsA : legsB; const x = sx * (front ? 0.052 : 0.098);
+    if (four) { g = anim(new THREE.Group()); g.position.set(x, legY, front ? 0.09 : -0.08); body.add(g); legs.push(g); }
+    const ox = four ? 0 : x;
+    if (front) { g.add(capsule(0.028, 0.05, furM, ox, -0.048, 0)); g.add(sp(0.033, lightM, ox, -0.088, 0.012, 1, 0.68, 1.3, 7)); }
+    else { g.add(sp(0.078, furM, ox, -0.012, -0.01, 0.62, 1, 1.12, 9)); g.add(sp(0.04, lightM, ox, -0.086, 0.045, 0.95, 0.6, 2.05, 8)); }
+  }
+  // ---- head: rounder and softer than a cat's, eyes wide apart
+  const H = 0.142, headY = legY + 0.165;
+  const head = anim(new THREE.Group()); head.position.set(0, headY, 0.125); body.add(head);
+  head.add(sp(H, furM, 0, H * 0.6, 0, 1.02, 0.98, 1.04, 14, true));
+  for (const sx of [-1, 1]) {
+    head.add(sp(H * 0.42, furM, sx * H * 0.6, H * 0.3, H * 0.4, 1, 0.85, 0.85, 8));      // cheeks
+    head.add(sp(H * 0.24, lightM, sx * H * 0.17, H * 0.25, H * 0.9, 1, 0.86, 0.7, 8));    // the two halves of the muzzle
+    head.add(sp(H * 0.14, pink, sx * H * 0.6, H * 0.34, H * 0.74, 1.15, 0.7, 0.3, 6));     // blush
+    for (const k of [-1, 1]) head.add(stick(0.0028, H * 0.75, unlit(0xa89a90), sx * H * 0.6, H * (0.27 + k * 0.05), H * 0.88, Math.PI / 2 + k * 0.14 * sx, sx * 0.25));
+  }
+  for (const dx of [-0.35, 0.35]) head.add(sp(H * 0.055, unlit(0xffffff), dx * H * 0.18, H * 0.05, H * 0.98, 0.9, 1.3, 0.5, 5)); // two small front teeth
+  const nose = anim(new THREE.Group()); nose.position.set(0, H * 0.4, H * 1.05); head.add(nose);
+  nose.add(sp(H * 0.095, toon(0xf08fa2, 0.25), 0, 0, 0, 1.35, 0.85, 0.7, 7));
+  const es = H * 0.24, ex = H * 0.5, ey = H * 0.68, ez = H * 0.84, ery = 0.5;
+  for (const sx of [-1, 1]) eye(head, es, sx * ex, ey, ez, sx * ery, iris);
+  const lids = closedEyes(furM, es, [[-ex, ey, ez, -ery], [ex, ey, ez, ery]]); head.add(lids);
+  const ears: THREE.Group[] = [];
+  for (const sx of [1, -1]) {
+    const e = anim(new THREE.Group()); e.position.set(sx * H * 0.42, H * 1.42, -H * 0.12); e.rotation.order = 'XZY'; head.add(e); ears.push(e);
+    e.add(sp(0.042, furM, 0, 0.115, 0, 0.98, 3.1, 0.62, 10));
+    e.add(sp(0.028, pink, 0, 0.112, 0.013, 0.95, 3.5, 0.6, 8));
+    e.add(sp(0.028, furM, 0, 0.012, 0, 1.1, 1.1, 0.9, 7));
+  }
+  const b = buildBowl(root, 'rabbit', four ? 0.39 : 0.34, four);
+  const low = anim(new THREE.Group()); root.add(low);
+  low.add(sp(0.155, furM, 0, legY + 0.06, -0.05, 1, 1.05, 1.25, 6), sp(H, furM, 0, headY + H * 0.6, 0.125, 1.02, 0.98, 1.04, 6), sp(0.05, shade, 0, legY + 0.1, -0.24, 1, 1, 1, 5));
+  for (const sx of [-1, 1]) low.add(sp(0.042, furM, sx * H * 0.5, headY + H * 1.42 + 0.11, 0.1, 1, 3, 0.6, 5));
+  low.visible = false;
+  root.scale.setScalar(def.size ?? 1); compact(root);
+  return { root, full, low, body, head, tail, legsA, legsB, lids, ...b, ears, nose, headY: headY + 0.1, tris: triCount(full) + triCount(b.bowl), lowTris: triCount(low), ...(four ? { legs, hip: legY } : {}) };
+}
+
+/** Build one animal facing +z, about 0.6 m tall. `four`: legs that move one by one (a visitor's own companion). */
+export function buildPet(def: PetDef, four = false): Rig {
+  if (def.kind === 'rabbit') return buildRabbit(def, four);
   const cat = def.kind === 'cat';
   const furM = toon(def.fur, 0.12), lightM = toon(def.light ?? 0xfff6ec, 0.16), markM = toon(def.mark ?? def.fur, 0.1);
   const pink = toon(0xf7a8b8, 0.22), collarM = toon(def.collar, 0.25), gold = toon(0xf2c14e, 0.35);
@@ -143,14 +238,22 @@ export function buildPet(def: PetDef): Rig {
   const col = new THREE.Mesh(new THREE.TorusGeometry(R * 0.62, 0.018, 4, 14), collarM);
   col.position.set(0, legY + R * 1.0, R * 0.78); col.rotation.x = Math.PI / 2 - 0.5; body.add(col);
   body.add(sp(0.025, gold, 0, legY + R * 0.72, R * 1.15, 1, 1, 1, 7));
+  if (four) { // your own companion tilts its head right back: a neck inside the collar, and a bib that shows when it sits up
+    body.add(sp(R * 0.67, furM, 0, legY + R * 1.02, R * 0.78, 1, 1, 1, 10));
+    body.add(sp(R * 0.62, lightM, 0, legY + R * 0.5, R * 0.8, 0.95, 1.02, 0.72, 10));
+  }
   // ---- legs: diagonal pairs swing together (two animated nodes instead of four)
   const legsA = anim(new THREE.Group()), legsB = anim(new THREE.Group());
   legsA.position.y = legsB.position.y = legY; body.add(legsA, legsB);
   const lr = cat ? 0.042 : 0.052;
   const socks = def.markings === 'tuxedo' || def.markings === 'calico' || def.kind === 'puppy' ? lightM : furM;
-  for (const [g, sx, sz] of [[legsA, -1, 1], [legsA, 1, -1], [legsB, 1, 1], [legsB, -1, -1]] as const) {
-    g.add(capsule(lr, legY * 0.45, furM, sx * R * 0.48, -legY * 0.5, sz * R * 0.72));
-    g.add(sp(lr * 1.15, socks, sx * R * 0.48, -legY + lr * 0.75, sz * R * 0.72 + 0.012, 1, 0.75, 1.25, 7));
+  const legs: THREE.Group[] = [];
+  // in the order front left, front right, back left, back right
+  for (const [pair, sx, sz] of [[legsB, 1, 1], [legsA, -1, 1], [legsA, 1, -1], [legsB, -1, -1]] as const) {
+    let g: THREE.Group = pair, x = sx * R * 0.48, z = sz * R * 0.72;
+    if (four) { g = anim(new THREE.Group()); g.position.set(x, legY, z); body.add(g); legs.push(g); x = z = 0; }
+    g.add(capsule(lr, legY * (four ? 0.35 : 0.45), furM, x, -legY * (four ? 0.4 : 0.5), z));
+    g.add(sp(lr * 1.15, socks, x, -legY + lr * 0.75, z + 0.012, 1, 0.75, 1.25, 7));
   }
   // ---- tail
   const tail = anim(new THREE.Group()); tail.position.set(0, legY + R * 0.7, -R * 1.2); body.add(tail);
@@ -158,6 +261,8 @@ export function buildPet(def: PetDef): Rig {
     const tor = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.04, 6, 10, Math.PI * 1.55), furM);
     tor.position.set(0, 0.1, -0.02); tor.rotation.set(0, Math.PI / 2, -0.4); tail.add(tor);
     tail.add(sp(0.042, lightM, 0, 0.17, 0.05, 1, 1, 1, 7));
+  } else if (def.tail === 'plume') { // a golden puppy's feathery tail
+    for (let k = 0; k < 6; k++) { const a = k / 5; tail.add(sp(0.036 + Math.sin(a * 2.6) * 0.024, k > 3 ? lightM : furM, 0, a * 0.2, -0.02 - a * 0.1 + a * a * 0.09, 0.9, 1.15, 1, 8)); }
   } else if (def.tail === 'puff') {
     tail.add(sp(0.075, furM, 0, 0.06, -0.03, 1, 1, 1, 9));
     tail.add(sp(0.05, lightM, 0, 0.1, -0.06, 1, 1, 1, 7));
@@ -212,21 +317,7 @@ export function buildPet(def: PetDef): Rig {
   let tongue: THREE.Object3D | undefined;
   if (!cat) { tongue = anim(sp(H * 0.1, toon(0xf27a8a, 0.25), 0, H * 0.06, H * 1.04, 1, 0.5, 1.2, 6)); tongue.visible = false; head.add(tongue); }
   // ---- food bowl, shown only while eating
-  const bowl = anim(new THREE.Group()); bowl.position.set(0, 0, 0.36); root.add(bowl);
-  const bowlM = toon(0xd84a3a, 0.2), rim = toon(0xf6efe2, 0.2);
-  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, 0.05, 12, 1, true), bowlM); b.position.y = 0.025; bowl.add(b);
-  const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.01, 12), bowlM); bt.position.y = 0.005; bowl.add(bt);
-  const rr = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.008, 3, 14), rim); rr.position.y = 0.05; rr.rotation.x = Math.PI / 2; bowl.add(rr);
-  const food = anim(new THREE.Group()); food.position.y = 0.045; bowl.add(food);
-  if (cat) { // a little fish
-    food.add(sp(0.04, toon(0x9ab8c8, 0.2), 0, 0.005, 0, 1.6, 0.6, 0.7, 7));
-    food.add(cone(0.025, 0.04, toon(0x9ab8c8, 0.2), -0.075, 0.005, 0, Math.PI / 2, 0, 4));
-  } else { // a bone-shaped biscuit
-    const bis = toon(0xd9a45a, 0.2);
-    food.add(capsule(0.016, 0.07, bis, 0, 0.01, 0).rotateZ(Math.PI / 2));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) food.add(sp(0.018, bis, sx * 0.05, 0.01, sz * 0.014, 1, 1, 1, 5));
-  }
-  bowl.visible = false;
+  const b = buildBowl(root, def.kind, four ? 0.41 : 0.36, four);
   // ---- far LOD: a soft silhouette in the main colours (one small mesh)
   const low = anim(new THREE.Group()); root.add(low);
   low.add(sp(R, furM, 0, legY + R * 0.3, -0.02, 1, 1.05, 1.28, 6));
@@ -236,8 +327,7 @@ export function buildPet(def: PetDef): Rig {
   low.visible = false;
   const s = def.size ?? 1; root.scale.setScalar(s);
   compact(root);
-  const triCount = (o: THREE.Object3D) => { let n = 0; o.traverse((m) => { const g = (m as THREE.Mesh).geometry; if ((m as THREE.Mesh).isMesh && g) n += (g.index ? g.index.count : g.attributes.position.count) / 3; }); return Math.round(n); };
-  return { root, full, low, body, head, tail, legsA, legsB, lids, tongue, bowl, food, headY, tris: triCount(full) + triCount(bowl), lowTris: triCount(low) };
+  return { root, full, low, body, head, tail, legsA, legsB, lids, tongue, ...b, headY, tris: triCount(full) + triCount(b.bowl), lowTris: triCount(low), ...(four ? { legs, hip: legY } : {}) };
 }
 
 // ---------------------------------------------------------------------------
