@@ -247,18 +247,21 @@ try {
   await clickAction(A.page, 'meditate'); await A.page.click('#modal-body [data-m="3"]'); await A.page.waitForTimeout(1500);
   const med = await state(A.page); const medTxt = await A.page.textContent('#act-status');
   check('Ritual: meditation timer with breathing guide', med.act === 'meditate' && med.pose === 'meditate' && /Breathe/.test(medTxt), medTxt);
-  // the spoken guide: run the whole sit quickly and listen to what is asked of the voice, then switch it off, then hear a latecomer to a group
+  // the breathing-sound guide (no spoken words, owner 2026-12-26): run the whole sit quickly and log each breath played,
+  // then switch it off, then hear a latecomer to a group
   const heard = await T(A.page, () => {
-    const a = window.__t034, R = a.runner, S = a.breath.said, run = (secs) => { const out = []; let n = S.length; for (let i = 0; i < secs * 4 && R.spec; i++) { R.update(0.25); if (S.length > n) { out.push([+R.elapsed.toFixed(2), S.at(-1)]); n = S.length; } } return out; };
+    const a = window.__t034, R = a.runner, S = a.breath.played, run = (secs) => { const out = []; let n = S.length; for (let i = 0; i < secs * 4 && R.spec; i++) { R.update(0.25); if (S.length > n) { out.push([+R.elapsed.toFixed(2), S.at(-1)]); n = S.length; } } return out; };
     R.stop(true); const btn = document.querySelector('#act-voice'); S.length = 0;
-    a.setBreathVoice(true); a.startMeditation(180); if (R.state === 'approach') R.begin(); const shown = !btn.hidden, first = S[0], all = run(200), end = S.at(-1);
+    const spoke = []; const ss = window.speechSynthesis; const orig = ss?.speak?.bind(ss); if (ss) ss.speak = (u) => { spoke.push(u.text); };
+    a.setBreathVoice(true); a.startMeditation(180); if (R.state === 'approach') R.begin(); const shown = !btn.hidden, label = btn.textContent, all = run(200);
     a.startMeditation(180); if (R.state === 'approach') R.begin(); btn.click(); const off = run(60), pressed = btn.getAttribute('aria-pressed'); btn.click(); const on = run(24); R.stop(true);
     a.startMeditation(100, 'group', 200); if (R.state === 'approach') R.begin(); const late = run(30); R.stop(true); a.startMeditation(180); if (R.state === 'approach') R.begin();
-    return { shown, first, all, end, off, pressed, on, late };
+    if (ss && orig) ss.speak = orig;
+    return { shown, label, all, off, pressed, on, late, spoke };
   });
-  const cues = heard.all.filter(([s]) => s < 180), order = ['Breathe in', 'Hold', 'Breathe out'];
-  check('Meditation voice: in, hold, out from start to finish (4, 2 and 6 seconds)', heard.shown && /close your eyes/.test(heard.first) && cues.length === 42 && cues.every(([s, w], i) => w === order[i % 3] && Math.abs(s - (12 + Math.floor(i / 3) * 12 + [0, 4, 6][i % 3])) <= 0.5) && /open your eyes/.test(heard.end), JSON.stringify({ n: cues.length, start: heard.all.slice(0, 4), end: heard.end }));
-  check('Meditation voice: the button silences it and brings it back; a latecomer to a group breathes in step', heard.off.length === 0 && heard.pressed === 'false' && heard.on.length > 3 && heard.late[0][1] === 'Breathe in' && Math.abs((200 + heard.late[0][0]) % 12) <= 0.5, JSON.stringify({ off: heard.off, on: heard.on.slice(0, 2), late: heard.late.slice(0, 2) }));
+  const cues = heard.all.filter(([s]) => s < 180), order = ['in', 'hold', 'out'];
+  check('Meditation breathing sound: in, hold, out from start to finish (4, 2 and 6 seconds), no spoken words', heard.shown && /Breathing sound/.test(heard.label) && heard.spoke.length === 0 && cues.length === 42 && cues.every(([s, w], i) => w === order[i % 3] && Math.abs(s - (12 + Math.floor(i / 3) * 12 + [0, 4, 6][i % 3])) <= 0.5), JSON.stringify({ n: cues.length, start: heard.all.slice(0, 4), spoke: heard.spoke.slice(0, 2) }));
+  check('Meditation breathing sound: the button silences it and brings it back; a latecomer to a group breathes in step', heard.off.length === 0 && heard.pressed === 'false' && heard.on.length > 3 && heard.late[0][1] === 'in' && Math.abs((200 + heard.late[0][0]) % 12) <= 0.5, JSON.stringify({ off: heard.off, on: heard.on.slice(0, 2), late: heard.late.slice(0, 2) }));
   await snap(A.page, `${SHOTS}/ritual-meditation.png`);
   await A.page.click('#act-stop');
 
