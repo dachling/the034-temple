@@ -177,11 +177,11 @@ export class Spirits {
     // standing: a few small things to do, one after another
     const local = Math.max(0, k.age - 5), act = ACTS[(Math.floor(local / 4) + k.n + Math.floor(hash(s.id) * 7)) % ACTS.length], u = (local % 4) / 4, e = ss(u, 0, 0.18) * (1 - ss(u, 0.82, 1)), w = Math.sin(t * (calm ? 3 : 7)), first = local < 4 && near ? 'wave' : act;
     if (first === 'wave') { R('armR', 0, 0, -0.2 - e * (2.35 + w * 0.28)); b.body.rotation.z = -e * 0.05; b.head.rotation.z = e * 0.14; }
-    if (first === 'palms') { R('armL', -1.25 * e, 0.55 * e, 0.2 - e * 0.5); R('armR', -1.25 * e, -0.55 * e, -0.2 + e * 0.5); b.head.rotation.x = e * 0.22; b.body.rotation.x = e * 0.1; }
-    if (first === 'bow') { const y = Math.sin(Math.PI * Math.min(1, u * 1.15)); b.body.rotation.x = y * 0.75; b.head.rotation.x = y * 0.25; R('armL', -0.9 * y, 0.3 * y, 0.2); R('armR', -0.9 * y, -0.3 * y, -0.2); }
+    if (first === 'palms') { R('armL', -2.05 * e, 0, 0.2 - e * 0.63); R('armR', -2.05 * e, 0, -0.2 + e * 0.63); /* hands joined under the chin */ b.head.rotation.x = e * 0.22; b.body.rotation.x = e * 0.1; }
+    if (first === 'bow') { const y = Math.sin(Math.PI * Math.min(1, u * 1.15)); b.body.rotation.x = y * 0.75; b.head.rotation.x = y * 0.25; R('armL', -0.25 * y, 0, 0.2); R('armR', -0.25 * y, 0, -0.2); }
     if (first === 'twirl') { if (!calm) b.root.rotation.y = ss(u, 0.12, 0.88) * Math.PI * 4; R('armL', 0, 0, 0.2 + e * 1.35); R('armR', 0, 0, -0.2 - e * 1.35); }
     if (first === 'hop') { const j = calm ? 0 : Math.abs(Math.sin(u * Math.PI * 5)) * e; b.root.position.y += j * 0.13; R('armL', 0, 0, 0.2 + e * 2.2); R('armR', 0, 0, -0.2 - e * 2.2); R('legL', j * 0.4); R('legR', -j * 0.3); }
-    if (first === 'clap') { const c = 0.42 + (calm ? 0 : w * 0.2); R('armL', -1.35 * e, e * c, 0.2 - e * 0.35); R('armR', -1.35 * e, -e * c, -0.2 + e * 0.35); b.head.rotation.z = w * 0.05 * e; }
+    if (first === 'clap') { const c = calm ? 0.6 : 0.5 + w * 0.13; R('armL', -2.15 * e, 0, 0.2 - e * c); R('armR', -2.15 * e, 0, -0.2 + e * c); b.head.rotation.z = w * 0.05 * e; }
     if (first === 'sway') { const z = Math.sin(t * (calm ? 1.2 : 2.8)) * e; b.body.rotation.z = z * 0.14; b.head.rotation.z = -z * 0.16; R('armL', 0, 0, 0.2 + e * (0.9 + z * 0.6)); R('armR', 0, 0, -0.2 - e * (0.9 - z * 0.6)); b.root.position.x += z * 0.02; }
   }
 
