@@ -18,6 +18,8 @@ const until = async (fn, ms = 15000, step = 250) => { const end = Date.now() + m
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail: String(detail).slice(0, 300) }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + String(detail).slice(0, 160) : ''}`); };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+// every page may be slow on CI's software renderer, not only the main visitors' (CI #72: a later page took over 30 s to open)
+{ const open = browser.newContext.bind(browser); browser.newContext = async (o) => { const c = await open(o); c.setDefaultTimeout(120000); return c; }; }
 
 async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, height: 800 } }, lang = 'en', query = '', storage = {}) {
   const ctx = await browser.newContext(ctxOpts);
@@ -426,7 +428,8 @@ try {
   await until(async () => { sky2 = await skyAt(); return sky2.list.every((_, i) => flown(i) > 0.5); }, 30000, 500);
   check('Sky: phoenix, Garuda, qilin, pixiu and a pair of cranes fly over the temple', sky1.shown && sky1.list.map((n) => n.id).join() === 'phoenix,garuda,qilin,pixiu,cranes,cranes' && sky2.list.every((n, i) => flown(i) > 0.5 && n.p[1] > 20 && Math.hypot(n.p[0], n.p[2]) < 85), JSON.stringify(sky2.list));
   await teleport(A.page, 'pond'); await A.page.waitForTimeout(600); await T(A.page, () => window.__t034.watchSky()); let gaze = 0;
-  await until(async () => { gaze = await T(A.page, () => { const a = window.__t034, o = a.skyOwn; if (!o) return 0; const p = a.sky.list[o.i].root.position.clone().sub(a.camera.position).normalize(); return p.dot(a.camera.getWorldDirection(p.clone())); }); return gaze > 0.97; }, 15000, 200);
+  // the view follows for 16 seconds; a slow machine may draw too few frames in that time, so ask again (CI #72)
+  await until(async () => { gaze = await T(A.page, () => { const a = window.__t034, o = a.skyOwn; if (!o) { a.watchSky(); return 0; } const p = a.sky.list[o.i].root.position.clone().sub(a.camera.position).normalize(); return p.dot(a.camera.getWorldDirection(p.clone())); }); return gaze > 0.97; }, 60000, 200);
   await T(A.page, () => { window.__t034.skyOwn = null; });
   check('Sky: "Watch the flying sacred animals" turns the view up to one', gaze > 0.97, `aim=${gaze}`);
   const bShades = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B')?.state.look.shades); // checked near the end, after B has left
