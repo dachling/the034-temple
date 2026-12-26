@@ -48,6 +48,8 @@ export interface ZoneDef {
   /** Where the avatar stands / faces while performing the zone ritual */
   stand?: Vec2;
   face?: Vec2;
+  /** id of a tall statue here: the camera tilts up to show it whole while the visitor faces it */
+  gaze?: string;
 }
 
 export interface ScriptureDef {

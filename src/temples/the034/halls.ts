@@ -117,15 +117,15 @@ export const HALL_STRUCTURES: StructureDef[] = [
 export const HALL_WALL_GAPS: [number, number, number][] = [[-45, -20, 4], [45, -20, 4]];
 export const HALL_TREE_EXCLUDE: [number, number, number][] = [[-60, -20, 23], [60, -20, 23], [-28, 75, 11], [28, 74, 11], [-46, 76, 4]];
 
-const z = (id: string, en: string, zhs: string, zht: string, ms: string, ko: string, ja: string, center: Vec2, radius: number, actions: ZoneDef['actions'], stand?: Vec2, face?: Vec2): ZoneDef =>
-  ({ id, name: { en, 'zh-Hans': zhs, 'zh-Hant': zht, ms, ko, ja }, center, radius, actions, stand, face });
+const z = (id: string, en: string, zhs: string, zht: string, ms: string, ko: string, ja: string, center: Vec2, radius: number, actions: ZoneDef['actions'], stand?: Vec2, face?: Vec2, gaze?: string): ZoneDef =>
+  ({ id, name: { en, 'zh-Hans': zhs, 'zh-Hant': zht, ms, ko, ja }, center, radius, actions, stand, face, gaze });
 
 export const HALL_ZONES: ZoneDef[] = [
   z('drum', 'Drum Tower', '鼓楼', '鼓樓', 'Menara Gendang', '법고루', '鼓楼', DRUM_TOWER, 6.5, ['drum', 'legend'], [33.3, 36], [36, 36]),
-  z('ksitigarbha', 'Ksitigarbha Hall', '地藏殿', '地藏殿', 'Dewan Ksitigarbha', '지장전', '地蔵堂', at(K, 0, 0.5), 6, ['legend', 'candle', 'kneel', 'chant'], at(K, 0, 1.4), at(K, 0, -2.9)),
+  z('ksitigarbha', 'Ksitigarbha Hall', '地藏殿', '地藏殿', 'Dewan Ksitigarbha', '지장전', '地蔵堂', at(K, 0, 0.5), 6, ['legend', 'candle', 'kneel', 'chant'], at(K, 0, 1.4), at(K, 0, -2.9), 'ksitigarbha'),
   z('arhats', 'Arhat Hall', '罗汉堂', '羅漢堂', 'Dewan Arhat', '나한전', '羅漢堂', at(A, 0, 0.5), 6.5, ['arhats', 'legend', 'kneel'], at(A, 0, 1.6), at(A, 0, -4)),
   z('medicine', 'Medicine Buddha Hall', '药师殿', '藥師殿', 'Dewan Buddha Penyembuh', '약사전', '薬師堂', at(Y, 0, 0.5), 6, ['legend', 'candle', 'kneel', 'chant'], at(Y, 0, 1.4), at(Y, 0, -2.6)),
-  z('guandi', 'Hall of Lord Guan', '关帝殿', '關帝殿', 'Dewan Dewa Guan', '관제전', '関帝殿', at(U, 0, 0.5), 6, ['legend', 'candle', 'kneel'], at(U, 0, 2.2), at(U, 0, -2.6)),
+  z('guandi', 'Hall of Lord Guan', '关帝殿', '關帝殿', 'Dewan Dewa Guan', '관제전', '関帝殿', at(U, 0, 0.5), 6, ['legend', 'candle', 'kneel'], at(U, 0, 2.2), at(U, 0, -2.6), 'guandi'),
   z('dining', 'Vegetarian Dining Hall', '素食堂', '素食堂', 'Dewan Makan Vegetarian', '공양간', '斎堂', at(F, 0, 0.5), 6, ['meal', 'legend', 'gratitude'], at(F, 0.6, 2.75), at(F, 0.6, 1.98)),
   z('guest', 'Guest Hall', '客堂', '客堂', 'Dewan Tetamu', '객당', '客殿', at(G, 0, 0.6), 5, ['ask', 'passport', 'legend'], at(G, 0, 0.4), at(G, 0, -1.44)),
   z('teahouse', 'Tea House', '茶室', '茶室', 'Rumah Teh', '다실', '茶室', at(T, 0, 0.4), 5, ['tea', 'legend', 'sit'], at(T, -2.4, 1.75), at(T, -2.4, 0.6)),

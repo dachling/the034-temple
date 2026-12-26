@@ -806,6 +806,8 @@ class App {
     }
     if (best?.id !== this.zone?.id || (best === null && this.zone === null && !$('actions').childElementCount)) {
       this.zone = best;
+      const tall = best?.gaze ? this.world.scene.getObjectByName(best.gaze) : null;
+      this.controls.gaze = tall ? new THREE.Vector3(best!.face![0], new THREE.Box3().setFromObject(tall).max.y, best!.face![1]) : null;
       if (best) stamp('zone:' + best.id);
       if (best) {
         const b = $('zone-banner'); b.textContent = L(best.name); b.classList.add('show');

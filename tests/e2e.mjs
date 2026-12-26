@@ -876,6 +876,13 @@ try {
     // the owner's statues of 2026-12-26: each in its own hall, with its sacred companion; the thousand-arm Guanyin stays where it was
     const sacred = await T(A.page, () => { const w = window.__t034.world, I = w.inventory, P = w.apis; return { dizang: P.ksitigarbha?.mount?.(), guanyin: P.guanyinDragon?.mount?.(), yaoshi: I.lapisBuddha?.buddhas?.[0], guan: P.guandi?.company?.().join(), hall: I['關帝殿']?.type, thousand: I.thousandArm?.type, tris: ['ksitigarbha', 'guanyinDragon', 'lapisBuddha', 'guandi'].map((k) => I[k]?.tris), names: ['arhats'].map(() => { const a = P.arhats; return a.name(0)?.en + '/' + a.name(8)?.['zh-Hans'] + '/' + a.name(17)?.ja; })[0] }; });
     check('Statues: Ksitigarbha on Diting, Guanyin on the dragon, the lapis Medicine Buddha, and Lord Guan with his companions and horse; the thousand-arm Guanyin is kept', sacred.dizang === 'diting' && sacred.guanyin === 'dragon' && sacred.yaoshi === 'bhaisajya' && sacred.guan === 'guanyu,zhoucang,guanping,redhare' && sacred.hall === 'hall' && sacred.thousand === 'thousandArmGuanyin' && sacred.tris.every((n) => n > 8000 && n < 110000) && sacred.names === 'Joyful Arhat/降龙罗汉/看門羅漢', JSON.stringify(sacred));
+    // arriving in a hall shows the tall statue whole: its crown and its foot are both on the screen
+    const seen = {};
+    for (const [z, id] of [['guandi', 'guandi'], ['ksitigarbha', 'ksitigarbha'], ['guanyin', 'guanyinDragon'], ['meditation', 'lapisBuddha']]) {
+      await teleport(A.page, z);
+      seen[z] = await until(() => T(A.page, (n) => { const a = window.__t034, g = a.world.scene.getObjectByName(n), top = a.controls.gaze; if (!top || !g) return null; const c = a.camera; c.updateMatrixWorld(); const hi = top.clone().project(c).y, lo = g.getWorldPosition(top.clone()).project(c).y; return hi < 0.9 && hi > 0.1 && lo > -0.9 ? [hi, lo].map((v) => +v.toFixed(2)) : null; }, id), 25000, 400);
+    }
+    check('Statues: on arriving, the camera tilts up so each tall statue is seen whole', Object.values(seen).every(Boolean), JSON.stringify(seen));
     // the old sweeping monk: 20 or more different named forms, each keeping his feet out of the floor and each unlike the others; he goes round them by himself
     await teleport(A.page, 'library'); await until(async () => (await state(A.page)).zone === 'library', 20000);
     const monk = await T(A.page, () => {

@@ -467,8 +467,9 @@ function hall(p: P): Built {
       }
       shelf.position.set(x, 0, z); shelf.rotation.y = rot; g.add(shelf);
     }
-    g.add(box(3, 0.08, 1.2, M.wood, 0, y0 + 0.75, 0.5));
-    for (const x of [-1, 0, 1]) g.add(box(0.12, 0.7, 0.12, M.wood, x * 1.3, y0 + 0.35, 0.5));
+    // the reading table stands to one side, so the middle of the floor is free for the sweeping monk
+    g.add(box(1.2, 0.08, 3, M.wood, -4.3, y0 + 0.75, 0.9));
+    for (const z of [-1, 0, 1]) g.add(box(0.12, 0.7, 0.12, M.wood, -4.3, y0 + 0.35, 0.9 + z * 1.3));
   }
   if (p.interior === 'meditation') {
     const cushion = new THREE.CylinderGeometry(0.42, 0.45, 0.22, 14);

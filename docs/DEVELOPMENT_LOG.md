@@ -200,3 +200,4 @@
 - **關帝殿.** `guandi.ts` and a new hall, path, altar and zone (candle, kneel, story, etiquette) in the north-west.
 - **Giants, sky, breath.** Clouds removed; `skybeasts.ts`; `breath.ts` speaks through the browser's own voice, with a soft sound where the device has no voice for the language.
 - **Cost.** About 480,000 more triangles over the whole site, drawn only near each hall. Entering on a computer slowed four times: about 6.2 s against 4.9 s before.
+- **Arriving.** A zone can name a tall statue (`gaze`); the camera then tilts up while the visitor faces it, so crown and foot are both on the screen (checked at phone and desktop size). The library table moved to one side to leave the floor free for the monk.
