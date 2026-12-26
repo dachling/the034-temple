@@ -7,6 +7,7 @@ import type { Net, PeerState, RoomHere, ServerMsg } from '../../engine/net';
 import type { ActionId, Quality, ZoneDef } from '../../engine/types';
 import type { World } from '../../engine/world';
 import type { Companion } from '../companion';
+import type { Coop } from '../coop';
 import type { Garden } from '../garden';
 import type { clock } from './clock';
 
@@ -22,12 +23,18 @@ export type VisitEvent = 'meditate' | 'story' | 'reflect' | 'garden' | 'place' |
 export type PhotoCategory = 'first' | 'garden' | 'companion' | 'family' | 'landscape' | 'ceremony';
 
 export interface CardButton { id: string; label: string; primary?: boolean; run?: () => void }
-export interface CardSpec { id: string; icon?: string; title: string; text?: string; buttons: CardButton[]; onClose?: () => void }
+export interface CardSpec { id: string; icon?: string; title: string; text?: string; buttons: CardButton[]; onClose?: () => void;
+  /** the answer to something the visitor has just pressed: shown at once, ahead of any card that is waiting */
+  now?: boolean }
 
 export interface HomeHost {
   world: World; controls: Controls; runner: ActivityRunner; sound: SoundEngine; net: Net;
   renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera;
   garden: Garden; companion: Companion;
+  /** Lamps Together, laps and bows (src/app/coop.ts) */
+  coop: () => Coop;
+  /** join the group session running in this room (meditation or chanting) */
+  joinSession: () => void;
   me: () => Avatar; name: () => string; quality: () => Quality; reduced: () => boolean;
   zone: () => ZoneDef | null; here: () => RoomHere | null;
   peers: () => { id: string; state: PeerState; av: Avatar }[];

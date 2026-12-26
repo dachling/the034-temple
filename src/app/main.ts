@@ -80,7 +80,9 @@ import { Arrival, type Landing } from './home/arrival';
 import { FLIGHT_SECONDS, flyAt } from './home/flight';
 import { register } from './home/words';
 import { CORE_WORDS } from '../temples/the034/home/core';
-register(CORE_WORDS);
+import { LAMP_WORDS } from '../temples/the034/home/lamps';
+import { FAMILY_WORDS } from '../temples/the034/home/family';
+register(CORE_WORDS); register(LAMP_WORDS); register(FAMILY_WORDS);
 import { Ambience } from '../engine/ambience';
 for (const [l, d] of Object.entries(WONDER_DICTS)) registerLanguage(l as Lang, d);
 
@@ -592,6 +594,7 @@ class App {
     return {
       world: this.world, controls: this.controls, runner: this.runner, sound: this.sound, net: this.net,
       renderer: this.renderer, camera: this.camera, garden: this.garden, companion: this.companion,
+      coop: () => this.coop, joinSession: () => this.joinSession(),
       me: () => this.me, name: () => prefs.name, quality: () => prefs.quality, reduced: () => reducedMotion.matches,
       zone: () => this.zone, here: () => this.here, peers: () => [...this.peers].map(([id, p]) => ({ id, state: p.state, av: p.av })),
       $, esc, toast, modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
@@ -1007,7 +1010,7 @@ class App {
   }
 
   /** The room's name for people: "Room 2", or "Family room 🔒" (a private room's code is not a name). */
-  roomName() { return isPrivate(this.here) ? `${t('rooms.kind.' + this.here!.kind)} 🔒` : t('hud.room', { room: this.net.room }); }
+  roomName() { return this.here?.fam ? '👪 ' + this.here.fam : isPrivate(this.here) ? `${t('rooms.kind.' + this.here!.kind)} 🔒` : t('hud.room', { room: this.net.room }); }
 
   renderRooms() {
     const n = this.net?.status === 'online' ? (this.here?.n ?? this.rooms.find((r) => r.id === this.net.room)?.n ?? 1) : 1;
@@ -1036,7 +1039,9 @@ class App {
     const global: [ActionId | 'more', string][] = [['greet', '🙏'], ['bow', '🙇'], ['beads108', '📿'], ['woodfish', '🪘'], ['meditate', '🧘'], ['sit', '🪑'], ['guide', '🌸'], ['more', '⋯']];
     const zoneActs = this.zone?.actions ?? [];
     const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖', drum: '🥁', arhats: '🙏', meal: '🍚', garden: '🌱', lamps: '🪔' };
-    let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
+    // 'lamps' lights one at once, in silence; the home's own Light a Lamp (with its dedication) is the one shown
+    const lampHome = !!this.home?.has('lamps');
+    let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"${a === 'lamps' && lampHome ? ' hidden' : ''}><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
     const mine = this.home?.actions(this.zone) ?? [];
     if (mine.length) html = mine.map(([k, i, l]) => `<button class="act zone home" data-a="${esc(k)}"><span class="ico">${i}</span>${esc(l)}</button>`).join('') + (zoneActs.length ? '' : '<span class="act-sep"></span>') + html;
@@ -1357,6 +1362,8 @@ class App {
 
   /** Copy a link that brings a friend into this room. */
   async invite() {
+    // a family sanctuary's address opens only for its people: others need an invitation, which its owner makes
+    if (this.here?.fam) { this.home.get('family')?.act?.('invite'); return; }
     const url = `${location.origin}/?room=${encodeURIComponent(this.net.room || '1')}`;
     try {
       if (navigator.share && isTouch) await navigator.share({ title: L(CFG.name), text: t('invite.text'), url });
@@ -1628,16 +1635,18 @@ class App {
     if (this.net.status !== 'online') { toast(t('visitors.offline')); return; }
     const h = this.here, priv = isPrivate(h);
     this.modal(`<h2>${t('rooms.title')}</h2>
-      ${priv ? `<div class="card"><strong>${this.roomName()}</strong> <span class="muted small">${h!.n}/${h!.cap}</span>
-        <p class="small">${t('rooms.code')}: <code id="room-code">${esc(h!.id)}</code></p>
-        <button class="ghost" id="invite-btn">🔗 ${t('rooms.copy')}</button> <button class="ghost" id="room-leave">${t('rooms.leave')}</button></div>` : ''}
+      ${priv ? `<div class="card"><strong>${esc(this.roomName())}</strong> <span class="muted small">${h!.n}/${h!.cap}</span>
+        ${h!.fam ? '' : `<p class="small">${t('rooms.code')}: <code id="room-code">${esc(h!.id)}</code></p>`}
+        <button class="ghost" id="invite-btn"${h!.fam ? ' hidden' : ''}>🔗 ${t('rooms.copy')}</button> <button class="ghost" id="room-leave">${t('rooms.leave')}</button></div>` : ''}
       <p class="muted small">${t('rooms.note')}</p><div class="list">${this.rooms.map((r) =>
       `<button class="ghost" data-r="${r.id}" ${r.n >= r.cap && r.id !== this.net.room ? 'disabled' : ''}>${t('hud.room', { room: r.id })} · ${r.n}/${r.cap}${r.id === this.net.room ? ' ✓' : ''}</button>`).join('')}</div>
       ${priv ? '' : `<p><button class="ghost" id="invite-btn">🔗 ${t('invite.button')}</button></p>`}
       <h3 id="private-rooms-h">${t('rooms.private')}</h3>
       <p class="muted small">${t('rooms.privateNote', { cap: 12 })}</p>
       <div class="list" role="group" aria-labelledby="private-rooms-h">${(['family', 'private', 'quiet'] as const).map((k) => `<button class="ghost" data-mk="${k}">${t('rooms.make.' + k)}</button>`).join('')}</div>
-      <p class="muted small">${t('rooms.quietNote')}</p>`);
+      <p class="muted small">${t('rooms.quietNote')}</p>
+      <h3>${t('fam.title')}</h3><p class="muted small">${t('fam.roomsNote')}</p><button class="ghost" id="family-home">👪 ${t('fam.open')}</button>`);
+    $('family-home').onclick = () => { this.closeModal(); this.home.get('family')?.open?.(); };
     $('invite-btn').onclick = () => this.invite();
     $('modal-body').querySelector<HTMLButtonElement>('#room-leave')?.addEventListener('click', () => this.leavePrivateRoom());
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-r]').forEach((b) => (b.onclick = () => { this.closeModal(); this.net.switchRoom(b.dataset.r!); }));

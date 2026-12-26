@@ -16,7 +16,7 @@
 <body><main>
   <!-- DRAFT for owner review before relying on it. Fill in the contact details marked [ ]. -->
   <h1>Privacy notice</h1>
-  <p class="muted">灵山寺 Lingshan Temple Online (www.the034.com) · Last updated 19 December 2026</p>
+  <p class="muted">灵山寺 Lingshan Temple Online (www.the034.com) · Last updated 26 December 2026</p>
   <nav><a href="#en">English</a><a href="#ms">Bahasa Malaysia</a><a href="#zh">中文</a><a href="/">← Back to the temple</a></nav>
 
   <section id="en">
@@ -30,6 +30,9 @@
     <tr><td>Position, pose and actions in the temple</td><td>So visitors can see and greet each other</td><td>Not stored; relayed live and discarded</td></tr>
     <tr><td>A public visitor ID: a one-way hash of the owner key in your browser (the same ID your offerings carry)</td><td>Shown to visitors in your room so they can mute or block you on their own device, and have that also hide your offerings</td><td>Not stored for your visit; it stays on offerings you post</td></tr>
     <tr><td>Private, family and quiet rooms you create: a random room code and the room type</td><td>Letting only people with the link join</td><td>In server memory only, until a day after the room empties; not written to disk</td></tr>
+    <tr><td>A family garden, if your family makes one: its name, the names members choose, a one-way hash of each member’s owner key, the tree, flowers and lanterns with their dates, the current invitation links, and the day the garden was last used</td><td>So the garden is there when your family comes back, and only the people invited can enter</td><td>Until the owner deletes the garden; your own name and lanterns until you leave it. A garden nobody uses for 400 days is deleted</td></tr>
+    <tr><td>Family memories: short texts members write, their date, whether a memory is “only for me”, and any report about one</td><td>Shown to the family’s members, or only to their author</td><td>Until their author deletes them or leaves, or the owner deletes the garden</td></tr>
+    <tr><td>The number of lamps lit in the temple each day, and in each room</td><td>Showing how many lamps have been lit today</td><td>For that day; only numbers, never who lit a lamp or for whom</td></tr>
     <tr><td>Offerings you post (lanterns, plaques, lotus lamps, gratitude and memorial messages): text, display name, colour, date</td><td>Shown publicly in the temple</td><td>Until you delete them, or a moderator removes them</td></tr>
     <tr><td>A one-way hash (fingerprint) of your IP address, attached to offerings and reports</td><td>Preventing spam and abuse</td><td>As long as the offering or report is kept</td></tr>
     <tr><td>IP address (in server memory)</td><td>Rate limits against flooding</td><td>Minutes; not written to disk</td></tr>
@@ -42,7 +45,10 @@
   <h2>Who can see it</h2>
   <p>Display names and offerings are public to anyone visiting the temple. Server data is held on our virtual server operated by Hostinger and backed up daily on that server. We do not sell or share personal data. We may disclose information if required by law.</p>
 
+  <p>A family garden is seen only by the people its owner invites. Members see each other’s names, lanterns and shared memories. People who come with a visitors’ link see the garden and the names on its lanterns, but no memories. A memory marked “only for me” is shown to nobody else in the temple, not even the garden’s owner; whoever runs the server could technically read it.</p>
+
   <h2>Your choices</h2>
+  <p>In a family garden you can delete your own memories one by one, or leave the family, which deletes your name, your lanterns and all your memories there (flowers you planted stay, without your name). If the owner removes you, you can still delete what you wrote. The owner can delete the whole garden with everything in it. Deleted entries may remain in the daily backups for up to 30 days.</p>
   <p>Use any name you like; it does not need to be your real name. You can edit or delete your own offerings from the offerings board on the same device. To ask about or remove other data, contact us at <strong>[contact email]</strong>.</p>
 
   <h2>Children</h2>
@@ -56,6 +62,8 @@
   <h2>Notis privasi (Bahasa Malaysia)</h2>
   <p>Anda boleh melawat tanpa akaun. Kami mengumpul data seminimum mungkin: nama paparan yang anda pilih, kandungan yang anda siarkan secara terbuka, dan data teknikal jangka pendek untuk mengendalikan kuil dengan selamat. Tiada iklan, analitik atau penjejak pihak ketiga.</p>
   <p>Kedudukan dan aksi anda dalam kuil dihantar secara langsung dan tidak disimpan. Persembahan yang anda siarkan (teks, nama paparan, warna, tarikh) dipaparkan secara terbuka sehingga anda memadamnya atau moderator mengeluarkannya. Cincangan sehala alamat IP disimpan bersama persembahan dan laporan untuk mencegah spam. Jurnal peribadi, pasport kuil, tetapan anda dan senarai pengunjung yang anda senyapkan atau sekat disimpan dalam pelayar anda sahaja; tiada sesiapa diberitahu. Pengunjung sebilik melihat ID pengunjung awam anda (cincangan sehala kunci pemilik dalam pelayar anda, sama dengan ID pada persembahan anda). Kod bilik peribadi, keluarga dan senyap disimpan dalam memori pelayan sahaja sehingga sehari selepas bilik kosong.</p>
+  <p>Jika keluarga anda membina taman keluarga, pelayan menyimpan nama keluarga, nama pilihan ahli, cincangan sehala kunci pemilik setiap ahli, pokok, bunga, tanglung dan kenangan beserta tarikhnya, laporan tentang kenangan, pautan jemputan semasa, dan hari taman terakhir digunakan. Hanya orang yang dijemput boleh masuk. Pelawat dengan pautan pelawat melihat taman dan nama pada tanglung, tetapi bukan kenangan. Kenangan bertanda “hanya untuk saya” tidak ditunjukkan kepada sesiapa di kuil, termasuk pemilik taman; pengendali pelayan secara teknikal boleh membacanya. Anda boleh memadam kenangan sendiri, atau keluar daripada keluarga, yang memadam nama, tanglung dan semua kenangan anda di sana. Jika pemilik mengeluarkan anda, anda masih boleh memadam tulisan anda. Pemilik boleh memadam seluruh taman. Taman yang tidak digunakan selama 400 hari dipadam. Catatan yang dipadam mungkin kekal dalam sandaran harian sehingga 30 hari.</p>
+  <p>Kuil mengira bilangan pelita yang dinyalakan setiap hari dan di setiap bilik. Hanya bilangan disimpan untuk hari itu, bukan siapa yang menyalakannya atau untuk siapa.</p>
   <p>Data pelayan disimpan pada pelayan maya kami (Hostinger) dengan sandaran harian. Kami tidak menjual atau berkongsi data peribadi. Hubungi <strong>[e-mel hubungan]</strong> untuk sebarang pertanyaan. Data peribadi diproses selaras dengan Akta Perlindungan Data Peribadi 2010 setakat mana ia terpakai.</p>
   </section>
 
@@ -63,6 +71,8 @@
   <h2>隐私声明（中文）</h2>
   <p>无需注册即可参访。我们尽量少收集数据：你选择的显示名称、你公开发布的内容，以及安全运行寺院所需的短期技术数据。本站没有广告、没有统计分析、没有第三方追踪。</p>
   <p>你在寺中的位置和动作只会实时转发，不会保存。你发布的供奉（文字、显示名称、颜色、日期）会公开显示，直到你自行删除或被管理员移除。为防止垃圾内容，供奉和举报会附带 IP 地址的单向哈希值。你的私人日记、寺院护照、设置以及你静音或屏蔽的访客名单只保存在你的浏览器中，不会通知任何人。同房间的访客会看到你的公开访客 ID（浏览器中所有者密钥的单向哈希，与你的供奉所带的 ID 相同）。私人、家庭和静修房间的代码只保存在服务器内存中，房间清空一天后删除。</p>
+  <p>如果你的家庭建立了家庭花园，服务器会保存：家庭名称、成员自选的称呼、每位成员所有者密钥的单向哈希、树、花、灯笼和回忆及其日期、对回忆的举报、目前的邀请链接，以及花园最近一次使用的日期。只有受邀的人能进入。持访客链接的人能看到花园和灯笼上的名字，但看不到回忆。标为“只给我自己”的回忆不会给寺中任何人看，包括花园主人；服务器管理者在技术上能够读取。你可以删除自己的回忆，也可以退出家庭，退出会删除你在那里的称呼、灯笼和所有回忆（你种的花会留下，但不显示称呼）。即使主人将你移出，你仍可删除自己写的内容。主人可以删除整座花园。400 天无人使用的花园会被删除。已删除的内容可能会在每日备份中保留最多 30 天。</p>
+  <p>寺院会统计每天以及每个房间点亮的灯数。只保存当天的数目，不记录是谁点的、为谁而点。</p>
   <p>服务器数据存放在我们的虚拟服务器（Hostinger）上，每日备份。我们不会出售或分享个人数据。如有疑问，请联系 <strong>[联系邮箱]</strong>。个人数据在适用范围内依照马来西亚《2010年个人数据保护法》处理。</p>
   </section>
 </main></body>

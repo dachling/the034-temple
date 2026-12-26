@@ -399,7 +399,9 @@ function trees(p: P): Built {
     const big = sp === 'bodhi' ? 0.6 : 1;
     spots.push({ sp, x, z, s: (0.75 + R() * 0.55) * big, detail: detail * (d > 125 ? 0.6 : 1) });
   }
-  const f = buildForest(spots, season, 99);
+  // clearings made after the forest was laid out: taking trees away here leaves every other tree where it was
+  const clear: [number, number, number][] = p.clear ?? [];
+  const f = buildForest(clear.length ? spots.filter((s) => !clear.some(([x, z, r]) => Math.hypot(s.x - x, s.z - z) < r)) : spots, season, 99);
   return { group: f.group, colliders: f.colliders.filter((c) => Math.hypot(c.x, c.z) < 110) };
 }
 

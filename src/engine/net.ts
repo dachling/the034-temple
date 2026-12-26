@@ -9,6 +9,8 @@ export type ClientMsg =
   | { t: 'mkroom'; kind: Exclude<RoomKind, 'public'> }
   | { t: 'ping'; c: number }
   // Phase 6: cooperative practice (lamps together, laps round the pagoda, bowing together)
+  // Task 10: the family sanctuary (server/family.ts)
+  | { t: 'fam'; k: string; d?: unknown }
   | { t: 'coop'; k: 'get' | 'lamp' | 'lap' | 'bow'; d?: string };
 
 export interface PeerState { id: string; name: string; /** public pseudonym (same as the board's author id) */ au?: string; look: AvatarLook; p: [number, number, number]; y: number; a: PoseId; v: number }
@@ -24,16 +26,36 @@ export type ServerMsg =
   | { t: 'community'; item: unknown }
   | { t: 'pong'; c: number; s: number }
   | { t: 'error'; msg: string }
-  | CoopMsg;
+  | CoopMsg
+  | FamMsg;
 
 /** Phase 6: the room's shared counts, and what just happened (server/coop.ts) */
-export interface CoopState { lamps: number; lampTarget: number; glow: number; laps: number; lapTarget: number; perMin: number }
-export interface CoopMsg { t: 'coop'; s?: CoopState; k?: 'lamp' | 'lap'; ev?: 'lamp' | 'lap' | 'bowed'; by?: string; done?: 'lamps' | 'laps'; n?: number; rej?: 'slow' | 'far' | 'rest'; with?: string[] }
+/** lamps lit today in the whole temple: the Malaysian day and the number */
+export interface LampDay { d: string; n: number }
+export interface CoopState { day?: LampDay; lamps: number; lampTarget: number; glow: number; laps: number; lapTarget: number; perMin: number }
+export interface CoopMsg { t: 'coop'; s?: CoopState; day?: LampDay; k?: 'lamp' | 'lap'; ev?: 'lamp' | 'lap' | 'bowed'; by?: string; done?: 'lamps' | 'laps'; n?: number; rej?: 'slow' | 'far' | 'rest'; with?: string[] }
+
+/** Task 10: what a family garden looks like to this visitor, and what just happened there (server/family.ts) */
+export interface FamState {
+  id: string; name: string; role: 'owner' | 'member' | 'visitor'; you: string; at: number; tree: { at: number; by: string } | null;
+  flowers: { id: string; spot: number; kind: string; at: number; by: string; mine: boolean }[];
+  lanterns: { id: string; name: string; color: number; at: number; by: string; mine: boolean }[];
+  members: { id: string; name: string; owner: boolean; here: boolean }[]; count: number;
+  invites?: Partial<Record<'member' | 'visitor', { code: string; until: number }>>; reported?: number;
+}
+export interface FamMemory { id: string; text: string; by: string; at: number; mine: boolean; private: boolean; hidden: boolean; reported: boolean }
+export interface FamInvite { code: string; role: 'member' | 'visitor'; until: number; name: string; owner: string; n: number }
+export type FamMsg = { t: 'fam' } & (
+  | { ev: 'state'; s: FamState; did?: string; by?: string; invite?: 'member' | 'visitor'; mem?: boolean }
+  | { ev: 'mine'; list: { id: string; name: string; role: 'owner' | 'member' | 'gone'; n: number }[] }
+  | { ev: 'mem'; id: string; list: FamMemory[] } | { ev: 'invited'; i: FamInvite } | { ev: 'made'; id: string }
+  | { ev: 'gather'; what: 'sit' | 'meditate' | 'photo'; by: string; name: string }
+  | { ev: 'deleted' | 'left' | 'removed'; name: string; by?: boolean } | { ev: 'err'; k: string; msg: string });
 
 export interface RoomInfo { id: string; n: number; cap: number }
 /** Private rooms (MP-06) are unlisted; their id is the invite code. A quiet room mutes others for meditation. */
 export type RoomKind = 'public' | 'private' | 'family' | 'quiet';
-export interface RoomHere { id: string; n: number; cap: number; kind: RoomKind; quiet: boolean }
+export interface RoomHere { id: string; n: number; cap: number; kind: RoomKind; quiet: boolean; /** the family's name, in a family sanctuary */ fam?: string }
 export interface GroupSession { kind: 'meditate' | 'chant'; startedAt: number; duration: number; host: string }
 
 type Handler = (m: ServerMsg) => void;

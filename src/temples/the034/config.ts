@@ -83,7 +83,7 @@ const structures: StructureDef[] = [
   { type: 'waterfall', pos: [-64, -70], rot: PI / 4, params: { h: 16, w: 5 } },
   { type: 'bench', pos: [-54, -60], rot: PI / 4 },
   { type: 'mountainPath', pos: [0, 0], params: { points: [[45, -45], [58, -56], [72, -62], [86, -74], [100, -84]] } },
-  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10], [-60, 50, 8], [-16, 74, 9], [58, 42, 8], [-52, -50, 7], [-28, 70, 7], [16, 76, 7], [-73, 22, 5], [-66, 42, 5], [56, 2, 6], [-40, 70, 6], [40, 68, 6], ...HALL_TREE_EXCLUDE, ...GARDEN_TREE_EXCLUDE] } },
+  { type: 'trees', pos: [0, 0], params: { rMin: 72, rMax: 175, /* the family garden */ clear: [[-78.5, -37, 15.5]], exclude: [[0, 0, 70], [-62, 30, 16], [-60, 12, 7], [64, 16, 18], [-64, -70, 12], [100, -84, 8], [0, 80, 14], [0, 98, 12], [0, 112, 10], [-60, 50, 8], [-16, 74, 9], [58, 42, 8], [-52, -50, 7], [-28, 70, 7], [16, 76, 7], [-73, 22, 5], [-66, 42, 5], [56, 2, 6], [-40, 70, 6], [40, 68, 6], ...HALL_TREE_EXCLUDE, ...GARDEN_TREE_EXCLUDE] } },
   // Specimen trees: the Bodhi tree, blossoms, maples, ginkgos and willows by the pond
   { type: 'gardenTrees', pos: [0, 0], params: { trees: [
     ['bodhi', -36, 18, 1], ['cherry', -11, 51, 0.95], ['cherry', 12, 40, 0.9], ['ginkgo', -19, 8, 1], ['ginkgo', 19, 8, 1],

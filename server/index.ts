@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { Store, type Item } from './store';
 import { createCoop } from './coop';
+import { createFamilies, type FamClient } from './family';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -26,7 +27,21 @@ const PRIVATE_ROOM_TTL = 24 * 3600e3;                                    // an e
 const BAD_CODES_PER_IP = 20;                                             // failed code look-ups per IP per 10 minutes
 const CODE_RE = /^[A-Za-z0-9_-]{12}$/;                                   // 9 random bytes, base64url: 72 bits
 // Phase 6: lamps lit and pagoda laps walked together, counted per room for the Malaysian day (server/coop.ts)
-const coop = createCoop({ dataFile: process.env.DATA_FILE ?? 'data/store.json', send: (c, m) => send(c as Client, m) });
+const coop = createCoop({ dataFile: process.env.DATA_FILE ?? 'data/store.json', send: (c, m) => send(c as Client, m),
+  // the temple's lamp count for the day is told to every room; one address adds at most 60 lamps in 10 minutes to it
+  everyone: (temple, m) => { for (const r of roomsOf(temple).values()) broadcast(r, m); },
+  allow: (c) => rateOk('lamp:' + (c as Client).ip, 60, 600e3),
+});
+// Task 10: family sanctuaries, family rooms that stay (server/family.ts), in family.json beside the store
+const families = createFamilies({
+  file: path.join(path.dirname(process.env.DATA_FILE ?? 'data/store.json'), 'family.json'),
+  send: (c, m) => send(c as Client, m), clean: (s, max) => clean(s, max), blocked: (s) => BLOCKED_WORDS.test(s),
+  rate: (k, max, ms) => rateOk(k, max, ms), mayTry: (ip) => hits('badroom:' + ip, 600e3) < BAD_CODES_PER_IP, bad: (ip) => { rateOk('badroom:' + ip, Infinity, 600e3); },
+  enter: (c, id) => { const r = familyRoom(c.temple, id); if (r.clients.size >= r.cap) return false; join(c as Client, r); return true; },
+  out: (c) => join(c as Client, allocate(c.temple)),
+  inside: (temple, id) => [...(temples.get(temple)?.get(id)?.clients.values() ?? [])] as FamClient[],
+  close: (temple, id) => { temples.get(temple)?.delete(id); },
+});
 
 // ---------------------------------------------------------------------------
 // Presence
@@ -42,16 +57,20 @@ interface Client {
   msgs: number; acts: number; ip: string;
   /** public pseudonym, the same as the board's author id (a hash of the device's owner token), so one block covers both */
   au: string; made: number;
+  /** Task 10: a hash of the owner token that family members are known by ('' without one), and the visitors' link they came with */
+  okey: string; pass: string;
 }
 interface Session { kind: 'meditate' | 'chant'; startedAt: number; duration: number; host: string }
 type RoomKind = 'public' | 'private' | 'family' | 'quiet';
-interface Room { id: string; temple: string; clients: Map<string, Client>; session: Session | null; lastSessionKey: string; emptySince: number; kind: RoomKind; cap: number }
+interface Room { id: string; temple: string; clients: Map<string, Client>; session: Session | null; lastSessionKey: string; emptySince: number; kind: RoomKind; cap: number;
+  /** a family sanctuary's id (the same as the room's), or who opened a temporary room */
+  fam?: string; maker?: string }
 const newRoom = (id: string, temple: string, kind: RoomKind = 'public'): Room => ({ id, temple, clients: new Map(), session: null, lastSessionKey: '', emptySince: 0, kind, cap: kind === 'public' ? ROOM_CAP : PRIVATE_CAP });
 /** quiet rooms do not relay these to others: greetings, gifts and ritual sounds */
 const QUIET_MUTED = new Set(['greet', 'gift', 'woodfish', 'bell', 'drum', 'koi', 'pet']);
 
 const temples = new Map<string, Map<string, Room>>();
-const resume = new Map<string, { id: string; room: string; expires: number }>();
+const resume = new Map<string, { id: string; room: string; expires: number; pass?: string }>();
 let totalConnections = 0;
 
 function roomsOf(temple: string) {
@@ -86,13 +105,27 @@ function getRoom(temple: string, id: string) {
 function privateRoom(temple: string, code: string, ip: string): Room | undefined {
   if (!CODE_RE.test(code) || hits('badroom:' + ip, 600e3) >= BAD_CODES_PER_IP) return undefined;
   const r = roomsOf(temple).get(code);
-  if (r && r.kind !== 'public') return r;
+  if (r && r.kind !== 'public' && !r.fam) return r; // a family's own room opens only to its people: see enterable()
   rateOk('badroom:' + ip, Infinity, 600e3);
   return undefined;
 }
 
+/** The room of a family sanctuary: made again whenever someone comes back, because the garden itself is on disk. */
+function familyRoom(temple: string, id: string): Room {
+  const rooms = roomsOf(temple); let r = rooms.get(id);
+  if (!r) { r = newRoom(id, temple, 'family'); r.fam = id; rooms.set(id, r); }
+  return r;
+}
+/** A 12-character code: a family's own room for its people, an invitation to read first, or a temporary private room. */
+function enterable(temple: string, code: string, c: { ip: string; okey: string; pass: string }): { room?: Room; invited?: unknown } {
+  const f = CODE_RE.test(code) ? families.find(temple, code, c) : null;
+  if (f && 'in' in f) return { room: familyRoom(temple, f.in) };
+  if (f && hits('badroom:' + c.ip, 600e3) < BAD_CODES_PER_IP) return { invited: f.invited };
+  return { room: privateRoom(temple, code, c.ip) };
+}
+
 /** What a visitor is told about the room they are in (a private room's code is only ever sent to its own members). */
-const here = (r: Room) => ({ id: r.id, n: r.clients.size, cap: r.cap, kind: r.kind, quiet: r.kind === 'quiet' });
+const here = (r: Room) => ({ id: r.id, n: r.clients.size, cap: r.cap, kind: r.kind, quiet: r.kind === 'quiet', ...(r.fam ? { fam: families.name(r.fam) } : {}) });
 
 function roomInfo(temple: string) {
   const rooms = [...roomsOf(temple).values()].filter((r) => r.kind === 'public').map((r) => ({ id: r.id, n: r.clients.size, cap: r.cap })).sort((a, b) => Number(a.id) - Number(b.id));
@@ -116,12 +149,14 @@ const broadcast = (r: Room, m: unknown, except?: string) => { const s = JSON.str
 
 function join(c: Client, r: Room) {
   if (c.room) leave(c);
+  if (!r.fam) c.pass = '';
   c.room = r; r.clients.set(c.id, c); r.emptySince = 0;
-  resume.set(c.token, { id: c.id, room: r.id, expires: Date.now() + 120e3 });
+  resume.set(c.token, { id: c.id, room: r.id, expires: Date.now() + 120e3, pass: c.pass });
   const { rooms, total } = roomInfo(c.temple);
   send(c, { t: 'welcome', id: c.id, token: c.token, room: r.id, peers: [...r.clients.values()].filter((x) => x.id !== c.id).map(peerState), rooms, total, here: here(r), session: currentSession(r), serverTime: Date.now() });
   broadcast(r, { t: 'join', peer: peerState(c) }, c.id);
   send(c, { t: 'coop', s: coop.state(r) });
+  if (r.fam) families.joined(c);
 }
 
 function leave(c: Client) {
@@ -131,7 +166,8 @@ function leave(c: Client) {
   broadcast(r, { t: 'leave', id: c.id });
   // (re)issue the resume ticket at disconnect: the one from join() may have been swept after 120 s online,
   // which made every visitor who had stayed over two minutes come back as a stranger after a network blip
-  resume.set(c.token, { id: c.id, room: r.id, expires: Date.now() + 60e3 });
+  resume.set(c.token, { id: c.id, room: r.id, expires: Date.now() + 60e3, pass: c.pass });
+  if (r.fam) families.left(r.temple, r.fam);
 }
 
 const clean = (s: unknown, max: number) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
@@ -151,7 +187,9 @@ function onMessage(c: Client, raw: string) {
     case 'ping': send(c, { t: 'pong', c: num(m.c, 1e15), s: Date.now() }); return;
     case 'room': {
       const want = clean(m.room, 12);
-      const target = CODE_RE.test(want) ? privateRoom(c.temple, want, c.ip) : getRoom(c.temple, want);
+      const found = CODE_RE.test(want) ? enterable(c.temple, want, c) : { room: getRoom(c.temple, want) };
+      if ('invited' in found && found.invited) { send(c, { t: 'fam', ev: 'invited', i: found.invited }); return; }
+      const target = found.room;
       if (!target) { send(c, { t: 'error', msg: 'room-invalid' }); return; }
       if (target === r) return;
       if (target.clients.size >= target.cap) { send(c, { t: 'error', msg: 'room-full' }); return; }
@@ -165,11 +203,12 @@ function onMessage(c: Client, raw: string) {
       if (c.made >= ROOM_MAKE_PER_CONN || privateCount >= MAX_PRIVATE_ROOMS || !rateOk('mkroom:' + c.ip, ROOM_MAKE_PER_IP, 600e3)) { send(c, { t: 'error', msg: 'room-rate' }); return; }
       c.made++;
       let code: string; do code = crypto.randomBytes(9).toString('base64url'); while (rooms.has(code));
-      const nr = newRoom(code, c.temple, kind);
+      const nr = newRoom(code, c.temple, kind); nr.maker = c.id;
       rooms.set(code, nr);
       join(c, nr);
       return;
     }
+    case 'fam': if (++c.acts <= 6) families.onMessage(c, m); return;
     case 'coop': if (r && ++c.acts <= 4) coop.onMessage(c, r, m); return;
     case 'act': {
       if (!r || ++c.acts > 4) return;
@@ -306,7 +345,7 @@ const server = http.createServer(async (req, res) => {
       const per = [...temples.entries()].map(([t, rs]) => ({ temple: t, ...roomInfo(t) }));
       // private rooms are counted, never listed: their ids are the invite codes
       let privateRooms = 0; for (const rs of temples.values()) for (const r of rs.values()) if (r.kind !== 'public') privateRooms++;
-      return json(res, 200, { connections: totalConnections, temples: per, privateRooms, memMB: Math.round(process.memoryUsage().rss / 1048576), items: store.count() });
+      return json(res, 200, { connections: totalConnections, temples: per, privateRooms, families: families.count(), memMB: Math.round(process.memoryUsage().rss / 1048576), items: store.count() });
     }
     if (p === '/api/stats') return json(res, 200, store.stats(clean(url.searchParams.get('temple'), 32)));
     if (p === '/api/community' && req.method === 'GET') {
@@ -388,14 +427,17 @@ wss.on('connection', (ws, req) => {
         ws, id, token, ip, temple: m.temple, name: clean(m.name, 20) || 'Visitor',
         look: { robe: num(look.robe, 0xffffff), sash: num(look.sash, 0xffffff), skin: num(look.skin, 0xffffff), hair: num(look.hair, 0xffffff), kind: look.kind === 'monk' ? 'monk' : 'visitor', shades: look.shades === true, pet: petOf(look.pet) },
         p: [0, 0, 97], y: Math.PI, a: 'idle', v: 0, dirty: true, msgs: 0, acts: 0, au, made: 0,
+        okey: owner ? hash('family:' + owner) : '', pass: (valid && prev!.pass) || '',
       };
       // the room asked for (an invite on first load, the current room on reconnects) wins over the resume ticket's
       const want = clean(m.room, 12) || (valid ? prev!.room : '');
       // an invite code must name a private room that exists and has space; otherwise the visitor is told and placed as usual
-      const priv = CODE_RE.test(want) ? privateRoom(m.temple, want, ip) : undefined;
+      const found = CODE_RE.test(want) ? enterable(m.temple, want, c) : {};
+      const priv = found.room;
       const target = priv && priv.clients.size < priv.cap ? priv : allocate(m.temple, CODE_RE.test(want) ? undefined : want || undefined);
       join(c, target);
-      if (CODE_RE.test(want) && target !== priv) send(c, { t: 'error', msg: priv ? 'room-full' : 'room-invalid' });
+      if (found.invited) send(c, { t: 'fam', ev: 'invited', i: found.invited });
+      else if (CODE_RE.test(want) && target !== priv) send(c, { t: 'error', msg: priv ? 'room-full' : 'room-invalid' });
       return;
     }
     onMessage(c, raw);
@@ -464,5 +506,5 @@ setInterval(() => wss.clients.forEach((ws: any) => { if (ws.isAlive === false) r
 wss.on('connection', (ws: any) => { ws.isAlive = true; ws.on('pong', () => (ws.isAlive = true)); });
 
 server.listen(PORT, () => console.log(`[temple] listening on :${PORT} (dist=${DIST}, room cap=${ROOM_CAP})`));
-const shutdown = () => { store.flush(); coop.flush(); process.exit(0); };
+const shutdown = () => { store.flush(); coop.flush(); families.flush(); process.exit(0); };
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);

@@ -18,7 +18,7 @@ export type StructureType =
   | 'lotusPots' | 'lotusLamps' | 'lotusPool' | 'gardenTrees'
   | 'buddhaTriad' | 'guardianLions'
   | 'hiddenPlaces' | 'meritGarden' | 'gardenPlot'
-  | 'lampStand' | 'lampFlames'
+  | 'lampStand' | 'lampFlames' | 'lampBank' | 'lampBankLights'
   | 'ksitigarbha' | 'medicineBuddha' | 'arhats' | 'drumTower' | 'drum' | 'furnishing';
 
 export interface StructureDef {
