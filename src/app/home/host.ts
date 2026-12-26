@@ -22,7 +22,7 @@ export type VisitEvent = 'meditate' | 'story' | 'reflect' | 'garden' | 'place' |
 export type PhotoCategory = 'first' | 'garden' | 'companion' | 'family' | 'landscape' | 'ceremony';
 
 export interface CardButton { id: string; label: string; primary?: boolean; run?: () => void }
-export interface CardSpec { id: string; icon?: string; title: string; text?: string; buttons: CardButton[]; onClose?: () => void }
+export interface CardSpec { id: string; icon?: string; title: string; text?: string; buttons: CardButton[]; onClose?: () => void; /** the visitor asked for this card just now: show it before any that wait */ now?: boolean }
 
 export interface HomeHost {
   world: World; controls: Controls; runner: ActivityRunner; sound: SoundEngine; net: Net;

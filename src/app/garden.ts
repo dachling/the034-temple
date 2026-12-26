@@ -21,6 +21,8 @@ export interface GardenHost {
   modal: (html: string) => void; closeModal: () => void; esc: (s: string) => string;
   /** today's date in Malaysia (YYYY-MM-DD), the same day the festivals use (tests can force it) */
   today: () => string;
+  /** the way into the visitor's own garden behind the moon gate, once it is there: [label, go] */
+  mine?: () => [string, () => void] | null;
 }
 
 export class Garden {
@@ -50,6 +52,8 @@ export class Garden {
   /** 0..MAX_STAGE by days of care, or -1 when nothing is planted */
   stage() { return this.s.kind ? Math.min(MAX_STAGE, new Set(this.s.days).size) : -1; }
   wateredToday() { return this.s.days.includes(this.h.today()); }
+  /** the visitor watered their own garden next door: one record, so the plot counts it as today's care too */
+  tendToday() { if (!this.s.kind || this.wateredToday()) return; this.s.days.push(this.h.today()); this.save(); this.sync(); }
   offeredToday() { return this.s.lastOffer === this.h.today(); }
   /** put the right plant in the visitor's plot */
   sync() { this.h.world.apis.gardenPlot?.show(this.s.kind, Math.max(0, this.stage())); }
@@ -132,9 +136,11 @@ export class Garden {
         </div>
         <p><button class="ghost" id="g-replant">${e(t('garden.replant'))}</button></p></div>`;
     }
+    const mine = this.h.mine?.();
     this.h.modal(`<div class="garden"><h2>🌱 ${e(t('garden.title'))}</h2>
       <p class="small">${e(t('garden.intro', { n: GARDEN_DAYS }))}</p>${body}
       ${s.offered ? `<p class="small">${e(t('garden.offered', { n: s.offered }))}</p>` : ''}
+      ${mine ? `<p><button class="ghost" id="g-mine">🪴 ${e(mine[0])}</button></p>` : ''}
       <p class="tiny muted">${e(t('garden.private'))}</p></div>`);
     const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
     const plantBtn = $('g-plant');
@@ -145,6 +151,7 @@ export class Garden {
       this.h.closeModal();
       this.water(); // the first watering goes with the planting
     };
+    const m = $('g-mine'); if (m && mine) m.onclick = () => { this.h.closeModal(); mine[1](); };
     const w = $('g-water'); if (w) w.onclick = () => { this.h.closeModal(); this.water(); };
     const o = $('g-offer'); if (o) o.onclick = () => { this.h.closeModal(); this.offer(); };
     const r = $('g-replant');

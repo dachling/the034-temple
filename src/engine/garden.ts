@@ -71,6 +71,9 @@ function flower(g: THREE.Group, at: THREE.Vector3, n: number, len: number, w: nu
 }
 const bud = (g: THREE.Group, at: THREE.Vector3, r: number, mat: THREE.Material) => g.add(part(BALL, mat, at.x, at.y + r * 0.6, at.z, r * 0.8, r * 1.25, r * 0.8));
 
+/** the same small parts for the plants of the visitor's own garden (sanctuary.ts) */
+export const PLANT_PARTS = { part, stem, seg, leaf, flower, bud, C };
+
 // ------------------------------------------------------------------------------------------------- the six plants
 function lotus(g: THREE.Group, st: number, R: () => number) {
   // a low celadon-glazed basin of water on the soil; pads float, the flower rises on its own stalk
@@ -216,7 +219,7 @@ export function plantGroup(kind: PlantKind, stage: number, seed = 7) {
 }
 
 // ------------------------------------------------------------------------------------------------- the garden
-interface GardenParams { plots?: [number, number][]; gate?: [number, number]; mine?: number; jar?: [number, number]; fence?: [number, number, number, number]; gateGap?: number }
+interface GardenParams { plots?: [number, number][]; gate?: [number, number]; mine?: number; jar?: [number, number]; fence?: [number, number, number, number]; gateGap?: number; /** a way out through the east fence: [z, half width] */ east?: [number, number] }
 
 /** World-space builder: fence, gate with its 福田 plaque, gravel ground, every plot and the temple's own plantings. */
 export function meritGarden(p: GardenParams): Built {
@@ -268,7 +271,8 @@ export function meritGarden(p: GardenParams): Built {
     colliders.push({ x: (ax + bx) / 2, z: (az + bz) / 2, hw: 0.1, hd: len / 2, rot });
   };
   fence(x0, z0, gx - gap / 2, z0); fence(gx + gap / 2, z0, x1, z0);
-  fence(x1, z0, x1, z1); fence(x1, z1, x0, z1); fence(x0, z1, x0, z0);
+  if (p.east) { fence(x1, z0, x1, p.east[0] - p.east[1]); fence(x1, p.east[0] + p.east[1], x1, z1); } else fence(x1, z0, x1, z1);
+  fence(x1, z1, x0, z1); fence(x0, z1, x0, z0);
 
   // the gate: two red posts, a lintel, a little tiled roof and the plaque 福田 ("field of merit") on both faces
   const gy = heightAt(gx, gz);

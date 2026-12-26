@@ -17,7 +17,7 @@ export type StructureType =
   | 'thousandArmGuanyin' | 'attendant' | 'whiteDragon' | 'animalPair' | 'legendShrine'
   | 'lotusPots' | 'lotusLamps' | 'lotusPool' | 'gardenTrees'
   | 'buddhaTriad' | 'guardianLions'
-  | 'hiddenPlaces' | 'meritGarden' | 'gardenPlot'
+  | 'hiddenPlaces' | 'meritGarden' | 'gardenPlot' | 'sanctuary'
   | 'lampStand' | 'lampFlames'
   | 'ksitigarbha' | 'medicineBuddha' | 'arhats' | 'drumTower' | 'drum' | 'furnishing';
 
@@ -63,6 +63,8 @@ export interface TempleConfig {
   spawn: Vec2;
   spawnFacing: number;
   worldRadius: number;
+  /** ground made level (gardens on a slope), see terrain.ts */
+  level?: { x0: number; z0: number; x1: number; z1: number; y: number; ease: [number, number, number, number] }[];
   structures: StructureDef[];
   zones: ZoneDef[];
   scriptures: ScriptureDef[];

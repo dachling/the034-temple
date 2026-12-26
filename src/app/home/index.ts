@@ -44,7 +44,7 @@ export class Home {
   }
 
   // ---- the small card: one at a time, in turn
-  card(c: CardSpec) { this.cards = this.cards.filter((x) => x.id !== c.id); this.cards.push(c); this.draw(); }
+  card(c: CardSpec) { this.cards = this.cards.filter((x) => x.id !== c.id); if (c.now) this.cards.unshift(c); else this.cards.push(c); this.draw(); }
   closeCard(id?: string) {
     const c = id ? this.cards.find((x) => x.id === id) : this.cards[0]; if (!c) return;
     this.cards = this.cards.filter((x) => x !== c); c.onClose?.(); this.draw();

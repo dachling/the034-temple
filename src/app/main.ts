@@ -501,6 +501,7 @@ class App {
       world: this.world, runner: this.runner, sound: this.sound, toast, esc,
       modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
       today: () => ymdKey(this.fest.today),
+      mine: () => { const f = this.home?.get('garden'); return f?.open ? [t('sanct.mine'), () => f.open!()] : null; },
     });
     this.pals = new Companions();
     this.world.scene.add(this.pals.group);

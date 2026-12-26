@@ -23,11 +23,15 @@ export const DEDICATIONS = ['all', 'family', 'unwell', 'passed', 'teachers', 'pe
 
 export const GARDEN_STRUCTURES: StructureDef[] = [
   { type: 'path', pos: [0, 0], params: { points: [[50, 30], [52, 40], [59, 46.6]], width: 2.2 } },
-  { type: 'meritGarden', pos: [0, 0], params: { id: 'meritGarden', plots: GARDEN.plots, mine: GARDEN.mine, gate: GARDEN.gate, jar: GARDEN.jar, fence: GARDEN.fence } },
+  { type: 'meritGarden', pos: [0, 0], params: { id: 'meritGarden', plots: GARDEN.plots, mine: GARDEN.mine, gate: GARDEN.gate, jar: GARDEN.jar, fence: GARDEN.fence, east: [60.2, 0.95] } },
+  { type: 'sanctuary', pos: [80, 57.5], params: { id: 'sanctuary' } }, // the visitor's own garden (engine/sanctuary.ts)
   { type: 'gardenPlot', pos: GARDEN.plots[GARDEN.mine], params: { id: 'gardenPlot' } },
   { type: 'bench', pos: [59, 60.6], rot: Math.PI },
 ];
 export const GARDEN_TREE_EXCLUDE: [number, number, number][] = [[59, 54, 11]];
+/** the ground of the visitor's own garden is made level, and the forest trees that stood there are left out */
+export const GARDEN_LEVEL = [{ x0: 68, z0: 43.5, x1: 94.5, z1: 71.5, y: 0.35, ease: [5, 11, 6, 11] as [number, number, number, number] }];
+export const GARDEN_TREE_CLEAR: [number, number, number][] = [[80, 57.5, 18.5]];
 export const GARDEN_ZONE: ZoneDef = {
   id: 'garden',
   name: { en: 'Field of Merit Garden', 'zh-Hans': '福田园', 'zh-Hant': '福田園', ms: 'Taman Ladang Jasa', ko: '복전 정원', ja: '福田の庭' },
