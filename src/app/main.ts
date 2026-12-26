@@ -1601,7 +1601,7 @@ class App {
     this.sound.bowl();
     const music = !this.sound.music; if (music) this.sound.startMusic();
     if (this.runner.spec) this.runner.stop(true); // an earlier sit ends before this one's voice begins
-    this.breath.begin(lang()); if (prefs.breathVoice && !this.breath.canSpeak) toast(breathWord('noVoice', lang()), 12000);
+    this.breath.begin(lang());
     this.runner.start({
       id, title: id === 'group' ? t('session.meditate') : t('action.meditate'), pose: 'meditate', duration: seconds,
       stand: this.zone?.actions.includes('meditate') ? this.zone.stand : undefined, face: this.zone?.face,

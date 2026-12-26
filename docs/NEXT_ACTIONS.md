@@ -24,7 +24,8 @@ Standing decisions by the owner. A new session on another computer must follow t
 | 2026-12-26 | **Festive Corner**: Santa Claus at Christmas, 财神 at Chinese New Year (嫦娥 at Mid-Autumn and a lantern tree in between were added to fill the year). |
 | 2026-12-26 | **No clouds round the eight giants**: they blocked the view. |
 | 2026-12-26 | **Flying sacred animals** besides the dragon: phoenix, Garuda, qilin, pixiu, a pair of cranes. |
-| 2026-12-26 | **Breathing voice through the whole meditation** (in, hold, out), so visitors can keep their eyes closed. |
+| 2026-12-26 | **Breathing guide through the whole meditation** (in, hold, out), so visitors can keep their eyes closed. |
+| 2026-12-26 | **No spoken words in the breathing guide** ("breathe in / hold / breathe out"): use a soft breathing sound effect instead. The on-screen text still names each phase. |
 | 2026-12-26 | **Statues remade from the owner's pictures**: the 18 arhats; 地藏王菩萨 on 谛听; white-robed Guanyin on a sea dragon in 觀音殿 (the 大悲殿 is separate and stays); lapis 药师佛 in the Meditation Hall. |
 | 2026-12-26 | **扫地僧** in the Scripture Library: sweeps and shows at least 20 kung fu forms (27 built). |
 | 2026-12-26 | **New hall 關帝殿** for 關聖帝君 with 周倉, 關平 and his horse 赤兔. |

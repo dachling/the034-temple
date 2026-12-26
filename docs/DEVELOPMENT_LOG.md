@@ -202,3 +202,9 @@
 - **Animal spirits.** `child.ts` builds one skinned child per kind of animal; `spirits.ts` decides from the shared clock when each animal changes (26 seconds, about every 3 to 4 minutes per animal) and draws the nearest 2, 5 or 7 by quality; ridden animals stay as light under their rider while the child stands beside. "Call the animal spirits" in More, and a switch in Settings.
 - **Cost.** About 480,000 more triangles over the whole site, drawn only near each hall. Entering on a computer slowed four times: about 6.2 s against 4.9 s before.
 - **Arriving.** A zone can name a tall statue (`gaze`); the camera then tilts up while the visitor faces it, so crown and foot are both on the screen (checked at phone and desktop size). The library table moved to one side to leave the floor free for the monk.
+
+## 2026-12-26: Breathing guide uses sound, not words
+
+- Owner: stop saying "breathe in / hold / breathe out" aloud; use a breathing sound effect instead.
+- `src/engine/breath.ts`: speech synthesis removed. Each breath is synthesised: air drawn in through a rising filter (4 s), a quiet low hum for the hold (2 s), a longer out-breath through a falling filter (6 s). The switch is now labelled "Breathing sound" in 6 languages; the "no voice for your language" notice is gone. The on-screen phase text stays.
+- Tests: the meditation checks now log the breaths played and assert that nothing is sent to speech.
