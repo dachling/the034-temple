@@ -111,6 +111,8 @@ Engineering rules learned the hard way:
 
 **Live 2026-12-24 09:57 MYT at 5524bc6 (CI #63 green, bundle index-C4R7e0oS.js): Phase 2 polish**, with live screenshots of the Lotus Pond, Main Buddha Hall, Great Compassion Hall and Waterfall; 0 JS errors, water running (ripples and koi rises), 453 draw calls at the Main Buddha Hall. Suite now **279 checks**. CI #54–#62 failed only on test timing on GitHub's software renderer, never on a site fault. Fixes, now house rules for tests: click with in-page `tapIn` (not Playwright pointer clicks) after loads and heavy steps; wait with `until()` on state, never fixed sample counts; tour pages that are clicked after a reload wait for the full `load` (pictures settled) with 120 s; text checks must not depend on room state (e.g. case-free match); wonder seals stay outside the regular passport count. **All roadmap phases of the Lingshan Infinity brief are now built and live**; what remains is owner-only (below) and optional polish (colour grading, softer ruyi clouds, KI-18).
 
+**Live 2026-12-26 10:02 MYT at 202565c (CI #68 green, bundle index-CVirUm3l.js): novice-monk visitors, legendary guests, guardian ward, Festive Corner**, with live screenshots of each and 0 JS errors. Suite now **283 checks**; worst view 939 draw calls. CI #67 stopped on a 30 s form-field limit on a slow runner (64% slower than #66 at the same check); page limits are now 90 s and `until()` waits double on CI.
+
 **Next engineering work**: keep under 1,000 calls; next cuts if scenery grows: pond (about 109 calls), waterfall (50), pet/NPC groups (about 12 each). Profile with world group names (`drawprofile.mjs`). KI-20 (low).
 
 ## Blockers needing the owner
