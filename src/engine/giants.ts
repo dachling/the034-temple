@@ -4,7 +4,7 @@ import { compact } from './legends';
 import { GLOSS, MATTE, cloth as sew, headAt, headGeometry, hairShell, paint, ribbon, spot, weld, type Ring } from './figure';
 
 // The eight giant guardians (owner, 2026-12-26, with six reference pictures): the Four Heavenly Kings (四大天王) at the four
-// directions and four Vajra warriors (四大金刚) at the corners, each about 75 m tall, standing in cloud outside the temple
+// directions and four Vajra warriors (四大金刚) at the corners, each about 75 m tall, standing on the ground outside the temple
 // and facing in to watch over it. Original figures; faces, armour and emblems follow the traditional colours:
 // east 持国 green with a pipa, south 增长 dark blue with a sword, west 广目 red with a serpent, north 多闻 gold with a parasol.
 
@@ -42,9 +42,6 @@ function build(id: GiantId, fine: number) {
   const rod = (p: THREE.Object3D, a: V3, b: V3, r: number, t: Tint, mat: THREE.Material = MATTE, r2 = r) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = add(p, new THREE.CylinderGeometry(r2, r, A.distanceTo(B), 10), t, [0, 0, 0], mat); m.position.copy(A).lerp(B, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); return m; };
   /** overlapping plates of mail, in gold over a darker ground */
   const mail = (k = 1, a = gold, b = deep): Tint => (x, y, z, c) => { const row = y * 30 * k, u = Math.atan2(x, z) * 7 * k + (Math.floor(row) & 1) * 0.5, v = row - Math.floor(row), w = Math.abs(u - Math.floor(u) - 0.5) * 2; c.copy(b).lerp(a, w * w + (1 - v) > 1.05 ? 0.12 : 0.55 + 0.45 * v); };
-
-  // ---- cloud under the feet
-  for (let i = 0; i < 15; i++) { const a = i * 2.4, r = 0.16 + (i % 5) * 0.13; const y = 0.0 + (i % 3) * 0.025, s = 0.2 + ((i * 7) % 5) * 0.03; const g = new THREE.SphereGeometry(s, 12, 8); g.scale(1.35, 0.6, 1.2); add(root, g, (_x, yy, _z, c) => { c.set(0xb9c7dc).lerp(white, THREE.MathUtils.clamp(0.5 + yy / (s * 0.9), 0, 1)); }, [Math.sin(a) * r * 1.35, y, Math.cos(a) * r]); }
 
   // ---- legs in a wide warrior's stance
   const bare = !S.king;
@@ -178,7 +175,10 @@ export class Giants {
   constructor(groundY: (x: number, z: number) => number, fine = 1) {
     const pos: number[] = [], q: number[] = [], idx: number[] = [];
     GIANTS.forEach((id, i) => {
-      const [x, z] = GIANT_AT[id], body = build(id, fine), y = groundY(x, z) - 1.2; body.position.set(x, y, z); body.scale.setScalar(GIANT_SCALE); body.rotation.y = Math.atan2(-x, -z); this.group.add(body); this.list.push({ id, body });
+      const [x, z] = GIANT_AT[id], body = build(id, fine), turn = Math.atan2(-x, -z);
+      // no cloud to hide them (owner, 2026-12-26), so the feet are planted on the lower of the two spots they stand on
+      const under = (s: number) => groundY(x + (s * 0.35 * Math.cos(turn) + 0.1 * Math.sin(turn)) * GIANT_SCALE, z + (0.1 * Math.cos(turn) - s * 0.35 * Math.sin(turn)) * GIANT_SCALE), y = Math.min(under(-1), under(1)) - 1.6;
+      body.position.set(x, y, z); body.scale.setScalar(GIANT_SCALE); body.rotation.y = turn; this.group.add(body); this.list.push({ id, body });
       // the pale disc of light behind the head
       const a = body.rotation.y, c = Math.cos(a), s = Math.sin(a), R = 0.62 * GIANT_SCALE; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + u * R * c - s * 0.5 * GIANT_SCALE, y + 1.8 * GIANT_SCALE + v * R, z - u * R * s - c * 0.5 * GIANT_SCALE); q.push(u, v); } const k = i * 4; idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
     });

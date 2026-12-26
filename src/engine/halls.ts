@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M, makeRoof, type Built } from './architecture';
+import { sculptArhats } from './arhats';
+import { SACRED_BUILDERS } from './sacred';
+import { sweeperMonk } from './sweeper';
+import { guandi } from './guandi';
 
 // WD-05 halls: the figures and furnishings that make each new hall recognisable.
 // The halls themselves are ordinary 'hall' structures (architecture.ts). Everything here draws with the shared
 // materials in M, so the world's static merge folds it into buckets that already exist: the new buildings add
 // triangles but almost no draw calls. Only three things stay live (each merged to a few meshes): the drum and its
-// mallets (it can be struck), and the arhats (one InstancedMesh per pose, so the counted one can glow).
+// mallets (it can be struck), and the arhats (one mesh for all eighteen, in which the counted one can glow).
 
 type P = Record<string, any>;
 
@@ -52,138 +56,24 @@ function mergeChildren(g: THREE.Group) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 地藏菩萨 Ksitigarbha: a standing monk-bodhisattva in a red kasaya, wearing the five-leaf crown, the ringed staff
-// (khakkhara) in his right hand and the wish-fulfilling jewel (cintamani) glowing on his left palm. Faces +z.
-// About 4.4 m tall with the lotus pedestal at scale 1.
+// 十八罗汉 the eighteen arhats (sculpted in arhats.ts) on a low platform along the back and side walls of their hall, each
+// with a small name plaque. api.highlight(i) lights the i-th arhat in walking order (left wall front to back, back wall
+// left to right, right wall back to front) for the counting walk.
 // ---------------------------------------------------------------------------------------------------------------
-function ksitigarbha(p: P): Built {
-  const s = p.scale ?? 1;
-  const g = new THREE.Group();
-  const GILT = M.gilt, ROBE = M.red;
-  // lotus pedestal on a dark red drum
-  g.add(cyl(1.0, 1.15, 0.36, M.darkRed, 0, 0.18, 0, 10));
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const pe = sph(0.3, GILT, Math.cos(a) * 0.82, 0.46, Math.sin(a) * 0.82, 1, 0.5, 0.55, 6, 4);
-    pe.rotation.y = -a; pe.rotation.z = 0.55; g.add(pe);
-  }
-  g.add(cyl(0.82, 0.82, 0.08, GILT, 0, 0.56, 0, 16));
-  const y0 = 0.6;
-  // gilt under-robe hem, then the red outer kasaya (lathe) from hem to shoulders
-  g.add(cyl(0.52, 0.56, 0.16, GILT, 0, y0 + 0.08, 0.02, 16));
-  for (const sx of [-0.16, 0.16]) g.add(sph(0.1, GILT, sx, y0 + 0.05, 0.42, 1, 0.6, 1.5, 8, 5)); // toes under the hem
-  const robe = lathe([[0.001, 0.1], [0.5, 0.1], [0.47, 0.45], [0.42, 1.0], [0.4, 1.45], [0.48, 1.8], [0.45, 2.0], [0.24, 2.1], [0.001, 2.11]], 18, ROBE, 0, y0, 0);
-  robe.scale.z = 0.66; g.add(robe);
-  // gold-edged sash of the kasaya across the chest (left shoulder to right hip) with its ring clasp
-  const sash = box(0.12, 1.5, 0.04, M.gold, 0.02, y0 + 1.45, 0.3); sash.rotation.z = -0.62; g.add(sash);
-  g.add(mesh(new THREE.TorusGeometry(0.07, 0.018, 6, 14), M.gold, 0.3, y0 + 1.88, 0.27));
-  // vertical robe folds down the front
-  for (const fx of [-0.22, 0, 0.22]) g.add(box(0.03, 1.0, 0.03, M.darkRed, fx, y0 + 0.65, 0.34 - Math.abs(fx) * 0.3));
-  // neck and shaven head (a monk's head), long ear lobes, a calm face
-  g.add(cyl(0.11, 0.13, 0.2, GILT, 0, y0 + 2.16, 0.01, 10));
-  g.add(sph(0.27, GILT, 0, y0 + 2.45, 0.02, 0.92, 1.08, 0.95, 12, 8));
-  for (const sx of [-1, 1]) {
-    g.add(sph(0.06, GILT, sx * 0.25, y0 + 2.38, 0, 0.5, 2.1, 0.8, 6, 5));
-    g.add(box(0.1, 0.014, 0.02, M.roofDark, sx * 0.09, y0 + 2.48, 0.25)); // lowered eyes
-  }
-  g.add(sph(0.022, M.interiorLamp, 0, y0 + 2.56, 0.26)); // urna
-  // five-leaf crown (毗卢帽): lotus-petal panels round the front of the head on a gold band
-  const band = mesh(new THREE.TorusGeometry(0.255, 0.025, 6, 20), M.gold, 0, y0 + 2.6, 0.02);
-  band.rotation.x = Math.PI / 2; g.add(band);
-  for (let i = 0; i < 5; i++) {
-    const a = (i - 2) * 0.48;
-    const leaf = sph(0.12, M.gold, Math.sin(a) * 0.25, y0 + 2.76, Math.cos(a) * 0.25, 0.75, 1.5, 0.22, 6, 4);
-    leaf.rotation.y = a; leaf.rotation.x = -0.18; g.add(leaf);
-    g.add(sph(0.035, M.red, Math.sin(a) * 0.27, y0 + 2.76, Math.cos(a) * 0.27 + 0.01));
-  }
-  // head halo
-  g.add(mesh(new THREE.TorusGeometry(0.5, 0.035, 4, 28), GILT, 0, y0 + 2.5, -0.28));
-  // his right arm (the -x side) holds the khakkhara upright
-  const shR = V(-0.42, y0 + 1.86, 0.02), handR = V(-0.62, y0 + 1.25, 0.3);
-  g.add(sph(0.2, ROBE, shR.x, shR.y, shR.z, 1, 0.9, 1));
-  g.add(limb(shR, V(-0.58, y0 + 1.45, 0.12), 0.16, 0.15, ROBE));
-  g.add(limb(V(-0.58, y0 + 1.45, 0.12), handR, 0.15, 0.13, ROBE));
-  g.add(sph(0.22, ROBE, -0.66, y0 + 1.1, 0.12, 0.7, 1.6, 0.8)); // the wide sleeve hanging from the forearm
-  g.add(sph(0.09, GILT, handR.x, handR.y, handR.z, 1, 1.3, 1));
-  const sx = handR.x, sz = handR.z;
-  g.add(limb(V(sx, 0.62, sz), V(sx, y0 + 3.3, sz), 0.028, 0.028, M.gold, 6));
-  const top = y0 + 3.48;
-  g.add(mesh(new THREE.TorusGeometry(0.2, 0.024, 6, 18), M.gold, sx, top, sz));
-  g.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 8), M.gold, sx, top + 0.3, sz)); // small stupa finial
-  g.add(sph(0.05, M.gold, sx, top + 0.17, sz));
-  for (let i = 0; i < 6; i++) {
-    const side = i < 3 ? -1 : 1, k = i % 3;
-    const ring = mesh(new THREE.TorusGeometry(0.055, 0.011, 4, 8), M.bronze, sx + side * (0.19 + k * 0.012), top - 0.05 - k * 0.08, sz);
-    ring.rotation.y = Math.PI / 2; g.add(ring);
-  }
-  // his left arm (the +x side): forearm raised, the jewel resting on the open palm
-  const shL = V(0.42, y0 + 1.86, 0.02), elbow = V(0.5, y0 + 1.42, 0.12), handL = V(0.3, y0 + 1.5, 0.42);
-  g.add(sph(0.2, ROBE, shL.x, shL.y, shL.z, 1, 0.9, 1));
-  g.add(limb(shL, elbow, 0.16, 0.15, ROBE), limb(elbow, handL, 0.15, 0.12, ROBE));
-  g.add(sph(0.22, ROBE, 0.56, y0 + 1.15, 0.14, 0.7, 1.5, 0.8));
-  g.add(sph(0.1, GILT, handL.x, handL.y, handL.z, 1.2, 0.45, 1.1));
-  g.add(sph(0.1, M.interiorLamp, handL.x, handL.y + 0.12, handL.z, 1, 1.15, 1));
-  g.add(mesh(new THREE.ConeGeometry(0.05, 0.12, 8), M.interiorLamp, handL.x, handL.y + 0.27, handL.z));
-  g.scale.setScalar(s);
-  // a lacquered plinth lifts him clear of the offering altar in front
-  const lift = p.plinth ?? 0;
-  const root = new THREE.Group();
-  if (lift) {
-    root.add(box(2.1, lift, 2.1, M.darkRed, 0, lift / 2, 0), box(2.2, 0.06, 2.2, M.gold, 0, lift - 0.03, 0), box(2.25, 0.08, 2.25, M.white, 0, 0.04, 0));
-    g.position.y = lift;
-  }
-  root.add(g);
-  root.userData.figure = 'ksitigarbha';
-  return { group: root, colliders: [{ x: 0, z: 0, r: Math.max(1.15 * s, lift ? 1.1 : 0) }] };
+/** eighteen plaques on one picture: one draw call */
+function plaques(names: string[], spots: { x: number; z: number; yaw: number }[]) {
+  const c = document.createElement('canvas'), W = 256, H = 64; c.width = W * 3; c.height = H * 6; const x = c.getContext('2d')!;
+  const pos: number[] = [], uv: number[] = [], ix: number[] = [];
+  names.forEach((n, i) => {
+    const cx = (i % 3) * W, cy = Math.floor(i / 3) * H, sp = spots[i], sn = Math.sin(sp.yaw), cs = Math.cos(sp.yaw), k = i * 4;
+    x.fillStyle = '#2a1510'; x.fillRect(cx, cy, W, H); x.strokeStyle = '#d9a441'; x.lineWidth = 4; x.strokeRect(cx + 5, cy + 5, W - 10, H - 10); x.fillStyle = '#f0c866'; x.font = '600 36px "Noto Serif SC","Songti SC","SimSun",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, cx + W / 2, cy + H / 2 + 2);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const u = a * 0.32, f = 0.79; pos.push(sp.x + u * cs + f * sn, 0.27 + b * 0.08, sp.z - u * sn + f * cs); uv.push((cx + (a + 1) * W / 2) / c.width, 1 - (cy + (1 - b) * H / 2) / c.height); }
+    ix.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t }));
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// 十八罗汉 the eighteen arhats, seated along the back and side walls of the Arhat Hall on a low stepped platform.
-// Two poses (hands in the lap with an alms bowl, or one hand raised in teaching), one InstancedMesh each, so the
-// whole hall costs two draws however many figures sit in it. api.highlight(i) lights the i-th arhat in walking
-// order (left wall front to back, back wall left to right, right wall back to front) for the counting walk.
-// ---------------------------------------------------------------------------------------------------------------
-function tintGeo(geo: THREE.BufferGeometry, hex: number) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return g;
-}
-function partGeo(m: THREE.Mesh, hex: number) { m.updateMatrix(); return tintGeo(m.geometry.clone().applyMatrix4(m.matrix), hex); }
-
-function arhatGeo(pose: 0 | 1) {
-  const SKIN = 0xd8b088, ROBE = pose ? 0x9b3b2a : 0xc8782e, UNDER = 0xd9c08a, ROCK = 0x8d877c;
-  const parts: THREE.BufferGeometry[] = [];
-  const add = (m: THREE.Mesh, hex: number) => parts.push(partGeo(m, hex));
-  add(cyl(0.42, 0.48, 0.34, M.stone, 0, 0.17, 0, 7), ROCK); // a rock seat
-  add(sph(0.46, M.stone, 0, 0.44, 0.1, 1.05, 0.34, 0.8, 8, 4), ROBE); // crossed legs
-  add(lathe([[0.001, 0], [0.35, 0], [0.33, 0.32], [0.3, 0.55], [0.2, 0.7], [0.001, 0.72]], 8, M.stone, 0, 0.44, 0), ROBE);
-  add(box(0.08, 0.66, 0.03, M.stone, 0.06, 0.78, 0.26), UNDER); // the under-robe showing at the chest
-  add(cyl(0.08, 0.09, 0.1, M.stone, 0, 1.18, 0.01, 6), SKIN);
-  add(sph(0.18, M.stone, 0, 1.33, 0.02, 0.95, 1.05, 1, 9, 6), SKIN); // shaven head
-  add(sph(0.04, M.stone, -0.17, 1.3, 0, 0.6, 1.6, 0.8, 4, 3), SKIN);
-  add(sph(0.04, M.stone, 0.17, 1.3, 0, 0.6, 1.6, 0.8, 4, 3), SKIN);
-  add(box(0.15, 0.03, 0.03, M.stone, 0, 1.38, 0.17), 0x4a3526); // heavy brows
-  for (const s of [-1, 1]) add(sph(0.15, M.stone, s * 0.3, 1.0, 0.02, 1, 0.9, 1, 6, 4), ROBE); // shoulders
-  if (pose === 0) {
-    for (const s of [-1, 1]) add(limb(V(s * 0.32, 0.98, 0.04), V(s * 0.12, 0.66, 0.3), 0.1, 0.08, M.stone, 5), ROBE);
-    add(lathe([[0.001, 0], [0.09, 0.005], [0.15, 0.06], [0.16, 0.12]], 7, M.stone, 0, 0.64, 0.32), 0x3a2e28); // alms bowl
-    add(sph(0.07, M.stone, -0.08, 0.66, 0.34, 1, 0.6, 1, 4, 3), SKIN);
-    add(sph(0.07, M.stone, 0.08, 0.66, 0.34, 1, 0.6, 1, 4, 3), SKIN);
-  } else {
-    // left hand on the knee, right hand raised before the shoulder, palm out (teaching)
-    add(limb(V(0.32, 0.98, 0.04), V(0.36, 0.6, 0.3), 0.1, 0.08, M.stone, 5), ROBE);
-    add(sph(0.07, M.stone, 0.36, 0.56, 0.34, 1, 0.7, 1.2, 4, 3), SKIN);
-    add(limb(V(-0.32, 0.98, 0.04), V(-0.36, 0.78, 0.3), 0.1, 0.08, M.stone, 5), ROBE);
-    add(limb(V(-0.36, 0.78, 0.3), V(-0.34, 1.1, 0.34), 0.08, 0.06, M.stone, 5), SKIN);
-    add(sph(0.075, M.stone, -0.34, 1.16, 0.35, 0.8, 1.25, 0.45, 5, 3), SKIN);
-  }
-  for (const g of parts) { g.deleteAttribute('uv'); }
-  return mergeGeometries(parts, false)!;
-}
-
-const ARHAT_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 });
 function arhats(p: P): Built {
   const w = p.w ?? 14, d = p.d ?? 10, n = p.perWall ?? 6;
   const g = new THREE.Group();
@@ -198,35 +88,19 @@ function arhats(p: P): Built {
   plat.add(box(w - 0.6, 0.45, 1.5, M.darkRed, 0, 0.225, -d / 2 + 0.95), box(w - 0.6, 0.05, 1.56, M.wood, 0, 0.47, -d / 2 + 0.95));
   for (const s of [-1, 1]) plat.add(box(1.5, 0.45, d - 2.2, M.darkRed, s * (w / 2 - 0.95), 0.225, 0.45), box(1.56, 0.05, d - 2.2, M.wood, s * (w / 2 - 0.95), 0.47, 0.45));
   mergeChildren(plat); g.add(plat);
-  const geos = [arhatGeo(0), arhatGeo(1)];
-  const meshes = geos.map((geo, i) => {
-    const im = new THREE.InstancedMesh(geo, ARHAT_MAT, Math.ceil(spots.length / 2) - (i && spots.length % 2 ? 1 : 0));
-    im.castShadow = true; im.receiveShadow = true;
-    return im;
-  });
-  const base: THREE.Color[] = [];
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-  spots.forEach((sp, i) => {
-    const im = meshes[i % 2], k = Math.floor(i / 2);
-    const s = 0.95 + ((i * 37) % 11) / 100; // a little variety in size
-    q.setFromAxisAngle(V(0, 1, 0), sp.yaw + (((i * 53) % 7) - 3) * 0.04);
-    m4.compose(V(sp.x, 0.5, sp.z), q, sc.set(s, s, s));
-    im.setMatrixAt(k, m4);
-    const c = new THREE.Color().setHSL(0.07 + ((i * 29) % 9) / 100, 0.15, 0.85 + ((i * 17) % 7) / 50);
-    base.push(c); im.setColorAt(k, c);
-  });
-  for (const im of meshes) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); g.add(im); }
-  g.userData.arhats = spots.length;
-  const lit = new THREE.Color(1.9, 1.55, 0.7);
+  const { mesh: statues, light } = sculptArhats(spots, 0.5); g.add(statues);
+  const names = (p.names ?? []) as Record<string, string>[]; if (names.length === spots.length) g.add(plaques(names.map((n) => n['zh-Hans']), spots));
+  g.userData.arhats = spots.length; g.userData.lod = p.lod ?? 42; // seen only from inside and near the open doors
   let on = -1;
-  const paint = (i: number, c: THREE.Color) => { const im = meshes[i % 2]; im.setColorAt(Math.floor(i / 2), c); im.instanceColor!.needsUpdate = true; };
   return {
     group: g,
     colliders: [{ x: 0, z: -d / 2 + 0.95, hw: w / 2 - 0.3, hd: 0.8 }, ...[-1, 1].map((s) => ({ x: s * (w / 2 - 0.95), z: 0.45, hw: 0.8, hd: (d - 2.2) / 2 }))],
     api: {
       count: () => spots.length,
       /** light the i-th arhat (walking order), dimming the one before; -1 clears */
-      highlight: (i: number) => { if (on >= 0) paint(on, base[on]); on = i >= 0 && i < spots.length ? i : -1; if (on >= 0) paint(on, lit); return on; },
+      highlight: (i: number) => { on = i >= 0 && i < spots.length ? i : -1; light(on); return on; },
+      /** his name in every language */
+      name: (i: number) => names[i],
       lit: () => on,
       /** world [x, z] of the i-th arhat, or of the spot `off` metres in front of it (where a visitor stands to bow) */
       spot: (i: number, off = 0): [number, number] => {
@@ -410,4 +284,4 @@ function furnishing(p: P): Built {
   return { group: g, colliders };
 }
 
-export const HALL_BUILDERS: Record<string, (p: P) => Built> = { ksitigarbha, arhats, drumTower, drum, furnishing };
+export const HALL_BUILDERS: Record<string, (p: P) => Built> = { ...SACRED_BUILDERS, sweeperMonk, guandi, arhats, drumTower, drum, furnishing };

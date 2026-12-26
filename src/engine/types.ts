@@ -1,5 +1,6 @@
 import type { RoamerId } from './immortals';
 import type { GiantId } from './giants';
+import type { SkyBeastId } from './skybeasts';
 // Shared engine types. Nothing in src/engine may import from src/temples:
 // a temple is pure configuration handed to the engine at boot.
 
@@ -19,6 +20,7 @@ export type StructureType =
   | 'buddhaTriad' | 'guardianLions'
   | 'hiddenPlaces' | 'meritGarden' | 'gardenPlot' | 'sanctuary'
   | 'lampStand' | 'lampFlames' | 'lampBank' | 'lampBankLights'
+  | 'guanyinDragon' | 'lapisBuddha' | 'sweeperMonk' | 'guandi'
   | 'ksitigarbha' | 'medicineBuddha' | 'arhats' | 'drumTower' | 'drum' | 'furnishing';
 
 export interface StructureDef {
@@ -73,6 +75,8 @@ export interface TempleConfig {
   guests: { id: RoamerId; name: Localised; route: Vec2[]; fly: number; phase: number; speed: number; /** a fixed height above sea level instead of following the ground */ sky?: number }[];
   /** The eight giant guardians' names */
   giants: Record<GiantId, Localised>;
+  /** The names of the sacred animals flying over the temple */
+  sky: Record<SkyBeastId, Localised>;
   pagodaCenter?: Vec2;
   pagodaRadius?: number;
   pondCenter?: Vec2;
