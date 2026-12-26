@@ -1662,11 +1662,11 @@ try {
     for (const [id, [at, look, pitch, name]] of Object.entries(WV)) {
       await T(F.page, ([at, look, pitch]) => { const a = window.__t034; a.wonders.force(null); a.controls.teleport(at[0], at[1], Math.atan2(look[0] - at[0], look[1] - at[1])); a.controls.camPitch = pitch; }, [at, look, pitch]);
       await allHidden(); await frames();
-      const base = await callsNow();
       await T(F.page, (id) => window.__t034.wonders.force(id), id);
       const seen = await until(() => T(F.page, (id) => (window.__t034.wonders.info().seen[id]?.n ?? 0) >= 1 && window.__t034.wonders.fx.items[id].level >= 1, id), 60000, 400);
       await frames();
-      const on = await callsNow();
+      // counted at one moment, with and without the wonder: guests and sky animals move in and out of view between two moments
+      const { base, on } = await T(F.page, (id) => { const a = window.__t034, g = a.wonders.fx.items[id].group, n = () => { a.renderer.render(a.world.scene, a.camera); return a.renderer.info.render.calls; }, on = n(); g.visible = false; const base = n(); g.visible = true; return { base, on }; }, id);
       const fx = (await wi()).fx.items[id];
       wres[id] = { seen: !!seen, base, on, meshes: fx.meshes, visible: fx.visible };
       if (id === 'apsaras') await snap(F.page, `${SHOTS}/wonder-apsaras.png`);
