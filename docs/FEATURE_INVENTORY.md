@@ -94,7 +94,7 @@ on aspiration alone.
 | PE-14 | Eight giant guardians outside the walls: 四大天王 at the four directions, four 金刚 at the corners | F | "Giant guardians: …" check |
 | PE-13 | Festive Corner: Santa, 财神, 嫦娥 or lantern tree by date, any on request | F | "Festive Corner: …" check |
 | PE-14 | Eight giants without clouds; phoenix, Garuda, qilin, pixiu and cranes in the sky | F | "Giant guardians", "Sky: …" checks |
-| PE-15 | Spoken breathing guide through the whole meditation, 3D and 2D, with a switch | F | Meditation checks; only English voices heard on the build PC, other languages not heard yet |
+| PE-15 | Breathing-sound guide through the whole meditation (synthesised in-breath, still hold, longer out-breath; no spoken words, owner 2026-12-26), 3D and 2D, with a switch | F | Meditation checks: 42 breaths in the right order and timing, no speech calls; owner to judge the sound on a real device |
 | PE-16 | 18 named arhats; 地藏 on 谛听; Guanyin on the dragon; lapis 药师佛 | F | "Statues: …" and "Halls: …" checks, pictures compared by eye |
 | PE-17 | 扫地僧: sweeping and 27 kung fu forms | F | "Library: the sweeping monk …" check |
 | PE-18 | 關帝殿 with 周倉, 關平 and 赤兔 | F | "Halls: guandi …" check |

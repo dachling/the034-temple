@@ -109,7 +109,7 @@ function drawFortune(btn: HTMLButtonElement) {
   }, reduced ? 300 : 1400);
 }
 
-// the spoken breathing guide, shared with the 3D temple (src/engine/breath.ts), with the same on/off choice and loudness
+// the breathing-sound guide, shared with the 3D temple (src/engine/breath.ts), with the same on/off choice and loudness
 const P3D = 't034.prefs';
 const prefs3d = (): { breathVoice?: boolean; audio?: { master: number; muted: boolean; ch: Record<string, number> } } => { try { return JSON.parse(localStorage.getItem(P3D) ?? '{}'); } catch { return {}; } };
 let breathCtx: AudioContext | undefined;
@@ -143,7 +143,7 @@ function startMeditation(btn: HTMLElement) {
   btn.hidden = true;
   const stop = box.querySelector<HTMLElement>('[data-do="medstop"]')!; stop.hidden = false; stop.focus();
   try { breathCtx ??= new AudioContext(); void breathCtx.resume(); } catch { /* the voice alone */ }
-  guide.begin(D.lang); if (guide.on && !guide.canSpeak) say(breathWord('noVoice', D.lang));
+  guide.begin(D.lang);
   const end = Date.now() + secs * 1000;
   const tick = () => { const left = (end - Date.now()) / 1000; timerEl.textContent = `${breathWord(guide.tick(secs - left, 0, left), D.lang)} · ${t('tour.left', { time: fmt(left) })}`; if (left <= 0) stopMeditation(true); };
   timerEl.hidden = false;
