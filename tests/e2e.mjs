@@ -13,13 +13,15 @@ const SHOTS = 'tests/screenshots';
 fs.mkdirSync(SHOTS, { recursive: true });
 const results = [];
 // Poll until fn() is truthy or the time runs out (CI machines render far more slowly).
-const until = async (fn, ms = 15000, step = 250) => { const end = Date.now() + ms; let v; while (!(v = await fn()) && Date.now() < end) await new Promise((res) => setTimeout(res, step)); return v; };
+// GitHub's machines differ by up to 60% in speed, so waits are twice as long there; a passing check never waits longer.
+const until = async (fn, ms = 15000, step = 250) => { const end = Date.now() + ms * (process.env.CI ? 2 : 1); let v; while (!(v = await fn()) && Date.now() < end) await new Promise((res) => setTimeout(res, step)); return v; };
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail: String(detail).slice(0, 300) }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + String(detail).slice(0, 160) : ''}`); };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 
 async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, height: 800 } }, lang = 'en', query = '', storage = {}) {
   const ctx = await browser.newContext(ctxOpts);
+  ctx.setDefaultTimeout(90000); // CI's software renderer can keep a page busy past Playwright's 30 s (CI #67: a second visitor's name field)
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -126,7 +128,7 @@ try {
   await clickAction(A.page, 'incense'); await A.page.waitForTimeout(800);
   const inc = await state(A.page);
   check('Ritual: incense offering starts with incense pose', inc.act === 'incense' && ['incense', 'palms', 'bow'].includes(inc.pose), JSON.stringify(inc));
-  await A.page.waitForFunction(() => !window.__t034.runner.spec, null, { timeout: 15000 }).catch(() => {});
+  await A.page.waitForFunction(() => !window.__t034.runner.spec, null, { timeout: 60000 }).catch(() => {});
   check('Ritual: incense completes', (await state(A.page)).act === null);
 
   await teleport(A.page, 'bell'); await A.page.waitForTimeout(500);
@@ -203,7 +205,7 @@ try {
   const litMH = await flamesMH();
   check('Main Buddha Hall: lighting a candle lights its own offering table', litMH >= 4, `flames visible=${litMH}`);
   await clickAction(A.page, 'legend');
-  await A.page.waitForSelector('#modal-body .legend[data-legend="mahavira"]', { timeout: 15000 }).catch(() => {});
+  await A.page.waitForSelector('#modal-body .legend[data-legend="mahavira"]', { timeout: 60000 }).catch(() => {});
   const mhLegend = await T(A.page, () => document.querySelector('#modal-body .legend')?.textContent ?? '');
   check('Main Buddha Hall: tells the story of its three Buddhas', /Shakyamuni/.test(mhLegend) && /Amitabha/.test(mhLegend) && /Medicine Buddha/.test(mhLegend), `chars=${mhLegend.length}`);
   await A.page.keyboard.press('Escape');
@@ -407,7 +409,7 @@ try {
   // reconnection keeps identity
   const idBefore = await T(B.page, () => window.__t034.net.id);
   await T(B.page, () => window.__t034.net.ws.close());
-  await B.page.waitForFunction(() => window.__t034.net.status === 'online', null, { timeout: 20000 }).catch(() => {});
+  await B.page.waitForFunction(() => window.__t034.net.status === 'online', null, { timeout: 60000 }).catch(() => {});
   await B.page.waitForTimeout(800);
   const idAfter = await T(B.page, () => window.__t034.net.id);
   check('Network: reconnects and resumes the same session', idBefore === idAfter, `${idBefore} -> ${idAfter}`);
@@ -500,7 +502,7 @@ try {
   await clickAction(A.page, 'fortune'); await A.page.waitForTimeout(1200);
   const fs1 = await state(A.page);
   check('Fortune: shaking the cup while kneeling', fs1.act === 'fortune' && fs1.pose === 'kneel', JSON.stringify(fs1));
-  await A.page.waitForSelector('#modal-body .fortune', { timeout: 15000 }).catch(() => {});
+  await A.page.waitForSelector('#modal-body .fortune', { timeout: 60000 }).catch(() => {});
   const lot = await T(A.page, () => { const f = document.querySelector('#modal-body .fortune'); return f ? { n: Number(f.dataset.lot), poem: f.querySelector('.fortune-poem').textContent.trim(), meaning: f.querySelector('.fortune-meaning').textContent.trim(), note: f.textContent.includes('not a prediction') } : null; });
   check('Fortune: a numbered stick falls with a verse and its meaning', lot && lot.n >= 1 && lot.n <= 12 && lot.poem.length >= 28 && lot.meaning.length > 30, JSON.stringify(lot));
   check('Fortune: verse is framed as reflection, not prediction', lot?.note);
@@ -774,7 +776,7 @@ try {
     const ok = await until(() => A.page.isVisible('#actions button[data-a="legend"]'), 15000, 300);
     if (!ok) { check(`Legends: corner ${z} offers its story`, false); continue; }
     await clickAction(A.page, 'legend');
-    await A.page.waitForSelector(`#modal-body .legend[data-legend="${z}"]`, { timeout: 15000 }).catch(() => {});
+    await A.page.waitForSelector(`#modal-body .legend[data-legend="${z}"]`, { timeout: 60000 }).catch(() => {});
     const len = await T(A.page, () => document.querySelector('#modal-body .legend')?.textContent.length ?? 0);
     check(`Legends: corner ${z} tells its story`, len > 300, `chars=${len}`);
     await A.page.keyboard.press('Escape');
@@ -891,7 +893,7 @@ try {
   // show location of an offering
   await teleport(A.page, 'incense'); await A.page.waitForTimeout(500);
   await T(A.page, () => window.__t034.community.create('lantern', 'Peace to all', 'Tester A', 0xffcc66));
-  await tapIn(A.page, '#btn-board'); await A.page.waitForSelector('#modal-body [data-k="lantern"]', { state: 'attached', timeout: 30000 });
+  await tapIn(A.page, '#btn-board'); await A.page.waitForSelector('#modal-body [data-k="lantern"]', { state: 'attached', timeout: 60000 });
   await tapIn(A.page, '#modal-body [data-k="lantern"]'); await A.page.waitForTimeout(400);
   const hasLoc = await A.page.isVisible('#modal-body [data-loc]');
   if (hasLoc) await tapIn(A.page, '#modal-body [data-loc]');
@@ -900,17 +902,17 @@ try {
   // keepsake card
   // in-page clicks: on CI a toast or the modal's opening animation can keep a pointer click waiting (failed CI #54, #55)
   await T(A.page, () => document.getElementById('btn-passport').click());
-  await A.page.waitForSelector('#passport-share', { state: 'attached', timeout: 15000 });
+  await A.page.waitForSelector('#passport-share', { state: 'attached', timeout: 60000 });
   await T(A.page, () => document.getElementById('passport-share').click());
-  await A.page.waitForSelector('#share-img', { timeout: 15000 }).catch(() => {});
+  await A.page.waitForSelector('#share-img', { timeout: 60000 }).catch(() => {});
   const card = await T(A.page, async () => { const i = document.querySelector('#share-img'); if (!i) return null; await i.decode(); return { w: i.naturalWidth, h: i.naturalHeight, dl: !!document.querySelector('#share-dl[download]') }; });
   check('Keepsake card: image generated on the device with a save link', card && card.w === 1080 && card.h === 1350 && card.dl, JSON.stringify(card));
   await snap(A.page, `${SHOTS}/keepsake-card.png`);
   await A.page.keyboard.press('Escape');
   // background sound setting
-  await tapIn(A.page, '#btn-settings'); await A.page.waitForSelector('#s-bg', { state: 'attached', timeout: 30000 }); await T(A.page, () => { document.querySelector('#s-bg').checked = true; }); await tapIn(A.page, '#s-save');
+  await tapIn(A.page, '#btn-settings'); await A.page.waitForSelector('#s-bg', { state: 'attached', timeout: 60000 }); await T(A.page, () => { document.querySelector('#s-bg').checked = true; }); await tapIn(A.page, '#s-save');
   check('Settings: background sound can be switched on', await T(A.page, () => window.__t034.sound.background && JSON.parse(localStorage.getItem('t034.prefs')).background === true));
-  await tapIn(A.page, '#btn-settings'); await A.page.waitForSelector('#s-bg', { state: 'attached', timeout: 30000 }); await T(A.page, () => { document.querySelector('#s-bg').checked = false; }); await tapIn(A.page, '#s-save');
+  await tapIn(A.page, '#btn-settings'); await A.page.waitForSelector('#s-bg', { state: 'attached', timeout: 60000 }); await T(A.page, () => { document.querySelector('#s-bg').checked = false; }); await tapIn(A.page, '#s-save');
   check('Settings: background sound can be switched off', await T(A.page, () => !window.__t034.sound.background));
   // invite link puts a friend in the same room
   await tapIn(A.page, '#btn-visitors');
@@ -1159,7 +1161,7 @@ try {
     // reduced motion: no bobbing or swaying
     // wait for the media-query change to reach the app (slow frames can delay it past a fixed pause)
     await G.page.emulateMedia({ reducedMotion: 'reduce' });
-    await G.page.waitForFunction(() => window.__t034.lotus.reduced, null, { timeout: 15000 }).catch(() => {}); await G.page.waitForTimeout(300);
+    await G.page.waitForFunction(() => window.__t034.lotus.reduced, null, { timeout: 60000 }).catch(() => {}); await G.page.waitForTimeout(300);
     const rm = await T(G.page, async () => { const a = window.__t034; const s = []; for (let i = 0; i < 3; i++) { s.push([a.lotus.mesh.position.y, a.lotus.mesh.rotation.z]); await new Promise((r) => setTimeout(r, 300)); } return { reduced: a.lotus.reduced, s }; });
     check('Little Lotus: respects reduced motion (no bobbing or swaying)', rm.reduced && rm.s.every(([y, r]) => y === 0 && r === 0), JSON.stringify(rm));
     await G.page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -1346,7 +1348,7 @@ try {
 
   // ------------------------------------------------------------------ graphics lost mid-visit (EN-04): A's last 3D check
   await T(A.page, () => { window.__lose = window.__t034.renderer.getContext().getExtension('WEBGL_lose_context'); window.__lose?.loseContext(); });
-  const lostBtn = await A.page.waitForSelector('.context-lost', { timeout: 15000 }).then(() => true, () => false);
+  const lostBtn = await A.page.waitForSelector('.context-lost', { timeout: 60000 }).then(() => true, () => false);
   const lostTxt = lostBtn ? await A.page.textContent('.context-lost') : '';
   check('Graphics lost mid-visit: a clear reload button appears', lostBtn && /reload/i.test(lostTxt), lostTxt);
 
@@ -1358,7 +1360,7 @@ try {
     await p.evaluate(() => document.querySelector('#entry-go').click());
     await p.waitForFunction(() => window.__t034?.world && !document.querySelector('#hud').hidden, null, { timeout: 150000 }).catch(() => {});
     await p.keyboard.press('j');
-    await p.waitForSelector('#modal-body .explorer', { timeout: 15000 }).catch(() => {});
+    await p.waitForSelector('#modal-body .explorer', { timeout: 60000 }).catch(() => {});
     const kept = await p.evaluate(() => ({ well: !!document.querySelector('#modal-body .find.on[data-find="oldWell"]'), n: document.querySelector('#explore-n')?.textContent ?? '' }));
     check('Explorer\'s Journal: finds survive a reload (saved on the device)', kept.well && /found: [1-9]/.test(kept.n) && errs.length === 0, JSON.stringify({ ...kept, errs }));
     await p.close();
