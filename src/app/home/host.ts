@@ -79,6 +79,8 @@ export interface Feature {
   settings?: () => { html: string; save: (root: HTMLElement) => void };
   /** html to add to the passport panel, and a hook to wire its buttons */
   passport?: () => { html: string; wire?: (root: HTMLElement) => void };
+  /** html to add to the private journal, below its writing box; wire is called each time the journal is drawn */
+  journal?: () => { html: string; wire?: (root: HTMLElement) => void };
   did?: (e: VisitEvent, detail?: string) => void;
   net?: (m: ServerMsg) => void;
   /** the visitor is in the temple and everything is ready */

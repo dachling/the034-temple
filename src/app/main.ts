@@ -1415,12 +1415,12 @@ class App {
     this.modal(`<h2>📕 ${esc(t('passport.title'))}</h2>
       <p class="muted small">${esc(t('passport.intro'))}</p>
       <div class="passport-count"><b id="passport-n">${esc(t('passport.count', { n, total: SEAL_KEYS.length }))}</b><div class="bar"><i style="width:${Math.round((n / SEAL_KEYS.length) * 100)}%"></i></div></div>
-      <h3>${esc(t('passport.places'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('zone:')).map(seal).join('')}</div>
+      ${mine.map((x) => x!.html).join('')}
+      <h3 id="passport-places">${esc(t('passport.places'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('zone:')).map(seal).join('')}</div>
       <h3>${esc(t('passport.practices'))}</h3><div class="seals">${SEAL_KEYS.filter((k) => k.startsWith('do:')).map(seal).join('')}</div>
       <h3>${esc(t('passport.hidden'))}</h3><div class="seals">${FIND_KEYS.map((k) => have(k) ? seal(k) : `<div class="seal" data-seal="${esc(k)}"><i>${esc(t('explore.unknown'))}</i><span>${esc(t('explore.notFound'))}</span></div>`).join('')}</div>
       <h3>${esc(t('fest.seals'))}</h3><p class="tiny muted">${esc(t('fest.sealsNote'))}</p><div class="seals fest-seals">${this.fest.sealsHtml()}</div>
       <h3>✨ ${esc(t('wonders.seals'))}</h3><p class="tiny muted">${esc(t('wonders.sealsNote'))}</p><div class="seals wonder-seals">${this.wonders.sealsHtml()}</div>
-      ${mine.map((x) => x!.html).join('')}
       <p><button class="ghost" id="passport-explore">🧭 ${esc(t('explore.title'))}</button> <button class="ghost" id="passport-fest">🏮 ${esc(t('fest.title'))}</button></p>
       ${verses.length ? `<h3>${esc(t('passport.verses'))}</h3><div class="list">${verses.map((l) => `<button class="ghost" data-verse="${l.n}">${esc(t('fortune.lot', { n: l.n }))} · ${esc(t('fortune.grade' + l.grade))}</button>`).join('')}</div>` : ''}
       <div class="row gap"><button class="ghost" id="passport-share">${esc(t('share.card'))}</button><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></div>`);
@@ -1769,16 +1769,17 @@ class App {
   }
 
   openJournal(prefill?: { title?: string; text?: string }) {
-    const extra = this.home?.list.map((f) => (f as { journal?: () => { html: string; wire?: (root: HTMLElement) => void } }).journal?.()).filter(Boolean) ?? [];
     const render = () => {
+      const extra = this.home?.list.map((f) => f.journal?.()).filter((x) => !!x) ?? [];
       const list = Journal.all();
       this.modal(`<h2>${t('action.journal')}</h2><p class="muted small">${t('journal.private')}</p>
         ${prefill?.title ? `<p class="j-title">${esc(prefill.title)}</p>` : ''}<textarea id="j-text" maxlength="4000" placeholder="${t('journal.placeholder')}">${esc(prefill?.text ?? '')}</textarea>
-        <div class="row gap" style="margin:8px 0 14px"><button class="primary" id="j-save">${t('journal.save')}</button>${prefill ? `<button class="ghost" id="j-cancel">${t('home.cancel')}</button>` : ''}</div>${extra.map((x) => x!.html).join('')}
+        <div class="row gap" style="margin:8px 0 14px"><button class="primary" id="j-save">${t('journal.save')}</button>${prefill ? `<button class="ghost" id="j-cancel">${t('home.cancel')}</button>` : ''}</div>
+        ${extra.map((x) => x.html).join('')}
         <div class="list">${list.map((e) => `<div class="card"><div style="white-space:pre-wrap">${esc(e.text)}</div><div class="meta"><span>${new Date(e.at).toLocaleString(lang())}</span><span><button data-e="${e.id}">${t('mod.edit')}</button><button data-d="${e.id}">${t('mod.delete')}</button></span></div></div>`).join('')}</div>`);
       $('j-save').onclick = () => { const v = ($('j-text') as HTMLTextAreaElement).value.trim(); if (v && v !== prefill?.text?.trim()) { Journal.add(v); this.home.did('reflect'); prefill = undefined; render(); } };
       const cancel = document.getElementById('j-cancel'); if (cancel) cancel.onclick = () => this.closeModal();
-      for (const x of extra) x!.wire?.($('modal-body'));
+      for (const x of extra) x.wire?.($('modal-body'));
       if (prefill) { const ta = $<HTMLTextAreaElement>('j-text'); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
       $('modal-body').querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => (b.onclick = () => { if (confirm(t('mod.confirmDelete'))) { Journal.remove(b.dataset.d!); render(); } }));
       $('modal-body').querySelectorAll<HTMLButtonElement>('[data-e]').forEach((b) => (b.onclick = () => {
