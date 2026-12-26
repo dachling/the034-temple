@@ -190,3 +190,14 @@
 - **Spells.** `spells.ts`: a movement × a shape × two colours, no pair repeated, all in one Points draw call, up to six at once.
 - **Routes.** Four ground loops evenly shared and one loop in the air at 21 m, checked against the temple's geometry; overlapping pairs 0.04 at a random moment.
 - **Results.** Typecheck clean; local e2e 286/287 (four new checks, all passing). The miss was the no-3D tour's fortune stick answering after the 8 s test limit on a busy PC; 10 of 10 repeats took about 1.5 s, and the test now waits 30 s. Draw calls, worst view: 922 medium and 901 high on an ordinary day (every zone); 918 on nine festival days (the 14 busiest zones only). Limit 1,000.
+
+## 2026-12-26: Statues from the owner's pictures, the sweeping monk, the Hall of Lord Guan (not published)
+
+- **Sculptor.** `src/engine/statue.ts` builds painted statues from code: cloth folds, faces, hands, rocks, lotus seats. Each group is one fused mesh; small parts get fewer sides. Cloth patterns are drawn in the shader, so there are no picture files.
+- **Arhats.** `arhats.ts`: 18 different figures with gold name plaques; the counting practice now names each one.
+- **Halls.** `sacred.ts`: 地藏王菩萨 on 谛听, white-robed Guanyin on the sea dragon (觀音殿), lapis 药师佛 (Meditation Hall). The Thousand-Armed Guanyin and the golden 药师佛 in 藥師殿 are unchanged.
+- **Sweeping monk.** `sweeper.ts`: one skinned figure, arms and legs solved to reach set points, 27 forms with names in six languages. Reduced motion: slow sweeping only.
+- **關帝殿.** `guandi.ts` and a new hall, path, altar and zone (candle, kneel, story, etiquette) in the north-west.
+- **Giants, sky, breath.** Clouds removed; `skybeasts.ts`; `breath.ts` speaks through the browser's own voice, with a soft sound where the device has no voice for the language.
+- **Cost.** About 480,000 more triangles over the whole site, drawn only near each hall. Entering on a computer slowed four times: about 6.2 s against 4.9 s before.
+- **Arriving.** A zone can name a tall statue (`gaze`); the camera then tilts up while the visitor faces it, so crown and foot are both on the screen (checked at phone and desktop size). The library table moved to one side to leave the floor free for the monk.

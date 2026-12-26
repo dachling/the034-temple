@@ -966,6 +966,8 @@ class App {
     }
     if (best?.id !== this.zone?.id || (best === null && this.zone === null && !$('actions').childElementCount)) {
       this.zone = best;
+      const tall = best?.gaze ? this.world.scene.getObjectByName(best.gaze) : null;
+      this.controls.gaze = tall ? new THREE.Vector3(best!.face![0], new THREE.Box3().setFromObject(tall).max.y, best!.face![1]) : null;
       if (best) stamp('zone:' + best.id);
       // the place a visitor simply appears in when the page opens is not yet a visit
       if (best && this.zoneMoved) this.home.did('place', best.id); this.zoneMoved = true;

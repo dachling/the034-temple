@@ -57,7 +57,7 @@ const structures: StructureDef[] = [
   { type: 'lapisBuddha', pos: [37, 0], rot: -PI / 2, params: { y: 0.9, scale: 1.45, id: 'lapisBuddha' } },
   // Scripture Library (north-west), Memorial Hall (north-east)
   { type: 'hall', pos: [-32, -32], rot: PI / 2, params: { w: 14, d: 12, h: 4.6, double: true, plaque: '藏經閣', interior: 'library' } },
-  // 扫地僧: the old sweeping monk practises his forms on the open floor behind the reading table
+  // 扫地僧: the old sweeping monk practises his forms on the open floor beside the reading table
   { type: 'sweeperMonk', pos: [-34.6, -32], rot: PI / 2, params: { y: 0.6, id: 'sweeper' } },
   { type: 'hall', pos: [32, -32], rot: -PI / 2, params: { w: 14, d: 12, h: 4.6, plaque: '念恩堂', interior: 'memorial' } },
   { type: 'altar', pos: [34.2, -32], rot: -PI / 2, params: { y: 0.6, w: 4, id: 'memorialAltar' } },
@@ -131,8 +131,8 @@ const structures: StructureDef[] = [
   { type: 'hiddenPlaces', pos: [0, 0], params: { id: 'hiddenPlaces', places: HIDDEN } },
 ];
 
-const z = (id: string, en: string, zhs: string, zht: string, ms: string, ko: string, ja: string, center: [number, number], radius: number, actions: ZoneDef['actions'], stand?: [number, number], face?: [number, number]): ZoneDef =>
-  ({ id, name: { en, 'zh-Hans': zhs, 'zh-Hant': zht, ms, ko, ja }, center, radius, actions, stand, face });
+const z = (id: string, en: string, zhs: string, zht: string, ms: string, ko: string, ja: string, center: [number, number], radius: number, actions: ZoneDef['actions'], stand?: [number, number], face?: [number, number], gaze?: string): ZoneDef =>
+  ({ id, name: { en, 'zh-Hans': zhs, 'zh-Hant': zht, ms, ko, ja }, center, radius, actions, stand, face, gaze });
 
 const zones: ZoneDef[] = [
   z('entrance', 'Mountain Gate', '山门', '山門', 'Gerbang Gunung', '일주문', '山門', [0, 80], 22, []),
@@ -141,9 +141,9 @@ const zones: ZoneDef[] = [
   z('bell', 'Bell Tower', '钟楼', '鐘樓', 'Menara Loceng', '범종각', '鐘楼', [-22, 30], 7, ['bell'], [-27.5, 30], [-22, 30]),
   z('pagoda', 'Seven-Storey Pagoda', '七层宝塔', '七層寶塔', 'Pagoda Tujuh Tingkat', '칠층석탑', '七重塔', [22, 30], 10, ['circumambulate'], [22, 37.5], [22, 30]),
   z('mainHall', 'Great Compassion Hall', '大悲殿', '大悲殿', 'Dewan Belas Kasihan Agung', '대비전', '大悲殿', [0, 2], 9, ['legend', 'prostrate108', 'candle', 'woodfish', 'chant', 'kneel'], [0, 3.4], [0, -4.8]),
-  z('guanyin', 'Guanyin Hall', '观音殿', '觀音殿', 'Dewan Guanyin', '관음전', '観音堂', [-30, 0], 7, ['fortune', 'kneel', 'candle', 'prostrate108'], [-30.2, 0], [-35.6, 0]),
-  z('meditation', 'Meditation Hall', '禅堂', '禪堂', 'Dewan Meditasi', '선원', '禅堂', [30, 0], 7, ['meditate'], [30, 0], [37, 0]),
-  z('library', 'Scripture Library', '藏经阁', '藏經閣', 'Perpustakaan Kitab', '장경각', '経蔵', [-30, -32], 7, ['scripture'], [-30, -32], [-36, -32]),
+  z('guanyin', 'Guanyin Hall', '观音殿', '觀音殿', 'Dewan Guanyin', '관음전', '観音堂', [-30, 0], 7, ['fortune', 'kneel', 'candle', 'prostrate108'], [-30.2, 0], [-35.6, 0], 'guanyinDragon'),
+  z('meditation', 'Meditation Hall', '禅堂', '禪堂', 'Dewan Meditasi', '선원', '禅堂', [30, 0], 7, ['meditate'], [30, 0], [37, 0], 'lapisBuddha'),
+  z('library', 'Scripture Library', '藏经阁', '藏經閣', 'Perpustakaan Kitab', '장경각', '経蔵', [-30, -32], 7, ['scripture'], [-30, -33.1], [-36, -33.1]),
   z('memorial', 'Memorial Hall', '念恩堂', '念恩堂', 'Dewan Peringatan', '추모관', '追悼堂', [30, -32], 7, ['memorial', 'candle'], [30.8, -32], [36, -32]),
   z('reflection', 'Reflection Courtyard', '静思庭院', '靜思庭院', 'Halaman Renungan', '성찰의 뜰', '内省の庭', [0, -17], 6.5, ['meditate', 'gratitude', 'journal'], [0, -13.5], [0, -36]),
   z('mahavira', 'Main Buddha Hall', '大雄宝殿', '大雄寶殿', 'Dewan Utama Buddha', '대웅전', '大雄宝殿', [0, -34], 8, ['legend', 'prostrate108', 'candle', 'chant', 'kneel'], [0, -35.7], [0, -41.7]),

@@ -10,6 +10,9 @@ export class Controls {
   firstPerson = false;
   /** the point the camera looks at, from the visitor's feet: their shoulders, or lower and to one side for a small animal */
   readonly focus = new THREE.Vector3(0, 1.3, 0);
+  /** the top of a tall statue to look up at (set by the zone the visitor is in) */
+  gaze: THREE.Vector3 | null = null;
+  private lift = 0;       // how far the camera is tilted up now (radians)
   speed = 0;
   enabled = true;
   locked = false;         // during seated rituals movement is ignored until the user moves
@@ -92,6 +95,16 @@ export class Controls {
     const first = pts.shift()!;
     this.target = new THREE.Vector3(first.x, 0, first.z);
     this.path = pts;
+  }
+
+  /** how far (radians) to tilt up so the statue's crown sits below the top bar; 0 when looking elsewhere or steeply down */
+  private gazeLift(focus: THREE.Vector3) {
+    if (!this.gaze) return 0;
+    const c = this.camera.position, gx = this.gaze.x - c.x, gz = this.gaze.z - c.z, d = Math.hypot(gx, gz) || 1;
+    const facing = (-Math.sin(this.camYaw) * gx - Math.cos(this.camYaw) * gz) / d;
+    const w = THREE.MathUtils.smoothstep(facing, 0.55, 0.9) * (1 - THREE.MathUtils.smoothstep(this.camPitch, 0.5, 0.9));
+    const now = Math.atan2(focus.y - c.y, Math.hypot(focus.x - c.x, focus.z - c.z)), want = Math.atan2(this.gaze.y - c.y, d) - THREE.MathUtils.degToRad(this.camera.fov) * 0.33;
+    return w * THREE.MathUtils.clamp(want - now, 0, 0.75);
   }
 
   teleport(x: number, z: number, yaw: number) { this.pos.set(x, this.world.groundY(x, z), z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.target = null; this.marker.visible = false; }
@@ -204,6 +217,8 @@ export class Controls {
       const gy2 = this.world.groundY(want.x, want.z) + 0.6;
       if (want.y < gy2) want.y = gy2;
       this.camera.position.lerp(want, Math.min(1, dt * 10));
+      this.lift += (this.gazeLift(focus) - this.lift) * Math.min(1, dt * 4);
+      if (this.lift > 0.002) focus.y = this.camera.position.y + Math.tan(Math.min(1.2, Math.atan2(focus.y - this.camera.position.y, Math.hypot(focus.x - this.camera.position.x, focus.z - this.camera.position.z)) + this.lift)) * Math.hypot(focus.x - this.camera.position.x, focus.z - this.camera.position.z);
       this.camera.lookAt(focus);
     }
   }
