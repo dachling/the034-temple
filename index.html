@@ -27,7 +27,14 @@
   <canvas id="scene" aria-label="3D temple"></canvas>
 
   <!-- Entry -->
-  <section id="entry" class="entry">
+  <!-- Task 1: the arrival screen; the picture shows at once, the live temple appears behind it when it is ready -->
+  <section id="arrival" class="arrival" aria-label="灵山寺 Lingshan Temple">
+    <img id="arrival-poster" class="arrival-poster" src="/arrival.webp" alt="The main gate of Lingshan Temple" width="1280" height="720" fetchpriority="high">
+    <div id="arrival-box" class="arrival-box" aria-live="polite"><h1 class="arr-title">灵山寺</h1></div>
+    <div id="arrival-load" class="bar arrival-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-title="load.visit"><i></i></div>
+    <button id="arrival-skip" class="ghost arrival-skip" hidden>Skip</button>
+  </section>
+  <section id="entry" class="entry" hidden>
     <div class="entry-card">
       <div class="lotus" aria-hidden="true"></div>
       <h1 id="entry-title">Lingshan Temple</h1>
@@ -41,14 +48,18 @@
       <p class="tiny muted" data-i18n="entry.note">No sign-up needed. Please keep the temple peaceful.</p>
       <p class="entry-alt"><a id="entry-no3d" href="/tour/" data-i18n="entry.no3d">Visit without 3D</a></p>
       <div id="entry-loading" class="entry-loading" hidden>
-        <p class="tiny muted" data-i18n="entry.loading">Preparing the temple grounds…</p>
-        <div id="entry-progress" class="bar load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-title="entry.loading"><i id="entry-bar"></i></div>
+        <p class="tiny muted" data-i18n="load.visit">Preparing your temple visit…</p>
+        <div id="entry-progress" class="bar load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-title="load.visit"><i id="entry-bar"></i></div>
+        <p class="load-line"><strong id="entry-pct">0%</strong> <span data-i18n="load.env">Loading temple environment</span></p>
         <p id="entry-step" class="tiny muted" aria-live="polite"></p>
       </div>
       <div id="entry-fail" class="entry-fail" role="alert" hidden>
-        <p id="entry-fail-msg"></p>
-        <button id="entry-retry" class="primary" data-i18n="entry.retryLow">Try again with light graphics</button>
-        <p class="tiny"><a href="/tour/" id="entry-tour" data-i18n="entry.no3d">Visit without 3D</a></p>
+        <p><strong data-i18n="fail.title">Your device needs a lighter version.</strong></p>
+        <p id="entry-fail-msg" class="small"></p>
+        <div class="fail-btns"><button id="entry-retry" class="primary" data-i18n="fail.retry">Try Optimised 3D</button>
+        <a href="/tour/" id="entry-tour" class="btn-2d" data-i18n="fail.tour">Enter Interactive 2D</a>
+        <button id="entry-return" class="ghost" data-i18n="fail.back">Return to Entrance</button></div>
+        <p class="tiny muted" data-i18n="fail.keep">Your name, passport and everything you have saved are kept.</p>
         <p class="tiny muted" data-i18n="entry.failTip">Tip: turn on hardware acceleration (graphics acceleration) in your browser settings, or try another up-to-date browser.</p>
       </div>
       <p class="tiny muted entry-links"><a id="entry-about" href="/guide/" data-i18n="entry.about">About the online temple</a><span id="entry-zh"> · <a href="/zh/" lang="zh-Hans">中文介绍</a></span> · <a href="/privacy.html" data-i18n="entry.privacy">Privacy</a></p>
@@ -87,6 +98,7 @@
       <div class="row gap lotus-btns"><span id="lotus-count" class="tiny muted" aria-hidden="true"></span><button id="lotus-go" class="ghost" data-i18n="lotus.go" hidden>Take me there</button><button id="lotus-next" class="primary" data-i18n="lotus.nextTip">Next tip</button></div>
     </aside>
     <div id="session-banner" class="session-banner" hidden></div>
+    <aside id="home-card" class="home-card" role="status" aria-live="polite" hidden></aside>
     <div id="activity" class="activity" hidden>
       <div class="activity-head"><strong id="act-title"></strong><span id="act-count"></span></div>
       <div id="act-status" class="muted small"></div>

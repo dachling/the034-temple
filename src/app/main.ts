@@ -73,6 +73,14 @@ import { WONDER_DICTS } from '../temples/the034/wonders';
 // Phase 2 polish: richer materials, living water, deeper ambience
 import { POLISH, polishMaterials } from '../engine/polish';
 import { Water } from '../engine/water';
+// The spiritual home (灵山心灵家园): arrival, garden, companion, wisdom, journey, letters… one file per feature
+import { Home } from './home';
+import { clock } from './home/clock';
+import { Arrival, type Landing } from './home/arrival';
+import { FLIGHT_SECONDS, flyAt } from './home/flight';
+import { register } from './home/words';
+import { CORE_WORDS } from '../temples/the034/home/core';
+register(CORE_WORDS);
 import { Ambience } from '../engine/ambience';
 for (const [l, d] of Object.entries(WONDER_DICTS)) registerLanguage(l as Lang, d);
 
@@ -110,6 +118,11 @@ function stamp(key: string) {
 const OPEN_ENDED_SECONDS = 8;
 /** 'off' once the visitor sent Little Lotus home on this device */
 const LOTUS_KEY = 't034.lotus';
+/** practices that make a day's visit meaningful (the journey, Task 5) */
+const VISIT_OF: Record<string, 'meditate' | 'garden' | 'companion' | 'ceremony' | 'story'> = {
+  meditate: 'meditate', group: 'meditate', garden: 'garden', gardenOffer: 'garden', companionPat: 'companion', pet: 'companion', feedPet: 'companion', read: 'story',
+  ...Object.fromEntries(['incense', 'candle', 'bell', 'drum', 'lamps', 'arhats', 'circum', 'prostrate', 'bow', 'chant', 'beads', 'woodfish', 'tea', 'meal', 'offer', 'fortune', 'koi'].map((k) => [k, 'ceremony'])),
+};
 const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', palms: '', kneel: '', greet: '', bow: '', chant: '', offer: '' };
 
 // ---------------------------------------------------------------------------
@@ -169,7 +182,7 @@ function refreshTexts() {
   document.title = `${L(CFG.name)} · the034`;
   $<HTMLSelectElement>('entry-lang').value = lang(); $<HTMLSelectElement>('hud-lang').value = lang();
 }
-onLangChange(() => { refreshTexts(); app?.onLang(); });
+onLangChange(() => { refreshTexts(); arrival?.draw(); if (app?.joined) app.onLang(); });
 refreshTexts();
 
 const nameInput = $<HTMLInputElement>('entry-name');
@@ -188,10 +201,14 @@ ROBES.forEach((r, i) => {
   looksEl.appendChild(b);
 });
 
-let app: App | undefined;
+var app: App | undefined; // var: a language change can reach the listener above before this line has run
+var arrival: Arrival | undefined;
 $('entry-go').onclick = () => enter();
 nameInput.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
 $('entry-retry').onclick = () => { prefs.quality = 'low'; prefs.qualityAuto = false; enter(); };
+$('entry-return').onclick = () => { $('entry-fail').hidden = true; $('entry').classList.remove('failed'); if (arrival) { $('entry').hidden = true; arrival.show(); } };
+// the 2D temple reads the same saved name, passport, journal and garden, so nothing is lost by choosing it
+$('entry-tour').addEventListener('click', () => { prefs.name = (nameInput.value.trim() || prefs.name).slice(0, 20); savePrefs(); });
 // Chinese visitors get the Chinese introduction page; others the English guide
 const syncEntryLinks = () => {
   const zh = lang().startsWith('zh'), href = zh ? '/zh/' : '/guide/';
@@ -211,50 +228,112 @@ function webglAvailable() {
   } catch { return false; }
 }
 /** Never leave a visitor stuck on "Preparing…": explain, offer light graphics and a no-3D page. */
-function showEntryFail() {
+function showEntryFail(why = '') {
   sessionStorage.removeItem('t034.entered'); // don't auto-enter into the same failure on reload
+  arrival?.hide(); $('hud').hidden = true;
   $('entry').hidden = false; $('entry-loading').hidden = true;
-  $('entry-fail-msg').textContent = t('entry.fail');
-  // light graphics can only help when the browser does offer WebGL
-  $('entry-retry').hidden = prefs.quality === 'low' || !webglAvailable(); // prefs.quality = what was just tried
-  $('entry-fail').hidden = false;
+  $('entry-fail-msg').textContent = t(why === 'slow' ? 'fail.slow' : webglAvailable() ? 'entry.fail' : 'fail.none');
+  $('entry-fail').hidden = false; $('entry').classList.add('failed');
+  $('entry-fail').scrollIntoView({ block: 'nearest' });
 }
 /** Move the loading bar. Steps are named so the wait reads as progress, not a hang. */
 function setProgress(f: number, step?: string) {
   const pct = Math.round(Math.max(0, Math.min(1, f)) * 100);
   $('entry-bar').style.width = pct + '%';
   $('entry-progress').setAttribute('aria-valuenow', String(pct));
+  $('entry-pct').textContent = pct + '%';
   if (step) $('entry-step').textContent = t(step);
   bootLog.push(pct);
 }
 /** Progress values reported during this start-up (the tests check they rise to 100). */
 const bootLog: number[] = [];
 let booting = false;
-async function enter() {
-  if (booting) return; // a double click must not build two temples
+/**
+ * Building the temple can fail in three ways: the browser gives no 3D canvas (an error), the graphics driver drops it
+ * half-way (the shader compile then never answers), or it simply stops. All three must reach the failure screen, so the
+ * start-up races against a lost context and against a minute and a half without any progress.
+ */
+async function prepare(progress: (f: number, step?: string) => void) {
+  const a = new App(); app = a;
+  let moved = performance.now(), stop = 0;
+  const guard = new Promise<never>((_, no) => {
+    a.renderer.domElement.addEventListener('webglcontextlost', () => no(new Error('graphics lost during start-up')), { once: true });
+    stop = window.setInterval(() => { if (performance.now() - moved > 90e3) no(new Error('slow')); }, 1000);
+  });
+  guard.catch(() => { /* reported by the race below */ });
+  try {
+    // audio must start inside the click itself: iPhones refuse sound started after a delay
+    if (booting) a.sound.start();
+    await new Promise((r) => setTimeout(r, 30)); // let the bar paint before the heavy work starts
+    await Promise.race([a.prepare((f, step) => { moved = performance.now(); progress(f, step); }), guard]);
+    return a;
+  } catch (e) { a.dead = true; if (app === a) app = undefined; try { a.renderer.dispose(); } catch { /* already gone */ } throw e; } finally { clearInterval(stop); }
+}
+/** the temple being built behind the arrival screen, if any */
+let preparing: Promise<App> | undefined;
+let reportProgress: (f: number, step?: string) => void = () => {};
+async function enter(then: Landing = null) {
+  if (booting || app?.joined) return; // a double click must not build two temples
   booting = true;
   prefs.name = (nameInput.value.trim() || randomName()).slice(0, 20);
   savePrefs();
-  $('entry-fail').hidden = true;
+  arrival?.hide();
+  $('entry').hidden = false; $('entry').classList.add('waiting'); $('entry').classList.remove('failed'); $('entry-fail').hidden = true;
   // No probe on the normal path: the renderer itself throws when WebGL is missing, and the catch below handles it.
   $('entry-loading').hidden = false; $<HTMLButtonElement>('entry-go').disabled = true;
-  bootLog.length = 0; setProgress(0, 'load.start');
+  if (!preparing) { bootLog.length = 0; setProgress(0, 'load.start'); }
   sessionStorage.setItem('t034.entered', '1');
   try {
-    app = new App();
     // audio must start inside the click itself: iPhones refuse sound started after a delay
-    app.sound.start();
-    await new Promise((r) => setTimeout(r, 30)); // let the bar paint before the heavy work starts
-    await app.start(setProgress);
+    app?.sound.start();
+    reportProgress = setProgress;
+    let a: App;
+    try { a = await (preparing ?? prepare(setProgress)); } catch (e) {
+      // the view behind the arrival screen may have failed with rich graphics: one quiet second try with light ones
+      if (!preparing || !webglAvailable()) throw e;
+      preparing = undefined; prefs.quality = 'low'; setProgress(0, 'load.start'); a = await prepare(setProgress);
+    }
+    preparing = undefined;
+    await a.join(setProgress, then);
   } catch (e) {
     console.warn('3D start-up failed', e);
     try { app?.renderer.dispose(); } catch { /* already gone */ }
-    app = undefined; showEntryFail();
+    app = undefined; preparing = undefined; freshCanvas(); showEntryFail((e as Error)?.message === 'slow' ? 'slow' : '');
   } finally {
-    booting = false; $<HTMLButtonElement>('entry-go').disabled = false;
+    booting = false; $<HTMLButtonElement>('entry-go').disabled = false; $('entry').classList.remove('waiting');
   }
 }
-if (sessionStorage.getItem('t034.entered') && new URLSearchParams(location.search).get('auto') !== '0') enter();
+/** a canvas whose 3D context was lost or refused can never get another: the next try needs a new one */
+function freshCanvas() { const c = $('scene'), n = c.cloneNode(false) as HTMLElement; c.replaceWith(n); }
+
+/** The arrival screen: the real temple is built behind it, so the flight is live and Enter is quick. */
+function openArrival() {
+  $('entry').hidden = true;
+  arrival = new Arrival({
+    name: prefs.name,
+    form: () => { arrival!.hide(); $('entry').hidden = false; nameInput.focus({ preventScroll: true }); },
+    enter: (then) => enter(then),
+    skip: () => app?.skipFlight(),
+    invited: (text) => { const m = /(?:[?&]room=|^)([A-Za-z0-9_-]{12})\s*$/.exec(text.trim()); return m ? `${location.origin}/?room=${m[1]}` : null; },
+  });
+  const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (saver || !webglAvailable()) { arrival.progress(1); return; } // the still picture stays; 3D is tried only when asked for
+  reportProgress = (f) => arrival!.progress(f);
+  bootLog.length = 0;
+  // let the picture and buttons appear first
+  setTimeout(() => {
+    if (booting || app) return;
+    preparing = prepare((f, step) => { bootLog.push(Math.round(f * 100)); reportProgress(f, step); });
+    preparing.then((a) => { arrival!.progress(1); if (!booting && arrival!.open) { a.startFlight(); arrival!.live(true); arrival!.flying(!reducedMotion.matches); } else if (!booting) a.startFlight(); },
+      (e) => { console.warn('live view unavailable', e); arrival!.progress(1); if (!booting) { preparing = undefined; freshCanvas(); } });
+  }, 350);
+}
+const wantAuto = sessionStorage.getItem('t034.entered') && new URLSearchParams(location.search).get('auto') !== '0';
+// automated browsers get the plain entry form unless they ask for the arrival screen (?arrival=1)
+const automated = (navigator as Navigator & { webdriver?: boolean }).webdriver === true && new URLSearchParams(location.search).get('arrival') !== '1';
+$('arrival').hidden = true; $('entry').hidden = false;
+// everything below this file's class must exist first
+queueMicrotask(() => { if (wantAuto) enter(); else if (!automated) openArrival(); });
 
 // ---------------------------------------------------------------------------
 // The running temple
@@ -338,6 +417,7 @@ class App {
     // if the graphics driver drops the context mid-visit, say so and offer a reload instead of a frozen view
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
+      if (!this.joined) return; // still starting: prepare() notices and shows the start-up failure screen
       const b = document.createElement('button'); b.className = 'primary context-lost'; b.textContent = t('entry.lost');
       b.onclick = () => location.reload(); document.body.appendChild(b);
     }, { once: true });
@@ -349,11 +429,35 @@ class App {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
 
+  /** joined: the visitor is inside. dead: this start-up was given up. */
+  joined = false; dead = false;
+  home!: Home;
+  private flightAt = -1; private flightStill = false;
+  /** Show the finished temple behind the arrival screen: the eight-second flight, then a quiet view. */
+  startFlight() { this.flightAt = performance.now(); this.flightStill = reducedMotion.matches; this.renderer.setAnimationLoop(() => this.flightFrame()); }
+  skipFlight() { if (this.flightAt >= 0) this.flightAt = performance.now() - (FLIGHT_SECONDS + 1) * 1000; }
+  flightInfo() { return { s: this.flightAt < 0 ? -1 : (performance.now() - this.flightAt) / 1000, at: this.camera.position.toArray().map((v) => +v.toFixed(1)) }; }
+  private flightFrame() {
+    const dt = Math.min(0.1, this.clock.getDelta()), now = this.clock.elapsedTime, s = (performance.now() - this.flightAt) / 1000;
+    this.camera.fov = this.camera.aspect < 0.8 ? 72 : 55; this.camera.updateProjectionMatrix();
+    flyAt(this.camera, s, this.flightStill); if (s > FLIGHT_SECONDS) arrival?.flying(false);
+    this.world.setTimeOfDay(dayFraction(prefs.time));
+    this.updateNpcs(dt, now);
+    // no guest may fly through the picture
+    for (const g of this.guests) if (g.av.root.visible && g.av.root.position.distanceTo(this.camera.position) < 38) g.av.root.visible = false;
+    if (this.giants.group.visible) { this.giants.clear(this.camera.position, 34); for (const g of this.giants.list) if (g.label) g.label.visible = false; }
+    this.world.update(now, dt, this.camera.position, this.controls.pos, this.camera);
+    this.fest.update(now, dt);
+    this.water.update(dt, this.camera.position, (this.world.scene.fog as THREE.Fog).color, reducedMotion.matches);
+    this.renderer.toneMappingExposure = 0.95 + this.world.night * 0.3;
+    this.renderer.render(this.world.scene, this.camera);
+  }
+
   /**
    * Build the temple in slices, yielding to the browser between them so the loading bar moves.
    * Throws if anything fails; enter() then shows the friendly failure panel.
    */
-  async start(progress: (f: number, step?: string) => void) {
+  async prepare(progress: (f: number, step?: string) => void) {
     const q = prefs.quality;
     let last = performance.now();
     // yield only when ~50 ms of work has piled up: enough to paint the bar, without slowing the build
@@ -371,8 +475,6 @@ class App {
     this.controls.firstPerson = prefs.firstPerson;
     this.controls.teleport(CFG.spawn[0], CFG.spawn[1], CFG.spawnFacing);
     this.controls.onMoveIntent = () => { if (this.runner.state !== 'idle') this.runner.interrupt(); };
-    this.me = new Avatar(ROBES[prefs.look] ?? ROBES[0], prefs.name, { self: true });
-    this.world.scene.add(this.me.root);
     this.runner = new ActivityRunner({
       walkTo: (x, z) => this.controls.walkTo(x, z),
       distTo: (x, z) => Math.hypot(this.controls.pos.x - x, this.controls.pos.z - z),
@@ -382,7 +484,10 @@ class App {
     this.runner.onChange = () => this.renderActivity();
     this.runner.onFinish = (id, completed, _count, elapsed) => {
       const seal = id in RUNNER_TO_SEAL ? RUNNER_TO_SEAL[id] : id;
-      if (seal && (completed || elapsed >= OPEN_ENDED_SECONDS)) stamp('do:' + seal);
+      if (completed || elapsed >= OPEN_ENDED_SECONDS) {
+        if (seal) stamp('do:' + seal);
+        const what = VISIT_OF[id]; if (what) this.home?.did(what, id);
+      }
     };
     progress(0.78, 'load.monks'); await breathe();
     this.spawnNpcs();
@@ -423,12 +528,21 @@ class App {
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
     this.camera.updateMatrixWorld();
+    this.net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); // connects in join()
     // Compile every shader now, while the bar is up, instead of freezing on the first frame.
     // Where the browser supports parallel compilation this also keeps the page responsive.
     progress(0.82, 'load.lanterns'); await new Promise((r) => setTimeout(r, 0));
     try { await this.renderer.compileAsync(this.world.scene, this.camera); } catch (e) { console.warn('shader pre-compile skipped', e); }
     progress(0.97, 'load.lanterns'); await breathe();
-    this.net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    addEventListener('resize', () => { if (this.dead) return; this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
+  }
+
+  /** The visitor comes in: their figure, the other visitors, the buttons, the sound. */
+  async join(progress: (f: number, step?: string) => void, then: Landing = null) {
+    this.renderer.setAnimationLoop(null); this.flightAt = -1; this.giants.clear(this.camera.position, 0);
+    this.camera.fov = 55; this.camera.updateProjectionMatrix();
+    this.me = new Avatar(ROBES[prefs.look] ?? ROBES[0], prefs.name, { self: true });
+    this.world.scene.add(this.me.root);
     this.coop = new Coop({
       net: this.net, world: this.world, runner: this.runner, sound: this.sound, toast, stamp,
       zone: () => this.zone, pos: () => this.controls.pos, quiet: () => !!this.here?.quiet,
@@ -436,9 +550,10 @@ class App {
     }); // before setupNet, so the room's counts sent on joining are heard
     this.setupNet();
     this.world.faunaClock = () => this.net.serverNow() / 1000; // every visitor sees the same animals
+    this.home = new Home(this.homeHost());
+    this.net.on((m) => this.home.net(m));
     this.setupHud();
     this.loadCommunity();
-    addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
     this.sound.start(); // already started by the Enter click; this resumes it after an auto-enter
     if (prefs.background) this.sound.setBackground(true, L(CFG.name));
     if (CFG.waterfallPos) this.sound.setWaterfall(CFG.waterfallPos[0], 4, CFG.waterfallPos[1]);
@@ -452,10 +567,46 @@ class App {
     progress(1, 'load.ready');
     $('entry').hidden = true; $('entry-loading').hidden = true; $('hud').hidden = false;
     setTimeout(() => $('hint').style.opacity = '0', 9000);
-    this.maybeOrient();
+    this.joined = true;
+    // someone who chose where to go is taken there; the welcome tour and greetings wait for another visit
+    if (then) this.land(then); else this.maybeOrient();
     this.setupGuide();
     this.renderer.setAnimationLoop(() => this.frame());
     (window as any).__t034 = this;
+    this.home.entered(!localStorage.getItem('t034.been')); localStorage.setItem('t034.been', '1');
+  }
+
+  /** open what was chosen on the arrival screen */
+  land(then: Exclude<Landing, null>) {
+    if (then.startsWith('peace:')) this.home.get('peace')?.act?.('go:' + then.slice(6));
+    // rooms need the connection, which is made a moment after the visitor comes in
+    else if (then === 'family') { const f = this.home.get('family'), go = (n: number) => { if (this.net.status === 'online' || n > 40) { if (f) f.open?.(); else this.openRooms(); } else setTimeout(() => go(n + 1), 250); }; go(0); }
+    else if (then === 'companion' && !this.home.get('companion')) this.companion.openPanel();
+    else if (then === 'garden' && !this.home.get('garden')) { const z = CFG.zones.find((x) => x.id === 'garden'); if (z) this.travelTo(z); }
+    else this.home.get(then)?.open?.();
+  }
+
+  /** what the features of the spiritual home may use of the running temple */
+  homeHost() {
+    const zoneOf = (id: string) => CFG.zones.find((z) => z.id === id);
+    return {
+      world: this.world, controls: this.controls, runner: this.runner, sound: this.sound, net: this.net,
+      renderer: this.renderer, camera: this.camera, garden: this.garden, companion: this.companion,
+      me: () => this.me, name: () => prefs.name, quality: () => prefs.quality, reduced: () => reducedMotion.matches,
+      zone: () => this.zone, here: () => this.here, peers: () => [...this.peers].map(([id, p]) => ({ id, state: p.state, av: p.av })),
+      $, esc, toast, modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
+      travel: (id: string) => { const z = zoneOf(id); if (z) this.travelTo(z); },
+      goTo: (x: number, z: number, yaw: number, cam: { yaw?: number; pitch?: number; dist?: number } = {}) => {
+        const c = this.controls; this.runner.interrupt(); c.teleport(x, z, yaw);
+        if (cam.yaw !== undefined) c.camYaw = cam.yaw; if (cam.pitch !== undefined) c.camPitch = cam.pitch; if (cam.dist !== undefined) c.dist = cam.dist;
+      },
+      action: (id: ActionId) => this.doAction(id), journal: (p?: { title?: string; text?: string }) => this.openJournal(p),
+      meditate: (m?: number) => (m ? this.startMeditation(m * 60) : this.openMeditate()),
+      scripture: (id?: string) => this.openScripture(id), passport: () => this.openPassport(), rooms: () => this.openRooms(), invite: () => { this.invite(); }, map: () => this.openMap(),
+      shareCard: (title: string, body: string[], accent?: string) => this.shareCard(title, body, accent),
+      stamp, seals: () => ({ n: SEAL_KEYS.filter((k) => passport.seals[k]).length, total: SEAL_KEYS.length }),
+      refresh: () => this.renderActions(),
+    };
   }
 
   onLang() {
@@ -468,6 +619,7 @@ class App {
     this.renderActivity();
     this.renderRooms();
     if (this.guide.on) this.renderGuide();
+    this.home.lang();
   }
 
   // ------------------------------------------------------------------ NPCs
@@ -748,6 +900,7 @@ class App {
     this.world.update(now, dt, this.camera.position, c.pos, this.camera);
     this.fest.update(now, dt);
     this.wonders.update(now, dt);
+    this.home.frame(now, dt);
     this.net.sendState([c.pos.x, c.pos.y, c.pos.z], c.yaw, this.me.pose, this.me.speed);
     this.updateZone();
     // audio listener & ambience
@@ -775,6 +928,7 @@ class App {
     }
   }
 
+  private zoneMoved = false;
   updateZone() {
     this.checkFinds();
     const p = this.controls.pos;
@@ -786,6 +940,9 @@ class App {
     if (best?.id !== this.zone?.id || (best === null && this.zone === null && !$('actions').childElementCount)) {
       this.zone = best;
       if (best) stamp('zone:' + best.id);
+      // the place a visitor simply appears in when the page opens is not yet a visit
+      if (best && this.zoneMoved) this.home.did('place', best.id); this.zoneMoved = true;
+      this.home.zone(best);
       if (best) {
         const b = $('zone-banner'); b.textContent = L(best.name); b.classList.add('show');
         clearTimeout((b as any)._t); (b as any)._t = setTimeout(() => b.classList.remove('show'), 3000);
@@ -881,10 +1038,12 @@ class App {
     const icons: Partial<Record<ActionId, string>> = { incense: '🕯', bell: '🔔', circumambulate: '🔄', prostrate108: '🙇', candle: '🕯', woodfish: '🪘', chant: '🎶', kneel: '🧎', scripture: '📜', memorial: '🕊', lantern: '🏮', plaque: '🎋', lotus: '🪷', tea: '🍵', meditate: '🧘', gratitude: '💌', journal: '📓', sit: '🪑', fortune: '🎴', koi: '🐟', ask: '🙋', passport: '📕', legend: '📖', drum: '🥁', arhats: '🙏', meal: '🍚', garden: '🌱', lamps: '🪔' };
     let html = zoneActs.map((a) => `<button class="act zone" data-a="${a}"><span class="ico">${icons[a] ?? '•'}</span>${t('action.' + a)}</button>`).join('');
     if (zoneActs.length) html += '<span class="act-sep"></span>';
+    const mine = this.home?.actions(this.zone) ?? [];
+    if (mine.length) html = mine.map(([k, i, l]) => `<button class="act zone home" data-a="${esc(k)}"><span class="ico">${i}</span>${esc(l)}</button>`).join('') + (zoneActs.length ? '' : '<span class="act-sep"></span>') + html;
     html = (this.companion?.actionButton() ?? '') + this.petButtons() + (this.fest?.actionButton() ?? '') + html;
     html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
     bar.innerHTML = html;
-    bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => (b.dataset.a === 'festival' ? this.fest.startPractice() : this.doAction(b.dataset.a as ActionId | 'more'))));
+    bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => (b.dataset.a === 'festival' ? this.fest.startPractice() : b.dataset.a!.startsWith('home:') ? this.home.act(b.dataset.a!) : this.doAction(b.dataset.a as ActionId | 'more'))));
   }
 
   renderActivity() {
@@ -1035,7 +1194,7 @@ class App {
       <div class="row gap"><button class="primary" id="lg-close">${esc(t('legend.close'))}</button><button class="ghost" id="lg-share">${esc(t('legend.share'))}</button></div></div>`);
     $('lg-close').onclick = () => this.closeModal();
     $('lg-share').onclick = () => this.shareCard(L(lg.title), [paras[paras.length - 1]]);
-    stamp('do:legend');
+    stamp('do:legend'); this.home.did('story', id);
   }
 
   // ------------------------------------------------------------------ fortune sticks / koi / ask a monk / passport
@@ -1248,6 +1407,7 @@ class App {
   }
 
   openPassport() {
+    const mine = this.home.list.map((f) => f.passport?.()).filter(Boolean);
     const have = (k: string) => !!passport.seals[k];
     const n = SEAL_KEYS.filter(have).length;
     const seal = (k: string) => `<div class="seal${have(k) ? ' on' : ''}" data-seal="${esc(k)}" title="${esc(sealLabel(k))}"><i>${have(k) ? '印' : ''}</i><span>${esc(sealLabel(k))}</span></div>`;
@@ -1260,10 +1420,12 @@ class App {
       <h3>${esc(t('passport.hidden'))}</h3><div class="seals">${FIND_KEYS.map((k) => have(k) ? seal(k) : `<div class="seal" data-seal="${esc(k)}"><i>${esc(t('explore.unknown'))}</i><span>${esc(t('explore.notFound'))}</span></div>`).join('')}</div>
       <h3>${esc(t('fest.seals'))}</h3><p class="tiny muted">${esc(t('fest.sealsNote'))}</p><div class="seals fest-seals">${this.fest.sealsHtml()}</div>
       <h3>✨ ${esc(t('wonders.seals'))}</h3><p class="tiny muted">${esc(t('wonders.sealsNote'))}</p><div class="seals wonder-seals">${this.wonders.sealsHtml()}</div>
+      ${mine.map((x) => x!.html).join('')}
       <p><button class="ghost" id="passport-explore">🧭 ${esc(t('explore.title'))}</button> <button class="ghost" id="passport-fest">🏮 ${esc(t('fest.title'))}</button></p>
       ${verses.length ? `<h3>${esc(t('passport.verses'))}</h3><div class="list">${verses.map((l) => `<button class="ghost" data-verse="${l.n}">${esc(t('fortune.lot', { n: l.n }))} · ${esc(t('fortune.grade' + l.grade))}</button>`).join('')}</div>` : ''}
       <div class="row gap"><button class="ghost" id="passport-share">${esc(t('share.card'))}</button><button class="text-btn tiny" id="passport-reset">${esc(t('passport.reset'))}</button></div>`);
     $('passport-share').onclick = () => this.shareCard(t('passport.title'), [t('passport.count', { n, total: SEAL_KEYS.length }), t('share.passportLine')]);
+    for (const x of mine) x!.wire?.($('modal-body'));
     $('passport-explore').onclick = () => this.openExplorer();
     $('passport-fest').onclick = () => this.fest.openPanel();
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-verse]').forEach((b) => (b.onclick = () => this.showFortune(LOTS.find((l) => l.n === Number(b.dataset.verse))!)));
@@ -1606,14 +1768,18 @@ class App {
     body.querySelectorAll<HTMLButtonElement>('[data-blk]').forEach((b) => (b.onclick = () => { block(b.dataset.blk!); toast(t('mod.blocked')); this.openBoard(kind); }));
   }
 
-  openJournal() {
+  openJournal(prefill?: { title?: string; text?: string }) {
+    const extra = this.home?.list.map((f) => (f as { journal?: () => { html: string; wire?: (root: HTMLElement) => void } }).journal?.()).filter(Boolean) ?? [];
     const render = () => {
       const list = Journal.all();
       this.modal(`<h2>${t('action.journal')}</h2><p class="muted small">${t('journal.private')}</p>
-        <textarea id="j-text" maxlength="4000" placeholder="${t('journal.placeholder')}"></textarea>
-        <div class="row gap" style="margin:8px 0 14px"><button class="primary" id="j-save">${t('journal.save')}</button></div>
+        ${prefill?.title ? `<p class="j-title">${esc(prefill.title)}</p>` : ''}<textarea id="j-text" maxlength="4000" placeholder="${t('journal.placeholder')}">${esc(prefill?.text ?? '')}</textarea>
+        <div class="row gap" style="margin:8px 0 14px"><button class="primary" id="j-save">${t('journal.save')}</button>${prefill ? `<button class="ghost" id="j-cancel">${t('home.cancel')}</button>` : ''}</div>${extra.map((x) => x!.html).join('')}
         <div class="list">${list.map((e) => `<div class="card"><div style="white-space:pre-wrap">${esc(e.text)}</div><div class="meta"><span>${new Date(e.at).toLocaleString(lang())}</span><span><button data-e="${e.id}">${t('mod.edit')}</button><button data-d="${e.id}">${t('mod.delete')}</button></span></div></div>`).join('')}</div>`);
-      $('j-save').onclick = () => { const v = ($('j-text') as HTMLTextAreaElement).value.trim(); if (v) { Journal.add(v); render(); } };
+      $('j-save').onclick = () => { const v = ($('j-text') as HTMLTextAreaElement).value.trim(); if (v && v !== prefill?.text?.trim()) { Journal.add(v); this.home.did('reflect'); prefill = undefined; render(); } };
+      const cancel = document.getElementById('j-cancel'); if (cancel) cancel.onclick = () => this.closeModal();
+      for (const x of extra) x!.wire?.($('modal-body'));
+      if (prefill) { const ta = $<HTMLTextAreaElement>('j-text'); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
       $('modal-body').querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => (b.onclick = () => { if (confirm(t('mod.confirmDelete'))) { Journal.remove(b.dataset.d!); render(); } }));
       $('modal-body').querySelectorAll<HTMLButtonElement>('[data-e]').forEach((b) => (b.onclick = () => {
         const e = Journal.all().find((x) => x.id === b.dataset.e)!; const v = prompt(t('mod.edit'), e.text); if (v !== null) { Journal.edit(e.id, v); render(); }
@@ -1636,8 +1802,9 @@ class App {
   // ------------------------------------------------------------------ more / map / settings / help
   openMore() {
     const items: ActionId[] = ['companion', 'ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
-    this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
+    this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${this.home.more().map(([k, i, l]) => `<button data-h="${esc(k)}">${i} ${esc(l)}</button>`).join('')}${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
       <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button><button data-x="corner">🎄 ${t('corner.title')}</button><button data-x="ward">✨ ${t('ward.watch')}</button></div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-h]').forEach((b) => (b.onclick = () => { this.closeModal(); this.home.act(b.dataset.h!); }));
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=corner]')!.onclick = () => this.openCorner();
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=ward]')!.onclick = () => { this.closeModal(); this.watchWard(); };
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));
@@ -1648,7 +1815,8 @@ class App {
 
   openMap() {
     this.modal(`<h2>${t('hud.map')}</h2><canvas id="map" class="map" width="600" height="600"></canvas>
-      <div class="zone-list">${CFG.zones.map((z) => `<button data-z="${z.id}">${esc(L(z.name))}</button>`).join('')}</div>`);
+      <div class="zone-list">${this.home.places().map(([k, i, l]) => `<button data-h="${esc(k)}" class="mine">${i} ${esc(l)}</button>`).join('')}${CFG.zones.map((z) => `<button data-z="${z.id}">${esc(L(z.name))}</button>`).join('')}</div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-h]').forEach((b) => (b.onclick = () => { this.closeModal(); this.home.act(b.dataset.h!); }));
     const cv = $<HTMLCanvasElement>('map'); const g = cv.getContext('2d')!;
     const S = 600 / 280, toC = (x: number, z: number) => [300 + x * S, 300 + (z - 0) * S];
     g.fillStyle = '#dfe6d2'; g.fillRect(0, 0, 600, 600);
@@ -1680,6 +1848,7 @@ class App {
   }
 
   openSettings() {
+    const extra = this.home.list.map((f) => f.settings?.()).filter(Boolean);
     const opt = (v: string, cur: string, label: string) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label}</option>`;
     const a = prefs.audio;
     this.modal(`<h2>${t('hud.settings')}</h2>
@@ -1697,6 +1866,7 @@ class App {
         <label for="s-giants">${t('settings.giants')}</label><input type="checkbox" id="s-giants" ${prefs.showGiants ? 'checked' : ''}>
         <label for="s-ward">${t('settings.ward')}</label><input type="checkbox" id="s-ward" ${prefs.showWard ? 'checked' : ''}>
         <label for="s-bg" title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
+        ${extra.map((x) => x!.html).join('')}
       </div>
       <h3>${t('settings.sound')}</h3>
       <div class="form-row">
@@ -1723,6 +1893,7 @@ class App {
       if (nm && nm !== prefs.name) { prefs.name = nm; this.me.setName(nm, { self: true }); this.net.send({ t: 'act', k: 'rename', d: nm }); }
       for (const n of this.npcs) n.av.root.visible = prefs.showNpcs;
       this.world.scene.traverse((o) => { if ((o as THREE.Sprite).isSprite && o.parent?.parent !== null && o.renderOrder === 10) o.visible = prefs.showNames; });
+      for (const x of extra) x!.save($('modal-body'));
       savePrefs(); this.closeModal();
       if (needReload) location.reload();
     };

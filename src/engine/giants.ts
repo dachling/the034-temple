@@ -189,6 +189,8 @@ export class Giants {
   names(of: (id: GiantId) => string) {
     for (const n of this.list) { if (n.label) { n.label.removeFromParent(); n.label.material.map?.dispose(); n.label.material.dispose(); } const l = (n.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.label(of(n.id), 'rgba(255,243,214,0.9)', '#5a3b12'), transparent: true, depthWrite: false, fog: false }))); l.scale.set(28, 5.25, 1); l.position.copy(n.body.position); l.position.y += 2.52 * GIANT_SCALE; this.group.add(l); }
   }
+  /** hide a giant the camera is about to pass through (the arrival flight); r = 0 shows them all again */
+  clear(at: THREE.Vector3, r: number) { for (const n of this.list) { const [x, z] = GIANT_AT[n.id]; n.body.visible = Math.hypot(x - at.x, z - at.z) >= r; } }
   /** they breathe, and slowly turn their gaze; the light behind them answers the dome */
   update(now: number, o: { power: number; night: number; calm: boolean; labels: boolean }) {
     this.u.uPower.value = o.power; this.u.uNight.value = o.night;

@@ -238,3 +238,44 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .finds .wonder { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.03); }
 .finds .wonder.on { background: rgba(201, 162, 74, 0.12); }
 .finds .wonder p { margin: 3px 0 0; }
+
+/* ---- 灵山心灵家园: arrival screen, small cards, feelings (Tasks 1, 7, 9, 16) */
+.arrival { position: fixed; inset: 0; z-index: 21; display: grid; place-items: safe end center; overflow: auto; background: linear-gradient(180deg, rgba(18,26,23,.1) 30%, rgba(18,26,23,.72)); padding: 16px 14px max(26px, env(safe-area-inset-bottom)); color: #fff; }
+.arrival-poster { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; transition: opacity 1.2s; background: #1f2a26; }
+.arrival.live .arrival-poster { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .arrival:not(.live) .arrival-poster { animation: arr-pan 40s ease-out both; } }
+@keyframes arr-pan { from { transform: scale(1.08); } to { transform: scale(1); } }
+.arrival-box { width: min(460px, 100%); text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,.65); }
+.arr-live { margin: 0; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
+.arr-title { margin: 4px 0 14px; font: 600 54px/1.1 'Noto Serif SC','Songti SC','SimSun',Georgia,serif; letter-spacing: .12em; text-indent: .12em; }
+.arr-home { margin: 0; font-size: 22px; font-weight: 600; overflow-wrap: anywhere; } .arr-zh { margin: 2px 0 16px; font-size: 18px; }
+.arr-btns { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; }
+.arr-btn { min-height: 50px; font-size: 17px; text-shadow: none; }
+.arr-btn.primary { background: #9b2d20; } .arr-btn.primary:hover { background: #b03a2c; }
+.arr-btn.ghost { background: rgba(251,247,238,.92); color: var(--ink); border-color: transparent; font-weight: 600; }
+.arr-more { color: #fff; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.arr-note { margin: 0; color: #fff; }
+.arrival-load { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; border-radius: 0; background: rgba(255,255,255,.2); }
+.arrival-skip { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; min-height: 44px; color: var(--ink); background: rgba(251,247,238,.92); }
+.arrival .peace { background: var(--paper); color: var(--ink); border-radius: 20px; padding: 20px; text-shadow: none; }
+.peace { text-align: center; } .peace h2 { margin: 0 0 8px; }
+.moods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.mood { min-height: 56px; border: 1px solid #e0d8c4; background: #fff; border-radius: 14px; font-weight: 600; }
+.mood:hover { background: #f8efdb; }
+.peace-img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.peace .row { justify-content: center; } .peace input { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #d8d2c2; font-size: 16px; margin: 6px 0; }
+.home-card { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px); z-index: 7; width: min(400px, calc(100vw - 24px)); background: var(--paper); border-radius: 18px; padding: 14px 40px 14px 16px; box-shadow: var(--shadow); }
+.home-card p { margin: 0 0 10px; } .home-card .card-t { margin-bottom: 4px; } .home-card .card-x { position: absolute; top: 6px; right: 6px; }
+.home-card button:not(.card-x) { min-height: 42px; }
+#activity:not([hidden]) ~ .home-card, .home-card:has(~ #activity:not([hidden])) { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 230px); }
+.j-title { margin: 0 0 6px; font-weight: 600; }
+.act.home { background: rgba(110,150,90,.2); } .act.home:hover { background: rgba(110,150,90,.34); }
+.zone-list button.mine { border-color: #7d9a5c; background: #f3f8ea; }
+/* start-up: only the progress is shown while the visitor waits */
+.entry.waiting .entry-card > :not(.lotus):not(#entry-title):not(#entry-loading):not(#entry-fail) { display: none; }
+.load-line { margin-top: 6px !important; font-size: 14px; }
+.fail-btns { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.fail-btns > * { min-height: 46px; } .fail-btns .primary { margin: 0; }
+.fail-btns .btn-2d { display: grid; place-items: center; border-radius: 999px; background: #fff; border: 2px solid #9b2d20; text-decoration: none; }
+.entry.failed .entry-card > :not(.lotus):not(#entry-title):not(#entry-fail) { display: none; }
+body:has(.home-card:not([hidden])) .toasts { bottom: 330px; }
