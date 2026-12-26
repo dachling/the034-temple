@@ -4,6 +4,8 @@
 // the 3D temple) and passport seals kept in the same localStorage record as the 3D temple.
 
 interface Lot { n: number; grade: number; poem: string; meaning: string }
+import { BreathGuide, breathWord } from '../engine/breath';
+
 interface Data { lang: string; temple: string; sealKeys: string[]; labels: Record<string, string>; s: Record<string, string>; lots: Lot[] }
 interface Item { id: string; kind: string; text: string; name: string; createdAt: number; author: string }
 
@@ -107,12 +109,22 @@ function drawFortune(btn: HTMLButtonElement) {
   }, reduced ? 300 : 1400);
 }
 
+// the spoken breathing guide, shared with the 3D temple (src/engine/breath.ts), with the same on/off choice and loudness
+const P3D = 't034.prefs';
+const prefs3d = (): { breathVoice?: boolean; audio?: { master: number; muted: boolean; ch: Record<string, number> } } => { try { return JSON.parse(localStorage.getItem(P3D) ?? '{}'); } catch { return {}; } };
+let breathCtx: AudioContext | undefined;
+const guide = new BreathGuide(prefs3d().breathVoice !== false, () => { const a = prefs3d().audio; return { ctx: breathCtx, out: breathCtx?.destination, volume: a?.muted ? 0 : (a?.master ?? 0.8) * 0.8 }; });
+for (const box of document.querySelectorAll<HTMLElement>('.practice.meditate')) {
+  const l = document.createElement('label'), c = document.createElement('input'), p = document.createElement('p'); l.className = 'small'; l.style.cssText = 'display:flex;align-items:center;gap:8px;min-height:44px'; p.className = 'small'; p.textContent = breathWord('pattern', D.lang);
+  c.type = 'checkbox'; c.checked = guide.on; c.dataset.breathVoice = ''; l.append(c, '🔊 ' + breathWord('voice', D.lang)); box.querySelector('.row')!.before(p, l);
+  c.onchange = () => { guide.toggle(c.checked); try { localStorage.setItem(P3D, JSON.stringify({ ...prefs3d(), breathVoice: c.checked })); } catch { /* private window */ } };
+}
 // one meditation at a time
 let med: { end: number; timer: number; box: HTMLElement } | undefined;
 function fmt(s: number) { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 function stopMeditation(complete: boolean) {
   if (!med) return;
-  const { box, timer } = med; clearInterval(timer); med = undefined;
+  const { box, timer } = med; clearInterval(timer); med = undefined; guide.end(complete);
   box.querySelector<HTMLElement>('[data-do="meditate"]')!.hidden = false;
   const stop = box.querySelector<HTMLElement>('[data-do="medstop"]')!; stop.hidden = true;
   box.querySelector<HTMLElement>('.timer')!.hidden = true;
@@ -130,8 +142,10 @@ function startMeditation(btn: HTMLElement) {
   result(btn).hidden = true;
   btn.hidden = true;
   const stop = box.querySelector<HTMLElement>('[data-do="medstop"]')!; stop.hidden = false; stop.focus();
+  try { breathCtx ??= new AudioContext(); void breathCtx.resume(); } catch { /* the voice alone */ }
+  guide.begin(D.lang); if (guide.on && !guide.canSpeak) say(breathWord('noVoice', D.lang));
   const end = Date.now() + secs * 1000;
-  const tick = () => { const left = (end - Date.now()) / 1000; timerEl.textContent = t('tour.left', { time: fmt(left) }); if (left <= 0) stopMeditation(true); };
+  const tick = () => { const left = (end - Date.now()) / 1000; timerEl.textContent = `${breathWord(guide.tick(secs - left, 0, left), D.lang)} · ${t('tour.left', { time: fmt(left) })}`; if (left <= 0) stopMeditation(true); };
   timerEl.hidden = false;
   med = { end, timer: window.setInterval(tick, 250), box };
   tick();

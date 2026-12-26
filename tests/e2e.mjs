@@ -247,6 +247,18 @@ try {
   await clickAction(A.page, 'meditate'); await A.page.click('#modal-body [data-m="3"]'); await A.page.waitForTimeout(1500);
   const med = await state(A.page); const medTxt = await A.page.textContent('#act-status');
   check('Ritual: meditation timer with breathing guide', med.act === 'meditate' && med.pose === 'meditate' && /Breathe/.test(medTxt), medTxt);
+  // the spoken guide: run the whole sit quickly and listen to what is asked of the voice, then switch it off, then hear a latecomer to a group
+  const heard = await T(A.page, () => {
+    const a = window.__t034, R = a.runner, S = a.breath.said, run = (secs) => { const out = []; let n = S.length; for (let i = 0; i < secs * 4 && R.spec; i++) { R.update(0.25); if (S.length > n) { out.push([+R.elapsed.toFixed(2), S.at(-1)]); n = S.length; } } return out; };
+    R.stop(true); const btn = document.querySelector('#act-voice'); S.length = 0;
+    a.setBreathVoice(true); a.startMeditation(180); if (R.state === 'approach') R.begin(); const shown = !btn.hidden, first = S[0], all = run(200), end = S.at(-1);
+    a.startMeditation(180); if (R.state === 'approach') R.begin(); btn.click(); const off = run(60), pressed = btn.getAttribute('aria-pressed'); btn.click(); const on = run(24); R.stop(true);
+    a.startMeditation(100, 'group', 200); if (R.state === 'approach') R.begin(); const late = run(30); R.stop(true); a.startMeditation(180); if (R.state === 'approach') R.begin();
+    return { shown, first, all, end, off, pressed, on, late };
+  });
+  const cues = heard.all.filter(([s]) => s < 180), order = ['Breathe in', 'Hold', 'Breathe out'];
+  check('Meditation voice: in, hold, out from start to finish (4, 2 and 6 seconds)', heard.shown && /close your eyes/.test(heard.first) && cues.length === 42 && cues.every(([s, w], i) => w === order[i % 3] && Math.abs(s - (12 + Math.floor(i / 3) * 12 + [0, 4, 6][i % 3])) <= 0.5) && /open your eyes/.test(heard.end), JSON.stringify({ n: cues.length, start: heard.all.slice(0, 4), end: heard.end }));
+  check('Meditation voice: the button silences it and brings it back; a latecomer to a group breathes in step', heard.off.length === 0 && heard.pressed === 'false' && heard.on.length > 3 && heard.late[0][1] === 'Breathe in' && Math.abs((200 + heard.late[0][0]) % 12) <= 0.5, JSON.stringify({ off: heard.off, on: heard.on.slice(0, 2), late: heard.late.slice(0, 2) }));
   await snap(A.page, `${SHOTS}/ritual-meditation.png`);
   await A.page.click('#act-stop');
 
@@ -288,7 +300,7 @@ try {
 
   // ------------------------------------------------------------------ multiplayer
   // B and the invited friend only test multiplayer, so they render at low quality to spare the slow CI machine
-  const B = await visitor('Tester B', { look: 1, quality: 'low', showGuests: false, showGiants: false });
+  const B = await visitor('Tester B', { look: 1, quality: 'low', showGuests: false, showGiants: false, showSky: false });
   await T(B.page, () => window.__t034.controls.teleport(0, 37, Math.PI));
   await T(A.page, () => window.__t034.controls.teleport(1.5, 36, Math.PI));
   // slow CI: wait until B is online and both have seen each other, instead of a fixed pause
@@ -405,8 +417,18 @@ try {
     a.guests.forEach((g, i) => { g.av.say = keep[i]; g.said = -1; }); return { casts: casts.size, words: words.size, spoke, same };
   });
   check('Legendary guests: own spells, blessings and kind thoughts, the same for every visitor', minds.casts >= 4 && minds.words >= 10 && minds.same, JSON.stringify(minds));
-  const giants = await T(A.page, () => { const a = window.__t034; return { shown: a.giants.group.visible, list: a.giants.list.map((g) => { let k = 0; g.body.traverse((o) => { if (o.isMesh) k++; }); const p = g.body.position; return { id: g.id, way: Math.round(Math.atan2(p.x, p.z) / (Math.PI / 4)) & 7, far: Math.round(Math.hypot(p.x, p.z)), k }; }) }; });
+  const giants = await T(A.page, () => { const a = window.__t034; return { shown: a.giants.group.visible, list: a.giants.list.map((g) => { let k = 0, low = 0; g.body.traverse((o) => { if (!o.isMesh) return; k++; const v = o.geometry.attributes.position; for (let i = 0; i < v.count; i++) if (v.getY(i) < 0.12) low = Math.max(low, Math.abs(v.getX(i))); }); const p = g.body.position; return { id: g.id, low: +low.toFixed(2), way: Math.round(Math.atan2(p.x, p.z) / (Math.PI / 4)) & 7, far: Math.round(Math.hypot(p.x, p.z)), k }; }) }; });
   check('Giant guardians: eight, one in each direction, outside the walls, two pieces each', giants.shown && giants.list.length === 8 && new Set(giants.list.map((g) => g.way)).size === 8 && giants.list.every((g) => g.far > 95 && g.k <= 2), JSON.stringify(giants));
+  check('Giant guardians: no clouds round their feet, which would block the view', giants.list.every((g) => g.low > 0.2 && g.low < 0.75), JSON.stringify(giants.list.map((g) => [g.id, g.low])));
+  // the sacred animals beside the dragon: six of five kinds, each moving along its own loop, above the roofs and inside the ring of giants
+  const skyAt = () => T(A.page, () => { const s = window.__t034.sky; return { shown: s.group.visible, list: s.list.map((n) => ({ id: n.id, p: n.root.position.toArray().map((v) => +v.toFixed(2)), named: !!n.label })) }; });
+  const sky1 = await skyAt(); let sky2 = sky1; const flown = (i) => Math.hypot(sky2.list[i].p[0] - sky1.list[i].p[0], sky2.list[i].p[2] - sky1.list[i].p[2]);
+  await until(async () => { sky2 = await skyAt(); return sky2.list.every((_, i) => flown(i) > 0.5); }, 30000, 500);
+  check('Sky: phoenix, Garuda, qilin, pixiu and a pair of cranes fly over the temple', sky1.shown && sky1.list.map((n) => n.id).join() === 'phoenix,garuda,qilin,pixiu,cranes,cranes' && sky2.list.every((n, i) => flown(i) > 0.5 && n.p[1] > 20 && Math.hypot(n.p[0], n.p[2]) < 85), JSON.stringify(sky2.list));
+  await teleport(A.page, 'pond'); await A.page.waitForTimeout(600); await T(A.page, () => window.__t034.watchSky()); let gaze = 0;
+  await until(async () => { gaze = await T(A.page, () => { const a = window.__t034, o = a.skyOwn; if (!o) return 0; const p = a.sky.list[o.i].root.position.clone().sub(a.camera.position).normalize(); return p.dot(a.camera.getWorldDirection(p.clone())); }); return gaze > 0.97; }, 15000, 200);
+  await T(A.page, () => { window.__t034.skyOwn = null; });
+  check('Sky: "Watch the flying sacred animals" turns the view up to one', gaze > 0.97, `aim=${gaze}`);
   const bShades = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B')?.state.look.shades); // checked near the end, after B has left
   // the guardian ward: four carved pillars all year; on request the spirit strikes, the dome answers, and it all clears away
   const wardQuiet = await T(A.page, () => { const w = window.__t034.ward; return w.t === -1 && w.group.children.length === 3 && !w.group.children[2].visible; });
@@ -1069,7 +1091,7 @@ try {
   // visitor B is finished; closing it frees the CI machine's CPU so the friend's page can load and connect
   await B.ctx.close().catch(() => {});
   // the friend arrives exactly like any other visitor, through the invite link (slow CI machines: wait generously)
-  const Fv = await visitor('Friend', { quality: 'low', showGuests: false, showGiants: false }, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
+  const Fv = await visitor('Friend', { quality: 'low', showGuests: false, showGiants: false, showSky: false }, { viewport: { width: 900, height: 600 } }, 'en', `&room=${roomA}`);
   // the room starts as '' until the server confirms it, so wait for a real room name
   await until(async () => !!(await T(Fv.page, () => window.__t034?.net?.status === 'online' && window.__t034.net.room)), 150000, 500);
   const fState = await T(Fv.page, () => ({ room: window.__t034?.net?.room ?? null, status: window.__t034?.net?.status ?? 'not started' }));

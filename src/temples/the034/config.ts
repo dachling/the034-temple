@@ -249,6 +249,14 @@ export const THE034: TempleConfig = {
     scarlet: { en: 'The Scarlet Vajra', 'zh-Hans': '赤声火金刚', 'zh-Hant': '赤聲火金剛', ms: 'Vajra Merah', ko: '적성화금강', ja: '赤声火金剛' },
     white: { en: 'The White Vajra', 'zh-Hans': '白净水金刚', 'zh-Hant': '白淨水金剛', ms: 'Vajra Putih', ko: '백정수금강', ja: '白浄水金剛' },
   },
+  // Sacred animals flying above the roofs beside the white dragon (owner, 2026-12-26); see engine/skybeasts.ts
+  sky: {
+    phoenix: { en: 'Phoenix', 'zh-Hans': '凤凰', 'zh-Hant': '鳳凰', ms: 'Burung Feniks', ko: '봉황', ja: '鳳凰' },
+    garuda: { en: 'Golden-winged Garuda', 'zh-Hans': '大鹏金翅鸟', 'zh-Hant': '大鵬金翅鳥', ms: 'Garuda Bersayap Emas', ko: '금시조', ja: '金翅鳥' },
+    qilin: { en: 'Qilin', 'zh-Hans': '麒麟', 'zh-Hant': '麒麟', ms: 'Qilin', ko: '기린', ja: '麒麟' },
+    pixiu: { en: 'Winged Pixiu', 'zh-Hans': '貔貅', 'zh-Hant': '貔貅', ms: 'Pixiu Bersayap', ko: '비휴', ja: '貔貅' },
+    cranes: { en: 'Celestial Cranes', 'zh-Hans': '仙鹤', 'zh-Hant': '仙鶴', ms: 'Burung Jenjang Kayangan', ko: '선학', ja: '仙鶴' },
+  },
 };
 // guests who share a route set out evenly spaced along it
 for (const r of new Set(THE034.guests.map((g) => g.route))) { const on = THE034.guests.filter((g) => g.route === r); on.forEach((g, i) => { g.phase = i / on.length; }); }
