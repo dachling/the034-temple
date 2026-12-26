@@ -3,47 +3,18 @@
 // meditation with a bell, offerings on the shared board (the same API, moderation and rate limits as
 // the 3D temple) and passport seals kept in the same localStorage record as the 3D temple.
 
-interface Lot { n: number; grade: number; poem: string; meaning: string }
-interface Data { lang: string; temple: string; sealKeys: string[]; labels: Record<string, string>; s: Record<string, string>; lots: Lot[] }
+import { $$, D, PASSPORT_KEY, ownerToken, passport, reduced, say, sealCount, showCount, sound, stamp, store, t, tone } from './kit';
+import { arhats } from './scenes/arhats';
+import { drum } from './scenes/drum';
+import { garden } from './scenes/garden';
+import { koi } from './scenes/koi';
+import { lamps } from './scenes/lamps';
+import { tea } from './scenes/tea';
+import { walk } from './scenes/walk';
+import { ask, journal } from './scenes/words';
+
 interface Item { id: string; kind: string; text: string; name: string; createdAt: number; author: string }
 
-const D: Data = JSON.parse(document.getElementById('tour-data')!.textContent!);
-const t = (k: string, v: Record<string, string | number> = {}) => (D.s[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => String(v[n] ?? ''));
-const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)] as T[];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const store = {
-  get<T>(k: string, d: T): T { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage disabled */ } },
-};
-
-// ------------------------------------------------------------------ status line (read out politely)
-const statusEl = document.getElementById('tour-status')!;
-let statusTimer = 0;
-function say(msg: string) {
-  statusEl.textContent = ''; // re-announce the same text
-  requestAnimationFrame(() => { statusEl.textContent = msg; statusEl.classList.add('on'); });
-  clearTimeout(statusTimer); statusTimer = window.setTimeout(() => statusEl.classList.remove('on'), 5000);
-}
-
-// ------------------------------------------------------------------ passport (same record as the 3D temple: t034.passport)
-const PASSPORT_KEY = 't034.passport';
-type Passport = { seals: Record<string, number>; verses: number[] } & Record<string, unknown>;
-function passport(): Passport { const p = store.get<Partial<Passport>>(PASSPORT_KEY, {}); return { ...p, seals: p.seals ?? {}, verses: Array.isArray(p.verses) ? p.verses : [] }; }
-const sealCount = (p = passport()) => D.sealKeys.filter((k) => p.seals[k]).length;
-function showCount() {
-  document.getElementById('pp-count')!.textContent = t('passport.count', { n: sealCount(), total: D.sealKeys.length });
-  const p = passport();
-  for (const a of $$('article.place')) a.querySelector<HTMLElement>('.sealed')!.hidden = !p.seals['zone:' + a.dataset.zone];
-}
-function stamp(key: string) {
-  const p = passport();
-  if (!D.sealKeys.includes(key) || p.seals[key]) return false;
-  p.seals[key] = Date.now(); store.set(PASSPORT_KEY, p);
-  const n = sealCount(p);
-  say('🔴 ' + t('passport.new', { name: D.labels[key] ?? key, n, total: D.sealKeys.length }) + (n === D.sealKeys.length ? ' ' + t('passport.complete') : ''));
-  showCount();
-  return true;
-}
 // another tab (the 3D temple) may add seals: keep the count honest
 addEventListener('storage', (e) => { if (e.key === PASSPORT_KEY) showCount(); });
 
@@ -62,20 +33,7 @@ if ('IntersectionObserver' in window) {
 }
 
 // ------------------------------------------------------------------ sound: a small synthesised temple bell
-let ac: AudioContext | undefined;
-function bell(strength = 1) {
-  try {
-    ac ??= new AudioContext();
-    if (ac.state === 'suspended') void ac.resume();
-    const t0 = ac.currentTime;
-    for (const [f, g, d] of [[196, 0.45, 7], [392 * 1.18, 0.2, 5], [588 * 1.02, 0.12, 3.5], [784 * 1.47, 0.06, 2]]) {
-      const o = ac.createOscillator(), v = ac.createGain();
-      o.type = 'sine'; o.frequency.value = f;
-      v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime(g * strength, t0 + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-      o.connect(v).connect(ac.destination); o.start(t0); o.stop(t0 + d + 0.1);
-    }
-  } catch { /* no audio on this device: the text still says what happened */ }
-}
+const bell = (strength = 1) => sound((ac, t0) => { for (const [f, g, d] of [[196, 0.45, 7], [392 * 1.18, 0.2, 5], [588 * 1.02, 0.12, 3.5], [784 * 1.47, 0.06, 2]]) tone(ac, t0, f, f, g * strength, d); });
 
 // ------------------------------------------------------------------ simple practices
 function result(btn: HTMLElement) { return btn.closest('.practice')!.querySelector<HTMLElement>('.result')!; }
@@ -87,7 +45,7 @@ function done(btn: HTMLElement, seal: string, msg?: string) {
 function drawFortune(btn: HTMLButtonElement) {
   const box = result(btn);
   btn.disabled = true; box.hidden = false; box.textContent = t('fortune.shake');
-  box.classList.toggle('shaking', !reduced);
+  box.classList.toggle('shaking', !reduced());
   window.setTimeout(() => {
     const lot = D.lots[Math.floor(Math.random() * D.lots.length)];
     const lines = lot.poem.split(/(?<=[，。])/).filter(Boolean);
@@ -104,7 +62,7 @@ function drawFortune(btn: HTMLButtonElement) {
     box.append(h, poem, m, note, keep);
     btn.disabled = false; btn.focus();
     if (!stamp('do:fortune')) say(h.textContent!);
-  }, reduced ? 300 : 1400);
+  }, reduced() ? 300 : 1400);
 }
 
 // one meditation at a time
@@ -158,14 +116,6 @@ for (const d of $$<HTMLDetailsElement>('details[data-seal]')) d.addEventListener
 for (const a of $$<HTMLAnchorElement>('.langs a[hreflang]')) a.addEventListener('click', () => store.set('t034.lang', a.hreflang));
 
 // ------------------------------------------------------------------ offerings board (shared with the 3D temple)
-function ownerToken() {
-  let tok = localStorage.getItem('t034.owner');
-  if (!tok) {
-    tok = crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    try { localStorage.setItem('t034.owner', tok); } catch { /* storage disabled */ }
-  }
-  return tok;
-}
 const blocked = () => store.get<string[]>('t034.blocked', []);
 const savedName = () => store.get<{ name?: string }>('t034.prefs', {}).name ?? '';
 const COLORS = [0xffb347, 0xff7a6b, 0xffd56b, 0xf6a5c0, 0x9fd8a8];
@@ -231,6 +181,10 @@ for (const form of $$<HTMLFormElement>('form.offer')) {
     } finally { btn.disabled = false; }
   });
 }
+
+// ------------------------------------------------------------------ the moving practices, each at its own place
+const SCENES: Record<string, (box: HTMLElement) => void> = { koi, garden, tea, walk, arhats, drum, ask, journal, lamps };
+for (const box of $$('[data-scene]')) SCENES[box.dataset.scene!]?.(box);
 
 showCount();
 // expose a little state for the automated tests
