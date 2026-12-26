@@ -1,10 +1,10 @@
 // One clock for everything that depends on the calendar: garden growth, the wisdom calendar, the journey, letters
 // and the daily rituals. Days are the visitor's own days, in the time zone they chose (the device's by default).
-// On this computer (localhost), on the private test temple or in an automated browser the clock can be moved: ?clock=2027-01-01 or
+// On this computer (localhost) or in an automated browser the clock can be moved: ?clock=2027-01-01 or
 // window.__t034.home.clock.set('2027-01-01'); live visitors always have the real time.
 
 const TZ_KEY = 't034.tz';
-const mayForce = () => (navigator as Navigator & { webdriver?: boolean }).webdriver === true || /^(localhost|127\.0\.0\.1|\[::1\]|test\.the034\.com)$/.test(location.hostname);
+const mayForce = () => (navigator as Navigator & { webdriver?: boolean }).webdriver === true || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 const validTz = (z: unknown): z is string => { if (typeof z !== 'string' || !z) return false; try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch { return false; } };
 

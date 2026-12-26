@@ -301,7 +301,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const p = url.pathname;
   try {
-    if (p === '/healthz') return json(res, 200, { ok: true, uptime: process.uptime(), version: process.env.BUILD_SHA || undefined });
+    if (p === '/healthz') return json(res, 200, { ok: true, uptime: process.uptime() });
     if (p === '/metrics') {
       const per = [...temples.entries()].map(([t, rs]) => ({ temple: t, ...roomInfo(t) }));
       // private rooms are counted, never listed: their ids are the invite codes
