@@ -12,13 +12,15 @@ import { HALL_BUILDERS } from './halls';
 Object.assign(BUILDERS, HALL_BUILDERS); // WD-05 halls: Ksitigarbha, arhats, drum tower & drum, hall furnishings
 import { GARDEN_BUILDERS } from './garden';
 Object.assign(BUILDERS, GARDEN_BUILDERS); WORLD_SPACE.add('meritGarden'); // Phase 5: the Field of Merit garden
+import { SANCTUARY_BUILDERS } from './sanctuary';
+Object.assign(BUILDERS, SANCTUARY_BUILDERS); WORLD_SPACE.add('sanctuary'); // the visitor's own garden: its walls and moon gate
 import { COOP_BUILDERS } from './coop';
 Object.assign(BUILDERS, COOP_BUILDERS); // Phase 6: the 共燃心灯 lamp stand (static) and its flames (live)
 
 Object.assign(BUILDERS, LEGEND_BUILDERS, FOLIAGE_BUILDERS, MAINHALL_BUILDERS);
 WORLD_SPACE.add('gardenTrees');
 for (const k of LEGEND_WORLD_SPACE) WORLD_SPACE.add(k);
-import { buildDistantMountains, buildTerrain, depressions, heightAt } from './terrain';
+import { buildDistantMountains, buildTerrain, depressions, heightAt, pads } from './terrain';
 import { Tex } from './textures';
 import { WX_UNIFORMS, WeatherFx, buildLotusBloom, leafPalette, weatherPatch } from './weather';
 import { Atmosphere, type FireflyPlace } from './atmosphere';
@@ -124,6 +126,7 @@ export class World {
     const sc = this.sun.shadow.camera; sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 400;
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
 
+    pads.length = 0; pads.push(...(cfg.level ?? []));
     depressions.length = 0;
     for (const d of cfg.structures) if (d.type === 'pond') depressions.push({ x: d.pos[0], z: d.pos[1], r: (d.params?.r as number) ?? 12, depth: 1.3 });
     const terrain = buildTerrain(this.season, settings.quality);

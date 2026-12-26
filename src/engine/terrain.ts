@@ -23,6 +23,8 @@ export const PLATEAU = 82;
 
 /** Basins carved into the ground (ponds). Set by the world before terrain is built. */
 export const depressions: { x: number; z: number; r: number; depth: number }[] = [];
+/** Ground made level for a garden: a rectangle at height y, easing back to the natural slope over `ease` metres [west, east, north, south]. */
+export const pads: { x0: number; z0: number; x1: number; z1: number; y: number; ease: [number, number, number, number] }[] = [];
 const smooth = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 export function heightAt(x: number, z: number): number {
@@ -31,6 +33,10 @@ export function heightAt(x: number, z: number): number {
   if (d > PLATEAU) {
     const t = (d - PLATEAU) / 60;
     h += Math.pow(Math.min(t, 3), 1.6) * 9 * (0.6 + fbm(x * 0.015 + 9, z * 0.015) * 0.9);
+  }
+  for (const p of pads) {
+    const ox = x < p.x0 ? (p.x0 - x) / p.ease[0] : x > p.x1 ? (x - p.x1) / p.ease[1] : 0, oz = z < p.z0 ? (p.z0 - z) / p.ease[2] : z > p.z1 ? (z - p.z1) / p.ease[3] : 0;
+    if (ox < 1 && oz < 1) h += (p.y - h) * smooth(1, 0, Math.hypot(ox, oz));
   }
   for (const p of depressions) {
     const dd = Math.hypot(x - p.x, z - p.z);

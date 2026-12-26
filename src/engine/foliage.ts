@@ -299,10 +299,11 @@ function crownPoint(shape: Shape, R: () => number, lobes: number[][]): [number, 
   }
 }
 
-interface TreeSpot { sp: string; x: number; z: number; s: number; detail: number; rot?: number }
+/** `season` keeps one tree in its own season whatever the forest's */
+export interface TreeSpot { sp: string; x: number; z: number; s: number; detail: number; rot?: number; season?: Season }
 
 /** Build all trees in one go: 3 bark meshes + 1 leaf mesh, whatever the count. */
-export function buildForest(spots: TreeSpot[], season: Season, seed: number) {
+export function buildForest(spots: TreeSpot[], forest: Season, seed: number) {
   const R = rng(seed);
   const { mat, depth } = leafMaterials();
   const geos = archetypes();
@@ -323,7 +324,7 @@ export function buildForest(spots: TreeSpot[], season: Season, seed: number) {
   let ci = 0;
   const colliders: Collider[] = [];
   for (const t of spots) {
-    const sp = SPECIES[t.sp];
+    const sp = SPECIES[t.sp], season = t.season ?? forest;
     const ground = heightAt(t.x, t.z);
     const sc = t.s;
     // bark
@@ -399,7 +400,9 @@ function trees(p: P): Built {
     const big = sp === 'bodhi' ? 0.6 : 1;
     spots.push({ sp, x, z, s: (0.75 + R() * 0.55) * big, detail: detail * (d > 125 ? 0.6 : 1) });
   }
-  const f = buildForest(spots, season, 99);
+  // ground cleared later: those trees are left out after the ring is laid, so every other tree stays where it was
+  const clear: [number, number, number][] = p.clear ?? [];
+  const f = buildForest(spots.filter((s) => !clear.some(([cx, cz, cr]) => Math.hypot(s.x - cx, s.z - cz) < cr)), season, 99);
   return { group: f.group, colliders: f.colliders.filter((c) => Math.hypot(c.x, c.z) < 110) };
 }
 

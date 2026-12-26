@@ -8,6 +8,8 @@ const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 import { roomsChecks } from './rooms.e2e.mjs';
 import { homeChecks } from './home.e2e.mjs';
+import { gardenChecks } from './garden.e2e.mjs';
+import { tour2dChecks } from './tour2d.e2e.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
@@ -1662,6 +1664,8 @@ try {
   // ------------------------------------------------------------------ private rooms, mute & block (MP-06)
   await roomsChecks({ visitor, check, until, T, BASE });
   await homeChecks({ browser, visitor, check, until, T, BASE });
+  await gardenChecks({ visitor, check, until, T });
+  await tour2dChecks({ browser, check, until, BASE });
 
   // ------------------------------------------------------------------ mobile
   // no saved quality: the phone must choose light graphics by itself
@@ -1695,6 +1699,22 @@ try {
     const r = { overlap: !(b.right < j.left || b.left > j.right || b.bottom < j.top || b.top > j.bottom), hit: document.elementFromPoint(j.left + j.width / 2, j.top + j.height / 2)?.closest('#joystick') !== null, pe: getComputedStyle(t).pointerEvents };
     t.remove(); return r;
   });
+  // the evening bell card once covered the joystick: look at a card upright and sideways
+  const cardClear = [];
+  const upright = M.page.viewportSize();
+  for (const size of [upright, { width: 844, height: 390 }]) {
+    await M.page.setViewportSize(size);
+    cardClear.push(await M.page.evaluate(() => {
+      const c = document.querySelector('#home-card'), was = [c.hidden, c.innerHTML];
+      if (c.hidden) { c.innerHTML = '<p>' + 'A card with a few words. '.repeat(5) + '</p><button>One</button> <button>Two</button>'; c.hidden = false; }
+      const j = document.querySelector('#joystick').getBoundingClientRect(), b = c.getBoundingClientRect();
+      const r = { clear: b.right <= j.left || b.left >= j.right || b.bottom <= j.top || b.top >= j.bottom, onScreen: b.top >= 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight, h: Math.round(b.height) };
+      if (was[0]) { c.hidden = true; c.innerHTML = was[1]; }
+      return r;
+    }));
+  }
+  await M.page.setViewportSize(upright);
+  check('Mobile: a card never covers the joystick, upright or sideways', cardClear.every((r) => r.clear && r.onScreen && r.h > 40), JSON.stringify(cardClear));
   check('Mobile: messages never cover or block the joystick', !toastBlock.overlap && toastBlock.hit && toastBlock.pe === 'none', JSON.stringify(toastBlock));
   await snap(M.page, `${SHOTS}/mobile.png`);
   check('No JavaScript errors on mobile', M.errors.length === 0, M.errors.join(' | '));

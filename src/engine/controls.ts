@@ -71,6 +71,11 @@ export class Controls {
 
   setJoystick(x: number, y: number) { this.joy.set(x, y); if (this.joy.lengthSq() > 0.01) { this.target = null; this.intent(); } }
 
+  /** The world's obstacles changed (a garden was rearranged): plan the next route on a fresh map. */
+  obstaclesChanged() { this.grid = null; }
+  /** Asked first about every tap on the scene (screen position); true means the tap was for something else than walking. */
+  onTap: ((cx: number, cy: number) => boolean) | null = null;
+
   /** Programmatic walk (rituals, map): does not count as the user taking control. */
   walkTo(x: number, z: number) { this.route(x, z); this.autoPath = null; }
   /** True while a click-to-move or scripted walk is still under way. */
@@ -89,6 +94,7 @@ export class Controls {
 
   private clickMove(cx: number, cy: number) {
     if (!this.enabled) return;
+    if (this.onTap?.(cx, cy)) return;
     const r = this.dom.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera);
     const targets = this.world.scene.children.filter((o) => o.name === 'terrain' || o.name === 'static');

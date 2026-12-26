@@ -1,5 +1,6 @@
 import type { FeatureMaker } from './host';
 import { guestmaster } from './guestmaster';
+import { garden } from './garden';
 import { peace } from './peace';
 import { photo } from './photo';
 import { rituals } from './rituals';
@@ -10,4 +11,5 @@ export const FEATURES: FeatureMaker[] = [
   rituals,
   guestmaster,
   photo,
+  garden,
 ];

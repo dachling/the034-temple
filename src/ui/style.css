@@ -279,6 +279,9 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .fail-btns .btn-2d { display: grid; place-items: center; border-radius: 999px; background: #fff; border: 2px solid #9b2d20; text-decoration: none; }
 .entry.failed .entry-card > :not(.lotus):not(#entry-title):not(#entry-fail) { display: none; }
 body:has(.home-card:not([hidden])) .toasts { bottom: 330px; }
+/* where there is a joystick (110 px up, 120 px tall) a card sits above it, or beside it on a phone held sideways */
+body:has(#joystick:not([hidden])) #home-card { bottom: 242px; }
+@media (max-height: 500px) { body:has(#joystick:not([hidden])) #home-card { left: auto; right: 12px; transform: none; width: min(400px, calc(100vw - 166px)); bottom: max(14px, env(safe-area-inset-bottom)); max-height: calc(100vh - 80px); overflow: auto; } }
 
 /* photographs (Task 12) */
 body.photo-mode > *:not(main):not(#photo):not(#toasts), body.photo-mode main > *:not(#scene):not(#toasts) { visibility: hidden !important; }
@@ -302,3 +305,14 @@ body.photo-mode > *:not(main):not(#photo):not(#toasts), body.photo-mode main > *
 body.photo-mode .toasts { visibility: hidden !important; }
 /* on a phone, messages move to the top while a card is open, so they never cover its buttons */
 @media (max-width: 600px) { body:has(.home-card:not([hidden])) .toasts, body:has(.modal:not([hidden])) .toasts { bottom: auto; top: 64px; } }
+/* the visitor's own garden: catalogue, and the bar that moves a preview */
+.sanct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.sanct-grid button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 128px; padding: 8px 6px; border: 1px solid #e0d8c4; background: linear-gradient(#fdfaf1, #eef3e2); border-radius: 14px; font-weight: 600; }
+.sanct-grid button:hover:not(:disabled) { border-color: #7d9a5c; background: #f3f8ea; } .sanct-grid button:disabled { opacity: .55; }
+.sanct-grid img { width: 88px; height: 88px; object-fit: contain; } .sanct-grid img:not([src]) { visibility: hidden; } .sanct-grid small { font-weight: 400; }
+.sanct-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 8; width: min(430px, calc(100vw - 20px)); background: var(--paper); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); border-top: 4px solid #57a85f; }
+.sanct-bar.bad { border-top-color: #d0402e; } .sanct-bar p { margin: 0 0 8px; display: flex; flex-direction: column; } .sanct-bar #sanct-why { font-size: 14px; color: #2f6b38; min-height: 1.4em; } .sanct-bar.bad #sanct-why { color: #a82a1b; }
+.sanct-keys { display: flex; justify-content: space-between; gap: 6px; } .sanct-keys .icon-btn { flex: 1; min-width: 44px; height: 44px; border-radius: 12px; background: #f1ece0; font-size: 19px; }
+.sanct-ok { display: flex; gap: 10px; margin-top: 10px; } .sanct-ok button { flex: 1; min-height: 46px; margin: 0; } .sanct-ok button:disabled { opacity: .45; }
+body.sanct-placing .actions, body.sanct-placing .home-card, body.sanct-placing .joystick { display: none; }
+body.sanct-placing .toasts { bottom: 230px; }
