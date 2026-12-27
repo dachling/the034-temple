@@ -26,7 +26,10 @@ export const GARDEN_STRUCTURES: StructureDef[] = [
   { type: 'meritGarden', pos: [0, 0], params: { id: 'meritGarden', plots: GARDEN.plots, mine: GARDEN.mine, gate: GARDEN.gate, jar: GARDEN.jar, fence: GARDEN.fence, east: [60.2, 0.95] } },
   { type: 'sanctuary', pos: [80, 57.5], params: { id: 'sanctuary' } }, // the visitor's own garden (engine/sanctuary.ts)
   { type: 'gardenPlot', pos: GARDEN.plots[GARDEN.mine], params: { id: 'gardenPlot' } },
-  { type: 'bench', pos: [59, 60.6], rot: Math.PI },
+  { type: 'bench', pos: [54.6, 60.6], rot: Math.PI },
+  // 神農 watches over the field from the back of the garden, among many butterflies (owner, 2026-12-27)
+  { type: 'shennong', pos: [59, 60.1], rot: Math.PI, params: { id: 'shennong' } },
+  { type: 'butterflies', pos: [59, 54.5], params: { id: 'butterflies', at: [59, 54.5], rests: [[0.78, 3.5, 5.0, 2.6], [-0.35, 2.78, 5.55, 3.6], [0.32, 2.76, 5.5, 2.4], [-0.75, 0.5, 4.9, 3.4], [0.5, 0.52, 4.75, 2.9]] } },
 ];
 export const GARDEN_TREE_EXCLUDE: [number, number, number][] = [[59, 54, 11]];
 /** the ground of the visitor's own garden is made level, and the forest trees that stood there are left out */
@@ -35,7 +38,7 @@ export const GARDEN_TREE_CLEAR: [number, number, number][] = [[80, 57.5, 18.5]];
 export const GARDEN_ZONE: ZoneDef = {
   id: 'garden',
   name: { en: 'Field of Merit Garden', 'zh-Hans': '福田园', 'zh-Hant': '福田園', ms: 'Taman Ladang Jasa', ko: '복전 정원', ja: '福田の庭' },
-  center: [59, 54.5], radius: 9.5, actions: ['garden'], stand: GARDEN.stand, face: GARDEN.face,
+  center: [59, 54.5], radius: 9.5, actions: ['garden', 'legend'], stand: GARDEN.stand, face: GARDEN.face,
 };
 /** Passport stamps: the first watering, and the first offering of what you grew. */
 export const GARDEN_STAMPS: [string, string][] = [['garden', 'action.garden'], ['gardenOffer', 'garden.offerSeal']];

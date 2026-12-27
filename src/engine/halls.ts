@@ -7,6 +7,8 @@ import { sweeperMonk } from './sweeper';
 import { guandi } from './guandi';
 import { duellingChefs } from './chefs';
 import { bambooDuel } from './bambooduel';
+import { shennong } from './shennong';
+import { butterflies } from './butterflies';
 
 // WD-05 halls: the figures and furnishings that make each new hall recognisable.
 // The halls themselves are ordinary 'hall' structures (architecture.ts). Everything here draws with the shared
@@ -287,4 +289,4 @@ function furnishing(p: P): Built {
   return { group: g, colliders };
 }
 
-export const HALL_BUILDERS: Record<string, (p: P) => Built> = { ...SACRED_BUILDERS, sweeperMonk, duellingChefs, bambooDuel, guandi, arhats, drumTower, drum, furnishing };
+export const HALL_BUILDERS: Record<string, (p: P) => Built> = { ...SACRED_BUILDERS, sweeperMonk, duellingChefs, bambooDuel, shennong, butterflies, guandi, arhats, drumTower, drum, furnishing };

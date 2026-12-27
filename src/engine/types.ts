@@ -20,7 +20,7 @@ export type StructureType =
   | 'buddhaTriad' | 'guardianLions'
   | 'hiddenPlaces' | 'meritGarden' | 'gardenPlot' | 'sanctuary'
   | 'lampStand' | 'lampFlames' | 'lampBank' | 'lampBankLights'
-  | 'guanyinDragon' | 'lapisBuddha' | 'sweeperMonk' | 'duellingChefs' | 'bambooDuel' | 'guandi'
+  | 'guanyinDragon' | 'lapisBuddha' | 'sweeperMonk' | 'duellingChefs' | 'bambooDuel' | 'shennong' | 'butterflies' | 'guandi'
   | 'ksitigarbha' | 'medicineBuddha' | 'arhats' | 'drumTower' | 'drum' | 'furnishing';
 
 export interface StructureDef {

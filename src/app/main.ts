@@ -35,6 +35,7 @@ for (const [l, d] of Object.entries(LOTUS_DICTS)) registerLanguage(l as Lang, d)
 for (const [l, d] of Object.entries(PET_DICTS)) registerLanguage(l as Lang, d);
 import { HIDDEN, HIDDEN_DICTS } from '../temples/the034/hidden';
 import { HALL_DICTS, HALL_ETIQUETTE, HALL_LEGENDS, HALL_STAMPS } from '../temples/the034/halls';
+import { SHENNONG_LEGEND, SHENNONG_NAME } from '../temples/the034/shennong';
 for (const [l, d] of Object.entries(HIDDEN_DICTS)) registerLanguage(l as Lang, d);
 import { ACCESS_DICTS, TOUR_PATH } from '../temples/the034/access';
 for (const [l, d] of Object.entries(ACCESS_DICTS)) registerLanguage(l as Lang, d);
@@ -49,7 +50,7 @@ for (const [l, d] of Object.entries(FEATURE_DICTS)) registerLanguage(l as Lang, 
 for (const [l, d] of Object.entries(LEGEND_DICTS)) registerLanguage(l as Lang, d);
 // WD-05 halls: their strings, stories, Little Lotus notes and passport stamps (before SEAL_KEYS is built below)
 for (const [l, d] of Object.entries(HALL_DICTS)) registerLanguage(l as Lang, d);
-Object.assign(LEGENDS, HALL_LEGENDS); Object.assign(LOTUS_ETIQUETTE, HALL_ETIQUETTE);
+Object.assign(LEGENDS, HALL_LEGENDS, { garden: SHENNONG_LEGEND }); Object.assign(LOTUS_ETIQUETTE, HALL_ETIQUETTE);
 RITUAL_STAMPS.push(...HALL_STAMPS);
 for (const [l, d] of Object.entries(ROOMS_DICTS)) registerLanguage(l as Lang, d);
 // Phase 5: the Field of Merit garden (the visitor's own plot)
@@ -528,7 +529,7 @@ class App {
     this.sky = new SkyBeasts(); this.sky.names((id) => L(CFG.sky[id])); this.world.scene.add(this.sky.group);
     // the animals' human forms: fewer at once on a simple device
     this.spirits = new Spirits({ low: 2, medium: 5, high: 7 }[this.world.settings.quality]); this.world.scene.add(this.spirits.group);
-    this.spirits.sources = spiritSouls({ fauna: this.world.fauna, pets: this.pets, pals: this.pals, sky: this.sky, scene: this.world.scene, guests: this.guests, on: { guests: () => prefs.showGuests, sky: () => prefs.showSky } });
+    this.spirits.sources = spiritSouls({ fauna: this.world.fauna, pets: this.pets, pals: this.pals, sky: this.sky, scene: this.world.scene, guests: this.guests, swarm: this.world.apis.butterflies, on: { guests: () => prefs.showGuests, sky: () => prefs.showSky } });
     this.spirits.onBubble = (n) => spiritWords(n, lang()); this.spirits.onChime = (p, up) => this.sound.chime(p, up);
     this.corner = new FestiveCorner(CORNER.x, this.world.groundY(CORNER.x, CORNER.z), CORNER.z, CORNER.yaw);
     this.world.scene.add(this.corner.root); this.world.colliders.push({ x: CORNER.x, z: CORNER.z, r: CORNER.r });
@@ -939,6 +940,7 @@ class App {
     this.world.update(now, dt, this.camera.position, c.pos, this.camera);
     const sweeper = this.world.apis.sweeper; if (sweeper) sweeper.tag(prefs.showNames ? L((sweeper.now() as { name: Parameters<typeof L>[0] }).name) : ''); // the name of the form the old monk is showing
     const chefs = this.world.apis.chefs; if (chefs) chefs.tag(prefs.showNames ? L((chefs.now() as { name: Parameters<typeof L>[0] }).name) : ''); // and of the round the two chefs are in
+    this.world.apis.shennong?.tag(prefs.showNames ? L(SHENNONG_NAME) : '');
     const blades = this.world.apis.bambooDuel; if (blades) blades.tag(prefs.showNames ? L((blades.now() as { name: Parameters<typeof L>[0] }).name) : '');
     this.fest.update(now, dt);
     this.wonders.update(now, dt);
