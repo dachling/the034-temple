@@ -689,7 +689,8 @@ class App {
   makeSupport() {
     this.stands = new SupportStands(THANKS.map((k) => { const z = zoneBy(k.zone)!, [sx, sz] = z.stand!, [fx, fz] = z.face!, l = Math.hypot(fx - sx, fz - sz) || 1, dx = (fx - sx) / l, dz = (fz - sz) / l, [x, zz] = this.world.collide(sx + dx * 0.5 - dz * 1.5, sz + dz * 0.5 + dx * 1.5, 0.35); return { id: k.id, x, y: this.world.pavedY(x, zz), z: zz, yaw: Math.atan2(sx - x, sz - zz) }; }));
     this.wave = new GoldenWave(...WARD_DOME.centre); this.world.scene.add(this.stands.group, this.wave.mesh); this.supportNames();
-    this.world.colliders.push(...this.stands.places.map((q) => ({ x: q.x, z: q.z, r: 0.22 }))); this.controls.obstaclesChanged();
+    // the dining hall's aisle is narrow: its stand is only for show, so that the way to the stage stays open
+    this.world.colliders.push(...this.stands.places.filter((q) => q.id !== 'chefs').map((q) => ({ x: q.x, z: q.z, r: 0.22 }))); this.controls.obstaclesChanged();
     const before = this.controls.onTap; this.controls.onTap = (cx, cy) => { if (before?.(cx, cy)) return true; const r = this.renderer.domElement.getBoundingClientRect(), id = this.stands!.hit(((cx - r.left) / r.width) * 2 - 1, 1 - ((cy - r.top) / r.height) * 2, this.camera); if (id) this.openSupport(id as ThanksId); return !!id; };
     $('btn-support').onclick = () => this.openSupport(this.standNear as ThanksId | null);
   }
@@ -716,7 +717,8 @@ class App {
     if (o.id === 'monk') { const api = this.world.apis.sweeper; if (api) { const ids = api.ids() as string[], lens = api.lens() as number[]; run(api, ids.map((q, i) => [q, lens[i]] as const).sort((a, b) => b[1] - a[1]).map((q) => q[0]).slice(0, 12)); } }
     if (o.id === 'chefs') run(this.world.apis.chefs, ['cross', 'spin', 'bun', 'lid', 'rain', 'harmony']);
     if (o.id === 'koi') { const n = Math.floor(o.t / 3); if (n !== o.step && n < 7) { o.step = n; const z = zoneBy('pond')!, [sx, sz] = z.stand!, [fx, fz] = z.face!, l = Math.hypot(fx - sx, fz - sz), a = n * 2.1; this.world.apis.pond?.feed(sx + ((fx - sx) / l) * 5.4 + Math.sin(a) * 0.9, sz + ((fz - sz) / l) * 5.4 + Math.cos(a) * 0.9); } }
-    if (o.id === 'dome') { this.ward.fade = Math.min(1, o.t / 2.5); const w = (o.t - 7) / 7.5; this.wave?.set(w, now, reducedMotion.matches); if (w > 0 && o.step < 0) { o.step = 0; this.ward.boost = 1.6; this.sound.bowl(); toast('🌅 ' + L(SUPPORT_UI.strong), 8000); } }
+    // the dome keeps step with the wave, however few pictures a slow device draws
+    if (o.id === 'dome') { if (this.wardOwn) this.wardOwn.at = performance.now() - (WARD_LAST - 5 + o.t) * 1000; this.ward.fade = Math.min(1, o.t / 2.5); const w = (o.t - 7) / 7.5; this.wave?.set(w, now, reducedMotion.matches); if (w > 0 && o.step < 0) { o.step = 0; this.ward.boost = 1.6; this.sound.bowl(); toast('🌅 ' + L(SUPPORT_UI.strong), 8000); } }
   }
   spriteNames() { this.sprites?.names(prefs.showNames ? (id) => L(SPRITE_NAMES[id]) : null); }
   openSprites() {
