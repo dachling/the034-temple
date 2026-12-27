@@ -280,8 +280,8 @@ textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12p
 .entry.failed .entry-card > :not(.lotus):not(#entry-title):not(#entry-fail) { display: none; }
 body:has(.home-card:not([hidden])) .toasts { bottom: 330px; }
 /* where there is a joystick (110 px up, 120 px tall) a card sits above it, or beside it on a phone held sideways */
-body:has(#joystick:not([hidden])) #home-card { bottom: 242px; }
-@media (max-height: 500px) { body:has(#joystick:not([hidden])) #home-card { left: auto; right: 12px; transform: none; width: min(400px, calc(100vw - 166px)); top: 64px; bottom: auto; max-height: calc(100vh - 160px); overflow: auto; } }
+body:has(#joystick:not([hidden])) #home-card { bottom: 242px; max-height: max(150px, calc(100vh - 410px)); overflow-y: auto; }
+@media (max-height: 500px) { #home-card, body:has(#joystick:not([hidden])) #home-card { left: auto; right: 12px; transform: none; width: min(400px, calc(100vw - 240px)); top: 64px; bottom: auto; max-height: calc(100vh - 160px); overflow: auto; } }
 
 /* photographs (Task 12) */
 body.photo-mode > *:not(main):not(#photo):not(#toasts), body.photo-mode main > *:not(#scene):not(#toasts) { visibility: hidden !important; }
