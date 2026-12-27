@@ -81,7 +81,8 @@ const structures: StructureDef[] = [
   { type: 'pond', pos: [-62, 30], params: { r: 11, id: 'pond', y: 0 } },
   { type: 'pavilion', pos: [-60, 12], params: { r: 3.4, sides: 6, tea: true } },
   { type: 'bench', pos: [-48, 38], rot: 0.6 }, { type: 'bench', pos: [-70, 44], rot: -0.4 },
-  { type: 'bamboo', pos: [64, 16], params: { w: 22, d: 34 } },
+  { type: 'bamboo', pos: [64, 16], params: { w: 22, d: 34, clear: [[0, -8, 5.4, 5], [0, -1, 3, 4]] } },
+  { type: 'bambooDuel', pos: [64, 9], params: { id: 'bambooDuel' } },
   { type: 'waterfall', pos: [-64, -70], rot: PI / 4, params: { h: 16, w: 5 } },
   { type: 'bench', pos: [-54, -60], rot: PI / 4 },
   { type: 'mountainPath', pos: [0, 0], params: { points: [[45, -45], [58, -56], [72, -62], [86, -74], [100, -84]] } },
@@ -150,7 +151,7 @@ const zones: ZoneDef[] = [
   z('quarters', 'Monastery Quarters', '僧寮', '僧寮', 'Kuarters Biara', '요사채', '僧坊', [0, -52], 12, ['sit']),
   z('pond', 'Lotus Pond', '莲花池', '蓮花池', 'Kolam Teratai', '연못', '蓮池', [-62, 30], 15, ['koi', 'lotus'], [-52, 36], [-62, 30]),
   z('tea', 'Tea Pavilion', '茶亭', '茶亭', 'Pavilion Teh', '찻집 정자', '茶亭', [-60, 12], 6, ['tea'], [-60, 13.6], [-60, 12]),
-  z('bamboo', 'Bamboo Forest', '竹林', '竹林', 'Hutan Buluh', '대나무 숲', '竹林', [64, 16], 18, ['meditate']),
+  z('bamboo', 'Bamboo Forest', '竹林', '竹林', 'Hutan Buluh', '대나무 숲', '竹林', [64, 16], 18, ['meditate'], [64, 17.5], [64, 9], 'bambooDuel'),
   z('waterfall', 'Waterfall', '瀑布', '瀑布', 'Air Terjun', '폭포', '滝', [-60, -64], 12, ['meditate']),
   z('summit', 'Mountain Lookout', '山顶观景亭', '山頂觀景亭', 'Tinjauan Puncak', '산 전망대', '山頂の東屋', [100, -84], 7, ['meditate']),
   // legend corners (stand = in front of the story screen)

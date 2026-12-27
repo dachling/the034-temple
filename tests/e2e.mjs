@@ -934,6 +934,15 @@ try {
     });
     const acts = new Set(); let blows = 0; const cooking = await until(async () => { const q = await T(A.page, () => { const n = window.__t034.world.apis.chefs.now(); return [n.act, n.hits]; }); acts.add(q[0]); blows = q[1]; return acts.size >= 2 && blows >= 1; }, 120000, 700);
     check('Dining hall: two chefs cook at their stoves and meet in the middle for a friendly bout, round after round', duel.n >= 8 && duel.ids === duel.n && duel.named && duel.low > -0.02 && duel.near > 1.2 && duel.far > 5.5 && duel.meet < 0.45 && cooking, JSON.stringify({ ...duel, acts: [...acts], blows }));
+    // the bamboo forest: swordsmen on bending stalks, green guardians who come down, a ring of poles, a bow at the end
+    await teleport(A.page, 'bamboo'); await until(async () => (await state(A.page)).zone === 'bamboo', 20000);
+    const grove = await T(A.page, () => {
+      const m = window.__t034.world.apis.bambooDuel, ids = m.ids(), from = m.starts(), round = m.round(), langs = ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja']; let low = 9, high = 0, bend = 0, near = 9, guards = 9;
+      for (let k = 0; k <= 60; k++) { m.show((round * k) / 60.01); const s = m.see(), [a, c] = s.people; if (!s.people.every((p) => [p.x, p.y, p.z, p.low].every(Number.isFinite))) low = -99; low = Math.min(low, ...s.people.map((p) => p.low)); high = Math.max(high, a.y, c.y); bend = Math.max(bend, s.bend); near = Math.min(near, Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z)); guards = Math.min(guards, ...s.people.slice(2).map((p) => p.y)); }
+      m.show(-1); return { n: ids.length, people: m.see().people.length, named: m.names().every((x) => langs.every((l) => x[l]?.length > 1)), ordered: from.every((v, i) => !i || v > from[i - 1]), low: +low.toFixed(3), high: +high.toFixed(1), bend: +bend.toFixed(1), near: +near.toFixed(2), guards: +guards.toFixed(2) };
+    });
+    const t0 = await T(A.page, () => window.__t034.world.apis.bambooDuel.see().at); const flows = await until(async () => (await T(A.page, () => window.__t034.world.apis.bambooDuel.see().at)) !== t0, 30000, 300);
+    check('Bamboo forest: two swordsmen on the bending bamboo and four green guardians play their friendly bout, feet never through the ground', grove.n === 8 && grove.people === 6 && grove.named && grove.ordered && grove.low > -0.05 && grove.high > 5 && grove.bend > 3 && grove.near > 0.4 && grove.guards < 0.1 && flows, JSON.stringify(grove));
     // walkable: the path-finder reaches every new hall from the incense courtyard (through the new wall gates)
     const reach = await T(A.page, () => {
       const a = window.__t034, c = a.controls; c.teleport(0, 32.5, Math.PI); c.walkTo(0, 31); // builds the grid

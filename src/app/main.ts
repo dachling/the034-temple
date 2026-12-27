@@ -939,6 +939,7 @@ class App {
     this.world.update(now, dt, this.camera.position, c.pos, this.camera);
     const sweeper = this.world.apis.sweeper; if (sweeper) sweeper.tag(prefs.showNames ? L((sweeper.now() as { name: Parameters<typeof L>[0] }).name) : ''); // the name of the form the old monk is showing
     const chefs = this.world.apis.chefs; if (chefs) chefs.tag(prefs.showNames ? L((chefs.now() as { name: Parameters<typeof L>[0] }).name) : ''); // and of the round the two chefs are in
+    const blades = this.world.apis.bambooDuel; if (blades) blades.tag(prefs.showNames ? L((blades.now() as { name: Parameters<typeof L>[0] }).name) : '');
     this.fest.update(now, dt);
     this.wonders.update(now, dt);
     this.home.frame(now, dt);

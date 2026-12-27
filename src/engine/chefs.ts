@@ -172,7 +172,7 @@ export function duellingChefs(p: Record<string, any>): Built {
     // ribbons
     chefs.forEach((w, n) => { const o = n * NT * 6, oa = n * NT * 2; tp.copyWithin(o + 6, o, o + (NT - 1) * 6); tp.set([...w.tip0.toArray(), ...w.tip1.toArray()], o); const sp = Math.hypot(tp[o + 3] - tp[o + 9], tp[o + 4] - tp[o + 10], tp[o + 5] - tp[o + 11]) / Math.max(dt, 0.004); ta.copyWithin(oa + 2, oa, oa + (NT - 1) * 2); ta[oa] = 0; ta[oa + 1] = calm || sp > 60 ? 0 : THREE.MathUtils.clamp((sp - 2.5) / 7, 0, 1) * 0.6; for (let j = 2; j < NT * 2; j++) ta[oa + j] *= 0.87; }); tg.attributes.position.needsUpdate = true; tg.attributes.a.needsUpdate = true; trail.visible = ta.some((v) => v > 0.01);
   };
-  const say = (text: string) => { if (text === tagText) return; tagText = text; if (tag) { g.remove(tag); tag.material.map?.dispose(); tag.material.dispose(); tag = null; } if (!text) return; tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.label(text, 'rgba(58,34,20,0.9)', '#ffe9b8'), depthTest: false, transparent: true })); tag.scale.set(2.2, 0.41, 1); tag.position.set(0, 2.72, 0.3); tag.renderOrder = 10; g.add(tag); };
+  const say = (text: string) => { if (text === tagText) return; tagText = text; if (tag) { g.remove(tag); tag.material.map?.dispose(); tag.material.dispose(); tag = null; } if (!text) return; tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.label(text, 'rgba(58,34,20,0.9)', '#ffe9b8'), depthTest: true, depthWrite: false, transparent: true })); tag.scale.set(2.2, 0.41, 1); tag.position.set(0, 2.72, 0.3); tag.renderOrder = 10; g.add(tag); };
   at(0, 0.016);
   return {
     group: g, colliders: [{ x: 0, z: 0, hw: 4.8, hd: 1.05 }],

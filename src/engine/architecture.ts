@@ -1041,12 +1041,19 @@ function bamboo(p: P): Built {
   const g = new THREE.Group();
   const geo = new THREE.CylinderGeometry(0.07, 0.09, 9, 6, 6); geo.translate(0, 4.5, 0);
   const stalks = new THREE.InstancedMesh(geo, addSway(std({ color: 0x6f9a3f, roughness: 0.6 }), 0.06), n);
-  const leafGeo = new THREE.ConeGeometry(0.9, 2.6, 5); leafGeo.translate(0, 8.4, 0);
-  const leaves = new THREE.InstancedMesh(leafGeo, addSway(std({ color: 0x4f8a3a, roughness: 0.8, flatShading: true }), 0.06), n);
+  // slender drooping blades round the upper stalk (the same leaves as on the swordsmen's bamboo, bambooduel.ts)
+  const lp: number[] = [], ln: number[] = [], lc: number[] = [], li: number[] = [], tone = new THREE.Color();
+  for (let i = 0; i < 54; i++) {
+    const y = 5.0 + ((i * 0.618) % 1) * 4.3, a = i * 2.4, L = 0.5 + (i % 4) * 0.1, out = 0.08 + (i % 5) * 0.14, sx = Math.sin(a), cz = Math.cos(a), k0 = lp.length / 3;
+    for (const [k, w, dy] of [[0, 0, 0], [0.45, 0.062, -0.07], [0.45, -0.062, -0.07], [1, 0, -0.34]]) { lp.push(sx * (out + L * k) + cz * w, y + dy, cz * (out + L * k) - sx * w); ln.push(0, 1, 0); tone.set([0x5b963f, 0x74ab4a, 0x47803a][i % 3]).multiplyScalar(1.1 - k * 0.2); lc.push(tone.r, tone.g, tone.b); }
+    li.push(k0, k0 + 1, k0 + 2, k0 + 1, k0 + 3, k0 + 2);
+  }
+  const leafGeo = new THREE.BufferGeometry(); leafGeo.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); leafGeo.setAttribute('normal', new THREE.Float32BufferAttribute(ln, 3)); leafGeo.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3)); leafGeo.setIndex(li);
+  const leaves = new THREE.InstancedMesh(leafGeo, addSway(std({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, emissive: 0x20381a }), 0.06), n);
   const m4 = new THREE.Matrix4();
   for (let i = 0; i < n; i++) {
     const x = (Math.random() - 0.5) * w, z = (Math.random() - 0.5) * d;
-    if (Math.abs(x) < 1.4) { i--; continue; } // keep a walking path through the grove
+    if (Math.abs(x) < 1.4 || (p.clear as [number, number, number, number][] | undefined)?.some(([cx, cz, hw, hd]) => Math.abs(x - cx) < hw && Math.abs(z - cz) < hd)) { i--; continue; } // keep a walking path (and any clearing) through the grove
     const s = 0.75 + Math.random() * 0.5;
     m4.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((Math.random() - 0.5) * 0.08, Math.random() * 6, (Math.random() - 0.5) * 0.08)), new THREE.Vector3(1, s, 1));
     stalks.setMatrixAt(i, m4); leaves.setMatrixAt(i, m4);
