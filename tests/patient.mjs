@@ -23,7 +23,7 @@ export function patientClicks(ctx, wait = 30000) {
         if (/performing click action/.test(e.message)) return; // the click was already sent; the page is slow to answer
         const el = await page.waitForSelector(sel, { state: 'attached' });
         const why = await el.evaluate((b) => {
-          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); // the tour page scrolls smoothly; measured mid-glide, the button seemed off the screen (CI #82)
           const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
           if (!r.width || !r.height) return 'not visible';
           if (b.disabled) return 'disabled';
