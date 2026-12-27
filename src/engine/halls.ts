@@ -5,6 +5,7 @@ import { sculptArhats } from './arhats';
 import { SACRED_BUILDERS } from './sacred';
 import { sweeperMonk } from './sweeper';
 import { guandi } from './guandi';
+import { duellingChefs } from './chefs';
 
 // WD-05 halls: the figures and furnishings that make each new hall recognisable.
 // The halls themselves are ordinary 'hall' structures (architecture.ts). Everything here draws with the shared
@@ -230,7 +231,7 @@ function furnishing(p: P): Built {
     colliders.push({ x: 0, z: -d / 2 + 0.6, hw: w * 0.28, hd: 0.35 });
   } else if (kind === 'dining') {
     // 五观堂: three long tables across the hall, benches on both sides, a bowl, a small dish and chopsticks at
-    // every place, and the abbot's table facing them from the back wall
+    // every place, and the abbot's table at the side, facing in (the back of the hall is the chefs' stage, chefs.ts)
     const bowl = new THREE.LatheGeometry([[0.001, 0], [0.05, 0.004], [0.09, 0.04], [0.1, 0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 10);
     const dish = new THREE.CylinderGeometry(0.07, 0.05, 0.025, 10);
     const tl = w * 0.62, per = 6;
@@ -249,16 +250,17 @@ function furnishing(p: P): Built {
       }
       colliders.push({ x: 0, z: tz, hw: tl / 2, hd: 1.0 });
     }
-    g.add(box(2.2, 0.8, 0.7, M.darkRed, 0, 0.4, -d / 2 + 1.25), box(2.3, 0.05, 0.75, M.wood, 0, 0.82, -d / 2 + 1.25));
-    g.add(mesh(bowl, M.white, 0, 0.85, -d / 2 + 1.25));
-    chair(g, 0, -d / 2 + 0.6, 0);
+    const ax = -w / 2 + 1.25, az = 1.2;
+    g.add(box(0.7, 0.8, 1.7, M.darkRed, ax, 0.4, az), box(0.75, 0.05, 1.8, M.wood, ax, 0.82, az));
+    g.add(mesh(bowl, M.white, ax, 0.85, az));
+    chair(g, ax - 0.65, az, Math.PI / 2);
     // a plain board of the five contemplations on the back wall, and a wooden fish board (梆) by the door
-    g.add(box(3.4, 1.2, 0.04, M.paper, 0, 2.35, -d / 2 + 0.17), box(3.6, 1.36, 0.03, M.darkRed, 0, 2.35, -d / 2 + 0.16));
+    g.add(box(3.4, 0.9, 0.04, M.paper, 0, 2.95, -d / 2 + 0.17), box(3.6, 1.06, 0.03, M.darkRed, 0, 2.95, -d / 2 + 0.16));
     const fish = new THREE.Group();
     fish.add(sph(0.35, M.wood, 0, 0, 0, 2.2, 0.7, 0.35, 12, 8), mesh(new THREE.ConeGeometry(0.3, 0.4, 8), M.wood, -0.86, 0, 0));
     fish.children[1].rotation.z = Math.PI / 2;
     fish.position.set(w / 2 - 1.4, 2.6, d / 2 - 0.4); g.add(fish);
-    colliders.push({ x: 0, z: -d / 2 + 1.0, hw: 1.15, hd: 0.7 });
+    colliders.push({ x: ax - 0.25, z: az, hw: 0.65, hd: 0.9 });
   } else {
     // 客堂: the guest master's desk with the guest register, brush and ink stone; chairs and tea tables for guests
     g.add(box(2.6, 0.85, 0.7, M.darkRed, 0, 0.425, -d * 0.18), box(2.7, 0.05, 0.78, M.wood, 0, 0.87, -d * 0.18));
@@ -284,4 +286,4 @@ function furnishing(p: P): Built {
   return { group: g, colliders };
 }
 
-export const HALL_BUILDERS: Record<string, (p: P) => Built> = { ...SACRED_BUILDERS, sweeperMonk, guandi, arhats, drumTower, drum, furnishing };
+export const HALL_BUILDERS: Record<string, (p: P) => Built> = { ...SACRED_BUILDERS, sweeperMonk, duellingChefs, guandi, arhats, drumTower, drum, furnishing };

@@ -925,6 +925,15 @@ try {
     });
     const forms = new Set(); const round = await until(async () => { const q = await T(A.page, () => { const n = window.__t034.world.apis.sweeper.now(); return [n.move, n.name.en]; }); forms.add(q[1]); return forms.size >= 3; }, 90000, 700);
     check('Library: the sweeping monk knows at least 20 different kung fu forms, keeps his feet on the floor, and flows between sweeping and forms by himself', monk.n >= 20 && monk.ids === monk.n && monk.shapes === monk.n && monk.named && monk.low > -0.02 && round, JSON.stringify({ ...monk, forms: [...forms] }));
+    // the two chefs of the dining hall: each act named in six languages, feet on the stage, tools really meeting, and both going round by themselves
+    await teleport(A.page, 'dining'); await until(async () => (await state(A.page)).zone === 'dining', 20000);
+    const duel = await T(A.page, () => {
+      const m = window.__t034.world.apis.chefs, ids = m.ids(), lens = m.lens(), langs = ['en', 'zh-Hans', 'zh-Hant', 'ms', 'ko', 'ja']; let low = 9, near = 9, far = 0, meet = 9;
+      ids.forEach((_, i) => { for (let k = 0; k <= 40; k++) { m.show(i, (lens[i] * k) / 40); const s = m.see(); if (![...s.feet, ...s.tips.flat(), s.apart].every(Number.isFinite)) low = -99; low = Math.min(low, ...s.feet); near = Math.min(near, s.apart); far = Math.max(far, s.apart); meet = Math.min(meet, Math.hypot(...s.tips[0].map((v, q) => v - s.tips[1][q]))); } });
+      m.show(-1); return { n: ids.length, ids: new Set(ids).size, named: m.names().every((x) => langs.every((l) => x[l]?.length > 1)), low: +low.toFixed(3), near: +near.toFixed(2), far: +far.toFixed(2), meet: +meet.toFixed(2) };
+    });
+    const acts = new Set(); let blows = 0; const cooking = await until(async () => { const q = await T(A.page, () => { const n = window.__t034.world.apis.chefs.now(); return [n.act, n.hits]; }); acts.add(q[0]); blows = q[1]; return acts.size >= 2 && blows >= 1; }, 120000, 700);
+    check('Dining hall: two chefs cook at their stoves and meet in the middle for a friendly bout, round after round', duel.n >= 8 && duel.ids === duel.n && duel.named && duel.low > -0.02 && duel.near > 1.2 && duel.far > 5.5 && duel.meet < 0.45 && cooking, JSON.stringify({ ...duel, acts: [...acts], blows }));
     // walkable: the path-finder reaches every new hall from the incense courtyard (through the new wall gates)
     const reach = await T(A.page, () => {
       const a = window.__t034, c = a.controls; c.teleport(0, 32.5, Math.PI); c.walkTo(0, 31); // builds the grid

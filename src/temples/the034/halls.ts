@@ -103,6 +103,7 @@ export const HALL_STRUCTURES: StructureDef[] = [
   // 素食堂 vegetarian dining hall (五觀堂): long tables, bowls and chopsticks at every place
   hall(F, '素食堂', { h: 4.4, dougong: false, tileEnds: 'shou' }),
   inside(F, 'furnishing', 0, 0, { kind: 'dining', w: F.w, d: F.d, id: 'diningRoom' }),
+  inside(F, 'duellingChefs', 0, -3.3, { id: 'chefs' }),
 
   // 客堂 guest hall: the guest master's desk and register, chairs and tea tables for guests
   hall(G, '客堂', { h: 4.2, dougong: false }),
