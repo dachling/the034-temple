@@ -146,6 +146,10 @@ export async function familyChecks({ visitor, check, until, T, BASE, restart, sn
   check('Family gathering: both meditate in the pavilion through the group session, each on their own seat', sat.every((x) => x.id === 'group') && apart > 1 && apart < 6, JSON.stringify({ sat, apart }));
   await snap(A.page, 'meditate');
   await T(A.page, () => window.__t034.runner.stop(true)); await T(B.page, () => window.__t034.runner.stop(true));
+  // the news of the session may come after the member pressed "Come": they join when it does
+  await until(() => T(B.page, () => window.__t034.runner.state === 'idle'), 20000, 200); const s0 = await T(B.page, () => { const a = window.__t034, s = { kind: 'meditate', startedAt: a.net.serverNow(), duration: 180 }; a.session = null; a.joinSession(60000); return { s, state: a.runner.state }; });
+  await new Promise((r) => setTimeout(r, 900)); await T(B.page, (s) => { window.__t034.session = s; }, s0.s); const heard = !!(await until(() => T(B.page, () => window.__t034.runner.spec?.id === 'group'), 40000, 200));
+  check('Family gathering: a member whose news comes late still joins the group session', s0.state === 'idle' && heard, JSON.stringify({ state: s0.state, heard })); await T(B.page, () => window.__t034.runner.stop(true));
   await act(A.page, 'family:gather'); await tap(A.page, '[data-g=photo]');
   await until(() => B.page.evaluate(() => /photograph/.test(document.querySelector('#home-card').textContent)), 15000); await tap(B.page, '#home-card [data-b=come]');
   await until(async () => (await T(A.page, () => [...window.__t034.peers.values()].every((p) => p.av.root.position.distanceTo(window.__t034.controls.pos) < 3))), 20000, 300);

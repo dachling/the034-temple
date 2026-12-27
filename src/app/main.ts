@@ -10,6 +10,7 @@ import { SPIRIT_UI, spiritSouls, spiritWords } from '../temples/the034/spirits';
 import { GoldenWave, SupportStands } from '../engine/supportstands';
 import { SUPPORT, SUPPORT_UI, THANKS, supportMoney, supportReady, type ThanksId } from '../temples/the034/support';
 import { LittleSprites, type SpriteId } from '../engine/sprites';
+import { ClearView } from '../engine/clearview';
 import { SPRITE_HOMES, SPRITE_NAMES, SPRITE_NOTES, SPRITE_UI } from '../temples/the034/sprites';
 import { BreathGuide, breathAt, breathWord } from '../engine/breath';
 import { ACT, hash, mind } from '../engine/minds';
@@ -621,7 +622,7 @@ class App {
     return {
       world: this.world, controls: this.controls, runner: this.runner, sound: this.sound, net: this.net,
       renderer: this.renderer, camera: this.camera, garden: this.garden, companion: this.companion,
-      coop: () => this.coop, joinSession: () => this.joinSession(),
+      coop: () => this.coop, joinSession: (wait?: number) => this.joinSession(wait),
       me: () => this.me, name: () => prefs.name, quality: () => prefs.quality, reduced: () => reducedMotion.matches,
       zone: () => this.zone, here: () => this.here, peers: () => [...this.peers].map(([id, p]) => ({ id, state: p.state, av: p.av })),
       $, esc, toast, modal: (html: string) => this.modal(html), closeModal: () => this.closeModal(),
@@ -726,22 +727,31 @@ class App {
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-sp]').forEach((b) => (b.onclick = () => { this.closeModal(); this.visitSprite(b.dataset.sp as SpriteId); }));
   }
   /** a close look at the group after the visitor chose it; moving, looking round, or the end of the time gives the view back */
-  spriteOwn: { t: number; id: SpriteId; yaw: number; pitch: number; a: number } | null = null; private spriteLook = new THREE.Vector3(); private spriteEye = new THREE.Vector3();
+  spriteOwn: { t: number; id: SpriteId; yaw: number; pitch: number; a: number; up: number; far: number; next: number; cut: boolean } | null = null; private spriteLook = new THREE.Vector3(); private spriteEye = new THREE.Vector3(); private sight = new ClearView();
   updateSpriteView(dt: number) {
     const o = this.spriteOwn; if (!o) return; o.t += dt; const c = this.controls, g = this.sprites.groups.find((q) => q.home.id === o.id)!;
     if (o.t > 14 || !prefs.showSprites || (o.t > 0.5 && c.speed > 0.3) || Math.abs(c.camYaw - o.yaw) > 0.05 || Math.abs(c.camPitch - o.pitch) > 0.05) { this.spriteOwn = null; return; }
-    const m = g.mid, r = g.home.air ? 2 : 1.35, eye = this.spriteEye, look = this.spriteLook, k = o.t < dt * 1.5 ? 1 : Math.min(1, dt * 2);
-    // from the side it has, or the nearest side with nothing in between
-    const blocked = (a: number) => [0.35, 0.7, 1.05].some((q) => { const x = m.x + Math.sin(a) * r * q, z = m.z + Math.cos(a) * r * q, [bx, bz] = this.world.collide(x, z, 0.28); return Math.hypot(bx - x, bz - z) > 0.03; });
-    if (g.home.water === undefined && blocked(o.a)) for (let i = 1; i < 16; i++) { const a = o.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.393; if (!blocked(a)) { o.a = a; break; } }
-    const dx = Math.sin(o.a), dz = Math.cos(o.a);
-    look.lerp(new THREE.Vector3(m.x, m.y + 0.1, m.z), k); eye.lerp(new THREE.Vector3(m.x + dx * r, m.y + (g.home.air ? 0.25 : 0.55), m.z + dz * r), k); this.camera.position.copy(eye); this.camera.lookAt(look); this.camera.updateMatrixWorld();
+    const m = g.mid, r = g.home.air ? 2 : 1.35, look = this.spriteLook, eye = this.spriteEye;
+    const place = (a: number, up: number, far: number) => { const x = m.x + Math.sin(a) * r * far, z = m.z + Math.cos(a) * r * far; return new THREE.Vector3(x, Math.max(m.y + (g.home.air ? 0.25 : 0.55) + up, this.world.groundY(x, z) + 0.3), z); };
+    // twice a second: how much of the group can be seen from here, and would another side, or a higher place, show more of it?
+    if (g.near && o.t >= o.next) {
+      const first = o.next === 0; o.next = o.t + 0.5; this.sight.moving(this.world.scene, m, 6, this.me.root);
+      const seen = (a: number, up: number, far: number) => { const e = place(a, up, far), to = new THREE.Vector3(m.x, m.y + 0.1, m.z).sub(e).normalize(), v = new THREE.Vector3(); if (!this.sight.roomy(e.x, e.y, e.z)) return -1; let k = 0; for (const q of g.members) { v.set(q.at.x, q.at.y + 0.1, q.at.z).sub(e); const d = v.length(); if (d > 0.35 && v.dot(to) / d > 0.87 && this.sight.clear(e, q.at.x, q.at.y + 0.1, q.at.z)) k++; } return k / g.members.length; };
+      const now = seen(o.a, o.up, o.far); let best = now, to: [number, number, number] | null = null;
+      if (first || now < 0.6) for (const [up, far] of [[0, 1], [0, 1.5], [0.6, 1.2], [1.3, 1.1]]) for (let i = 0; i < 16; i++) { const a = o.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.393, k = seen(a, up, far) - Math.ceil(i / 2) * 0.01 - up * 0.08; if (k > best + (first ? 0 : 0.2)) { best = k; to = [a, up, far]; } }
+      if (to) { o.cut = first || Math.abs(to[0] - o.a) > 0.6; [o.a, o.up, o.far] = to; }
+    }
+    // a glide for a small step; a cut for a big one, so that the camera never travels through what was in the way
+    const k = o.next === 0 || o.cut ? 1 : Math.min(1, dt * 2); o.cut = false;
+    look.lerp(new THREE.Vector3(m.x, m.y + 0.1, m.z), k); eye.lerp(place(o.a, o.up, o.far), k); this.camera.position.copy(eye); this.camera.lookAt(look); this.camera.updateMatrixWorld();
   }
   /** stand a few steps from a group, on the side with the most room, looking down at it */
   visitSprite(id: SpriteId) {
     prefs.showSprites = true; const h = SPRITE_HOMES.find((q) => q.id === id)!, [x, z] = this.sprites.spot(id, this.net.serverNow() / 1000 + 1); let to = h.view;
     if (!to) { let best = Infinity; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, d = h.air ? 2.6 : 1.7, wx = x + Math.sin(a) * d, wz = z + Math.cos(a) * d, [cx, cz] = this.world.collide(wx, wz), [bx, bz] = this.world.collide(x + Math.sin(a) * (d + 2.4), z + Math.cos(a) * (d + 2.4)), off = Math.hypot(cx - wx, cz - wz) * 4 + Math.hypot(bx - x - Math.sin(a) * (d + 2.4), bz - z - Math.cos(a) * (d + 2.4)) + Math.abs(this.world.groundY(wx, wz) - this.world.groundY(x, z)); if (off < best - 0.01) { best = off; to = [cx, cz]; } } }
-    const c = this.controls; c.teleport(to![0], to![1], Math.atan2(x - to![0], z - to![1])); c.camYaw += 0.5; c.camPitch = h.air ? 0.2 : 0.42; c.dist = 2.6; this.spriteOwn = { t: 0, id, yaw: c.camYaw, pitch: c.camPitch, a: Math.atan2(c.pos.x - x, c.pos.z - z) }; toast('🌱 ' + L(SPRITE_NAMES[id]) + ' · ' + L(SPRITE_NOTES[id]), 6000);
+    const c = this.controls; c.teleport(to![0], to![1], Math.atan2(x - to![0], z - to![1])); c.camYaw += 0.5; c.camPitch = h.air ? 0.2 : 0.42; c.dist = 2.6; this.spriteOwn = { t: 0, id, yaw: c.camYaw, pitch: c.camPitch, a: Math.atan2(c.pos.x - x, c.pos.z - z), up: 0, far: 1, next: 0, cut: true };
+    const xs = h.loop.map((q) => q[0]), zs = h.loop.map((q) => q[1]), wide = h.wide + 3.2, y = this.world.groundY(x, z); this.sight.still(this.world.scene, new THREE.Box3(new THREE.Vector3(Math.min(...xs) - wide, y - 0.6, Math.min(...zs) - wide), new THREE.Vector3(Math.max(...xs) + wide, y + 4.2, Math.max(...zs) + wide)));
+    toast('🌱 ' + L(SPRITE_NAMES[id]) + ' · ' + L(SPRITE_NOTES[id]), 6000);
   }
   /** the change belongs to the shared clock; automated browsers see it only when they ask */
   spiritsAuto = !(navigator as Navigator & { webdriver?: boolean }).webdriver;
@@ -997,7 +1007,9 @@ class App {
     this.me.speed = this.runner.state === 'running' ? 0 : c.speed;
     if (this.me.speed > 0.2 && this.me.pose !== 'idle' && this.runner.state !== 'running') this.me.setPose('idle');
     this.me.update(dt, now);
-    this.me.root.visible = !c.firstPerson;
+    this.me.root.visible = !c.firstPerson && !this.spriteOwn;
+    // a card that nobody asked for waits until the scene, or the close look, is over
+    const zone = this.thanksOwn && zoneBy(THANKS.find((q) => q.id === this.thanksOwn!.id)!.zone); this.home.hold(!!this.spriteOwn || !!(zone && Math.hypot(c.pos.x - zone.stand![0], c.pos.z - zone.stand![1]) < 8));
     this.me.showLabel(prefs.showNames && this.camera.position.distanceTo(c.pos) > 5.5);
     for (const p of this.peers.values()) {
       p.av.root.position.lerp(p.tgt, Math.min(1, dt * 8));
@@ -1672,7 +1684,7 @@ class App {
       this.closeModal();
       if (this.net.status !== 'online') { toast(t('net.needOnline')); return this.startMeditation(Number(b.dataset.g) * 60); }
       this.net.send({ t: 'act', k: 'session', d: { kind: 'meditate', duration: Number(b.dataset.g) * 60 } });
-      setTimeout(() => this.joinSession(), 400);
+      setTimeout(() => this.joinSession(20000), 400);
     }));
   }
 
@@ -1699,10 +1711,10 @@ class App {
     });
   }
 
-  joinSession() {
-    const s = this.session; if (!s) return;
-    const left = (s.startedAt + s.duration * 1000 - this.net.serverNow()) / 1000;
-    if (left < 5) return;
+  /** `wait`: how long (ms) to wait for the news that the session has begun, which can come after the visitor's own "Come"; walking off, or starting something else, ends the wait */
+  joinSession(wait = 0) {
+    const s = this.session, left = s ? (s.startedAt + s.duration * 1000 - this.net.serverNow()) / 1000 : 0;
+    if (!s || left < 5) { const from = this.controls.pos.clone(); if (wait > 0) setTimeout(() => { if (this.runner.state === 'idle' && Math.hypot(this.controls.pos.x - from.x, this.controls.pos.z - from.z) < 0.3) this.joinSession(wait - 200); }, 200); return; }
     if (s.kind === 'chant') { this.toggleChant(true); return; }
     this.startMeditation(left, 'group', Math.max(0, s.duration - left));
     this.renderSession();

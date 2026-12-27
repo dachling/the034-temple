@@ -171,7 +171,7 @@ export function family(h: HomeHost): Feature {
     const { i, n } = order(), s = gatherSeat(i, n); h.goTo(s.at[0], s.at[1], s.yaw, { yaw: s.yaw + Math.PI, pitch: 0.2, dist: 3.6 });
     if (what === 'sit') { h.runner.start({ id: 'sit', title: t('fam.gather.sit'), pose: 'sit', status: () => t('fam.sitting') }); return; }
     if (mine) h.net.send({ t: 'act', k: 'session', d: { kind: 'meditate', duration: minutes * 60 } });
-    setTimeout(() => h.joinSession(), mine ? 500 : 50);
+    setTimeout(() => h.joinSession(20000), mine ? 500 : 50);
   };
   /** the temple's camera when it is there; otherwise one plain picture, made and kept on this device */
   const take = () => {

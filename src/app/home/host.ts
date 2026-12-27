@@ -32,7 +32,7 @@ export interface HomeHost {
   /** Lamps Together, laps and bows (src/app/coop.ts) */
   coop: () => Coop;
   /** join the group session running in this room (meditation or chanting) */
-  joinSession: () => void;
+  joinSession: (wait?: number) => void;
   me: () => Avatar; name: () => string; quality: () => Quality; reduced: () => boolean;
   zone: () => ZoneDef | null; here: () => RoomHere | null;
   peers: () => { id: string; state: PeerState; av: Avatar }[];

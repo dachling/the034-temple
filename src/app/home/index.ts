@@ -49,8 +49,11 @@ export class Home {
     const c = id ? this.cards.find((x) => x.id === id) : this.cards[0]; if (!c) return;
     this.cards = this.cards.filter((x) => x !== c); c.onClose?.(); this.draw();
   }
+  private held = false;
+  /** while something is playing, only a card the visitor asked for is shown; the others wait their turn */
+  hold(on: boolean) { if (on === this.held) return; this.held = on; this.draw(); }
   private draw() {
-    const c = this.cards[0], b = this.box, e = this.host.esc;
+    const c = this.held ? this.cards.find((x) => x.now) : this.cards[0], b = this.box, e = this.host.esc;
     b.hidden = !c; if (!c) { b.innerHTML = ''; b.dataset.card = ''; return; }
     if (b.dataset.card === c.id && b.dataset.title === c.title + (c.text ?? '')) return;
     b.dataset.card = c.id; b.dataset.title = c.title + (c.text ?? '');
