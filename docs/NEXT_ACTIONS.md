@@ -133,6 +133,8 @@ Engineering rules learned the hard way:
 
 **Live 2026-12-26 18:47 MYT at 0bdb8b1 (CI #71 green): ten dark spirits, rainbow dome, eight giants, 36 guests with minds and spells.** Suite 287 checks.
 
+**Live since 2026-12-27, 15:11** (GitHub test run 78, commit 5f024e9): the 18-task work, animals taking human form, chefs, bamboo duel, 神農 and butterflies, and the new lotus pond. **On branch `support-website`, tested 443/443, not published**: ten groups of little sprites and the free contribution scenes (payments on standby); waiting for the owner's yes. The rest of this paragraph is the state before that.
+
 **Live since 2026-12-27** (GitHub test run 73, commit 654ad61): the statues, halls, flying animals and sweeping monk, with a breathing sound in place of the voice. **On branch `lingshan-home`, not published**: the 18-task work (17 built; the privacy page waits for the operator name and contact email) and the animals that take human form; 429 checks pass on the build PC. It needs the owner's yes before it goes to `main`. More than one session pushes to `main`: fetch and merge first.
 
 **Next engineering work**: keep under 1,000 calls; next cuts if scenery grows: pond (about 109 calls), waterfall (50), pet/NPC groups (about 12 each). Profile with world group names (`drawprofile.mjs`). KI-20 (low).
