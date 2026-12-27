@@ -32,6 +32,9 @@ async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, he
   const ctx = await browser.newContext(ctxOpts);
   ctx.setDefaultTimeout(90000); // CI's software renderer can keep a page busy past Playwright's 30 s (CI #67: a second visitor's name field)
   const page = await ctx.newPage();
+  // The temple's own time advances by at most a tenth of a second per picture drawn. On the CI's slow software renderer a pause of half a second may
+  // see no picture at all, so there a pause also waits for the pictures it stands for (at most 2.5 s more; whole-second polling loops are left alone).
+  if (process.env.CI) { const pause = page.waitForTimeout.bind(page); page.waitForTimeout = async (ms) => { await pause(ms); if (ms !== 1000) await Promise.race([page.evaluate((n) => new Promise((done) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : done()); f(); }), Math.ceil(ms / 100) + 1).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); }; }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // 4xx responses are deliberately provoked by the negative security tests
@@ -405,8 +408,7 @@ try {
   check('Multiplayer: greeting bubble appears for others', bubble >= 2, `sprites=${bubble}`);
   const bId = await T(B.page, () => window.__t034.net.id);
   await T(A.page, (to) => window.__t034.net.send({ t: 'act', k: 'gift', d: { to, item: 'tea' } }), bId);
-  await B.page.waitForTimeout(800);
-  check('Multiplayer: tea gift received', /offered you a cup of tea/.test(await B.page.textContent('#toasts')));
+  check('Multiplayer: tea gift received', !!(await until(async () => /offered you a cup of tea/.test(await B.page.textContent('#toasts')), 15000, 200)));
   await snap(A.page, `${SHOTS}/multiplayer.png`);
   const counts = await A.page.textContent('#visitor-count');
   check('Multiplayer: live visitor count shown', /2/.test(counts), counts);
@@ -778,8 +780,7 @@ try {
   let near = null;
   await until(async () => { near = await T(A.page, (i) => window.__t034.world.fauna.reacting().find((r) => r.i === i) ?? null, deer.i); return near && near.st > 0.5; }, 15000);
   await T(A.page, () => window.__t034.controls.teleport(0, 60, Math.PI));
-  await A.page.waitForTimeout(2500);
-  const after = await T(A.page, (i) => window.__t034.world.fauna.animals[i].st, deer.i);
+  let after = 1; await until(async () => { after = await T(A.page, (i) => window.__t034.world.fauna.animals[i].st, deer.i); return near && after < near.st - 0.1; }, 30000);
   check('Living world: a deer moves away from a visitor who comes close, then settles back', !!near && near.st > 0.5 && after < near.st, JSON.stringify({ near, after: +after.toFixed(2) }));
   await snap(A.page, `${SHOTS}/fauna-pond.png`);
 
