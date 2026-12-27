@@ -1639,11 +1639,14 @@ try {
       await T(F.page, (id) => window.__t034.wonders.force(id), id);
       const seen = await until(() => T(F.page, (id) => (window.__t034.wonders.info().seen[id]?.n ?? 0) >= 1 && window.__t034.wonders.fx.items[id].level >= 1, id), 60000, 400);
       await frames();
-      const on = await callsNow();
+      // the wonder's own cost, measured in one instant (render with it, then without it), so visitors and animals
+      // walking into view during the slow fade-in on CI do not count against it
+      const { on, off } = await T(F.page, (id) => { const a = window.__t034, g = a.wonders.fx.items[id].group, r = () => { a.renderer.render(a.world.scene, a.camera); return a.renderer.info.render.calls; };
+        const on = r(), was = g.visible; g.visible = false; const off = r(); g.visible = was; return { on, off }; }, id);
       const fx = (await wi()).fx.items[id];
-      wres[id] = { seen: !!seen, base, on, meshes: fx.meshes, visible: fx.visible };
+      wres[id] = { seen: !!seen, base, on, off, meshes: fx.meshes, visible: fx.visible };
       if (id === 'apsaras') await snap(F.page, `${SHOTS}/wonder-apsaras.png`);
-      check(`Wonders: ${name} appears when forced, is witnessed and adds at most 25 draw calls`, seen && fx.visible && fx.meshes <= 6 && on - base <= 25 && on < 1000, JSON.stringify(wres[id]));
+      check(`Wonders: ${name} appears when forced, is witnessed and adds at most 25 draw calls`, seen && fx.visible && fx.meshes <= 6 && on - off <= 25 && on < 1000, JSON.stringify(wres[id]));
     }
     await T(F.page, () => window.__t034.wonders.force(null));
     const hid = await allHidden(); await frames();
