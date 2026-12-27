@@ -943,6 +943,21 @@ try {
     });
     const t0 = await T(A.page, () => window.__t034.world.apis.bambooDuel.see().at); const flows = await until(async () => (await T(A.page, () => window.__t034.world.apis.bambooDuel.see().at)) !== t0, 30000, 300);
     check('Bamboo forest: two swordsmen on the bending bamboo and four green guardians play their friendly bout, feet never through the ground', grove.n === 8 && grove.people === 6 && grove.named && grove.ordered && grove.low > -0.05 && grove.high > 5 && grove.bend > 3 && grove.near > 0.4 && grove.guards < 0.1 && flows, JSON.stringify(grove));
+    // the Field of Merit: 神農 with his story, and many butterflies that stay over the garden, each a different place a moment later
+    await teleport(A.page, 'garden'); await until(async () => (await state(A.page)).zone === 'garden', 20000);
+    const meadow = await T(A.page, () => { const a = window.__t034, w = a.world, L = w.apis.butterflies.list(), o = w.apis.butterflies.origin(), S = w.scene.getObjectByName('shennong'); window.__fly = L.map((f) => f.at.toArray());
+      const P = L.map((f) => f.at.clone().add(o)); return { n: L.length, kinds: new Set(L.map((f) => f.colour.getHex())).size, inside: P.filter((p) => p.x > 48 && p.x < 70 && p.z > 44 && p.z < 65).length, low: +Math.min(...P.map((p) => p.y - w.groundY(p.x, p.z))).toFixed(2), man: !!S && S.getWorldPosition(P[0].clone()).toArray().every(Number.isFinite), closed: Math.hypot(...w.collide(59, 60.1).map((v, i) => v - [59, 60.1][i])) > 0.8 }; });
+    const flit = await until(() => T(A.page, () => window.__t034.world.apis.butterflies.list().filter((f, i) => Math.hypot(...f.at.toArray().map((v, k) => v - window.__fly[i][k])) > 0.3).length > 30), 40000, 400);
+    await clickAction(A.page, 'legend'); const tale = await until(() => T(A.page, () => document.querySelector('#modal-body .legend[data-legend="garden"]')?.textContent.length > 300), 60000, 300); await A.page.keyboard.press('Escape');
+    check('Field of Merit: Shennong stands in the garden with his story, among many butterflies of many colours', meadow.n >= 40 && meadow.kinds >= 7 && meadow.inside === meadow.n && meadow.low > 0.05 && meadow.man && meadow.closed && flit && tale, JSON.stringify({ ...meadow, flit, tale }));
+    // the Lotus Pond: koi in the water, a bridge one can walk to the pavilion, and railings and banks that keep visitors dry
+    const pool = await T(A.page, () => { const w = window.__t034.world, K = w.apis.pond.koi(), [cx, cz] = w.cfg.pondCenter, wet = [];
+      const go = (x, z, tx, tz) => { for (let i = 0; i < 260; i++) { const d = Math.hypot(tx - x, tz - z); if (d < 0.1) break; [x, z] = w.collide(cx + x + ((tx - x) / d) * 0.1, cz + z + ((tz - z) / d) * 0.1).map((v, k) => v - [cx, cz][k]); } return [x, z, w.groundY(cx + x, cz + z)]; };
+      let at = [4, -13]; for (const q of [[4, -9], [4, -4], [0, -4], [-1.8, -4]]) at = go(at[0], at[1], q[0], q[1]); const deck = at[2], arrived = Math.hypot(at[0] + 1.8, at[1] + 4);
+      for (const s of [[4, -8], [4, -4], [1, -4], [-1.6, -4], [-4.4, -4]]) for (let k = 0; k < 16; k++) { const e = go(s[0], s[1], s[0] + Math.sin(k * 0.3927) * 7, s[1] + Math.cos(k * 0.3927) * 7); if (e[2] < 0.2 && Math.hypot(e[0], e[1]) < 10.3) wet.push(['deck', k]); }
+      for (let k = 0; k < 48; k++) { const a = (k / 48) * 6.283, e = go(Math.sin(a) * 13, Math.cos(a) * 13, Math.sin(a + 0.3) * 2, Math.cos(a + 0.3) * 2); if (e[2] < 0.2 && Math.hypot(e[0], e[1]) < 10.3) wet.push(['bank', k]); }
+      return { koi: K.length, kinds: new Set(K.map((f) => f.kind)).size, swim: K.every((f) => Math.hypot(f.at.x, f.at.z) < 10.6 && f.at.y < -0.25), deck, arrived: +arrived.toFixed(2), wet }; });
+    check('Lotus Pond: koi of many kinds swim under the water; the bridge leads to the pavilion, and nobody can fall in', pool.koi >= 30 && pool.kinds >= 7 && pool.swim && pool.deck > 0.7 && pool.arrived < 0.3 && !pool.wet.length, JSON.stringify(pool));
     // walkable: the path-finder reaches every new hall from the incense courtyard (through the new wall gates)
     const reach = await T(A.page, () => {
       const a = window.__t034, c = a.controls; c.teleport(0, 32.5, Math.PI); c.walkTo(0, 31); // builds the grid

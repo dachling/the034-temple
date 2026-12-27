@@ -529,7 +529,7 @@ class App {
     this.sky = new SkyBeasts(); this.sky.names((id) => L(CFG.sky[id])); this.world.scene.add(this.sky.group);
     // the animals' human forms: fewer at once on a simple device
     this.spirits = new Spirits({ low: 2, medium: 5, high: 7 }[this.world.settings.quality]); this.world.scene.add(this.spirits.group);
-    this.spirits.sources = spiritSouls({ fauna: this.world.fauna, pets: this.pets, pals: this.pals, sky: this.sky, scene: this.world.scene, guests: this.guests, swarm: this.world.apis.butterflies, on: { guests: () => prefs.showGuests, sky: () => prefs.showSky } });
+    this.spirits.sources = spiritSouls({ fauna: this.world.fauna, pets: this.pets, pals: this.pals, sky: this.sky, scene: this.world.scene, guests: this.guests, swarm: this.world.apis.butterflies, pond: this.world.apis.pond, on: { guests: () => prefs.showGuests, sky: () => prefs.showSky } });
     this.spirits.onBubble = (n) => spiritWords(n, lang()); this.spirits.onChime = (p, up) => this.sound.chime(p, up);
     this.corner = new FestiveCorner(CORNER.x, this.world.groundY(CORNER.x, CORNER.z), CORNER.z, CORNER.yaw);
     this.world.scene.add(this.corner.root); this.world.colliders.push({ x: CORNER.x, z: CORNER.z, r: CORNER.r });

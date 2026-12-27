@@ -160,7 +160,7 @@ export class World {
     const total = this.cfg.structures.length;
     for (const def of this.cfg.structures) {
       yield (done++ / total) * 0.9; // the merge at the end takes about a tenth
-      const b = buildStructure(def, def.type === 'trees' ? { season: this.season, n: this.settings.quality === 'low' ? 140 : this.settings.quality === 'medium' ? 260 : 420 }
+      const b = buildStructure(def, def.type === 'pond' || def.type === 'butterflies' ? { quality: this.settings.quality } : def.type === 'trees' ? { season: this.season, n: this.settings.quality === 'low' ? 140 : this.settings.quality === 'medium' ? 260 : 420 }
         : def.type === 'gardenTrees' || def.type === 'wishTree' ? { season: this.season, quality: this.settings.quality } : {});
       this.colliders.push(...b.colliders);
       if (b.floors) this.floors.push(...b.floors);

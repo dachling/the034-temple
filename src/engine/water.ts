@@ -15,6 +15,9 @@ const WRAP = Math.PI * 2 * 50;
 /** Opaque water for the stone lotus pools (one shared material instead of one per pool). */
 export const POOL_WATER = new THREE.MeshStandardMaterial({ color: 0x3f8a96, roughness: 0.08, metalness: 0.2 });
 
+/** Clear water over the Lotus Pond's stones, so that the koi and the reflections show. */
+export const POND_WATER = new THREE.MeshStandardMaterial({ color: 0x1d4a55, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.3 });
+
 export interface WaterBody { x: number; z: number; r: number; y: number; fall?: boolean }
 
 const U = {
@@ -88,7 +91,7 @@ export class Water {
 
   constructor(quality: Quality) {
     this.stats.low = quality === 'low';
-    for (const m of [M.water, POOL_WATER]) patch(m, this.stats.low);
+    for (const m of [M.water, POOL_WATER, POND_WATER]) patch(m, this.stats.low);
   }
 
   /** Find every water surface in the built scene (pond, waterfall pool, lotus pools) and hook food ripples onto the pond. */
@@ -97,7 +100,7 @@ export class Water {
     scene.updateMatrixWorld(true);
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (!m.isMesh || (m.material !== M.water && m.material !== POOL_WATER)) return;
+      if (!m.isMesh || (m.material !== M.water && m.material !== POOL_WATER && m.material !== POND_WATER)) return;
       if (m.material === POOL_WATER && m.parent?.name === 'static') {
         // the lotus pools were merged into one mesh: split it back into its separate rectangles by position
         this.bodies.push(...poolsOf(m.geometry));

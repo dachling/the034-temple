@@ -4,6 +4,7 @@ import type { Companions } from '../../engine/companions';
 import { COATS } from '../../engine/companions';
 import type { Fauna, FaunaSpecies } from '../../engine/fauna';
 import type { Flutter } from '../../engine/butterflies';
+import type { PondKoi } from '../../engine/lotuspond';
 import type { Lang } from '../../engine/types';
 import type { PetDef, Pets } from '../../engine/pets';
 import type { SkyBeastId, SkyBeasts } from '../../engine/skybeasts';
@@ -64,6 +65,8 @@ export interface SpiritHosts {
   guests: { def: { id: string; sky?: number }; av: { root: THREE.Object3D; isFar: boolean; built: boolean; mount?: { g: THREE.Object3D }; ride?: { kind: string; tint: [number, number] } } }[];
   /** the many butterflies of the Field of Merit (engine/butterflies.ts) */
   swarm?: Record<string, (...a: any[]) => unknown>;
+  /** the koi of the Lotus Pond (engine/lotuspond.ts) */
+  pond?: Record<string, (...a: any[]) => unknown>;
   on: { guests: () => boolean; sky: () => boolean };
 }
 const seen = (o: THREE.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -88,7 +91,9 @@ export function spiritSouls(h: SpiritHosts): (() => Soul[])[] {
   const rides = () => h.guests.filter((g) => g.av.built && g.av.mount && g.av.ride).map((g): Soul => ({ id: 'ride-' + g.def.id, ...RIDE[g.av.ride!.kind](...g.av.ride!.tint), range: 24, mode: 'beside', air: !!g.def.sky, body: () => g.av.mount!.g, read: (s) => { if (!h.on.guests() || g.av.isFar || !seen(g.av.root)) return false; from(g.av.root, s); return true; } }));
   const swarm = once(() => { const B = h.swarm; if (!B) return []; const o = B.origin() as THREE.Vector3;
     return (B.list() as Flutter[]).map((f): Soul => ({ id: `meadow${f.id}`, ...WILD.butterfly(f.colour.getHex()), range: 15, mode: 'hover', colour: f.colour, shape: () => B.geometry() as THREE.BufferGeometry, hide: (on) => { f.away = on; }, read: (s) => { s.p.copy(f.at).add(o); s.q.copy(f.rot); s.yaw = yawOf(s.q); s.scale = f.scale; return true; } })); });
-  return [wild, pets, pals, sky, story, rides, swarm];
+  const pond = once(() => { const B = h.pond; if (!B?.koi) return []; const o = B.origin() as THREE.Vector3;
+    return (B.koi() as PondKoi[]).map((f): Soul => ({ id: `pondkoi${f.id}`, ...WILD.koi(f.colour.getHex()), range: 22, mode: 'float', colour: f.colour, shape: () => B.koiShape() as THREE.BufferGeometry, hide: (on) => { f.away = on; }, read: (s) => { s.p.copy(f.at).add(o); s.q.copy(f.rot); s.yaw = f.yaw; s.scale = f.scale; return true; } })); });
+  return [wild, pets, pals, sky, story, rides, swarm, pond];
 }
 
 const W = (en: string, zhs: string, zht: string, ms: string, ko: string, ja: string): Record<Lang, string> => ({ en, 'zh-Hans': zhs, 'zh-Hant': zht, ms, ko, ja });

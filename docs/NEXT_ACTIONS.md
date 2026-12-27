@@ -30,6 +30,11 @@ Standing decisions by the owner. A new session on another computer must follow t
 | 2026-12-26 | **扫地僧** in the Scripture Library: sweeps and shows at least 20 kung fu forms (27 built). |
 | 2026-12-26 | **New hall 關帝殿** for 關聖帝君 with 周倉, 關平 and his horse 赤兔. |
 | 2026-12-26 | **Animals take human form**: from time to time every living animal turns into a figure of light, then a small human with its own ears, horns, tail or wings, then back. Built in `child.ts`, `spirits.ts` and `temples/the034/spirits.ts`; stone lions and the animals of hall statues do not change. |
+| 2026-12-27 | **Two duelling chefs** in the vegetarian dining hall (owner's pictures): friendly, no knives, vegetarian food, original faces. |
+| 2026-12-27 | **Bamboo forest sword scenes**: original scenes in the spirit of two films the owner linked; no film footage, names or likenesses. |
+| 2026-12-27 | **神農 and many butterflies** in the Field of Merit garden, all year round. His story says plainly that he comes from Chinese tradition, not Buddhist scripture. |
+| 2026-12-27 | **Lotus Pond remade from the owner's seven pictures**: painted koi, pink and white lotus with reflections, coloured pads, and a golden-roofed pavilion reached over a white bridge. |
+| 2026-12-27 | Owner on these four: "keep doing until all test passed and launch". |
 | 2026-12-22/23 | Standing authority ("Approve all", "Proceed to do whatever necessary until full completion", "Keep going, expedite"): build, merge into `main`, push and let it deploy **once the full e2e and the draw-call sweeps pass locally**. No need to ask before each merge. |
 
 Always ask the owner first, even with that authority:

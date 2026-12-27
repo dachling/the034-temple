@@ -21,7 +21,7 @@ function shape() {
 
 export interface Flutter { id: number; at: THREE.Vector3; rot: THREE.Quaternion; scale: number; colour: THREE.Color; away: boolean }
 export function butterflies(p: Record<string, any>): Built {
-  const [ox, oz] = p.at as [number, number], hw = p.hw ?? 7, hd = p.hd ?? 6.5, rests = (p.rests ?? []) as [number, number, number, number][], N = p.n ?? 96, g = new THREE.Group(), y00 = heightAt(ox, oz); g.userData.lod = p.lod ?? 60;
+  const [ox, oz] = p.at as [number, number], hw = p.hw ?? 7, hd = p.hd ?? 6.5, rests = (p.rests ?? []) as [number, number, number, number][], N = p.n ?? (p.quality === 'low' ? 48 : 96), g = new THREE.Group(), y00 = heightAt(ox, oz); g.userData.lod = p.lod ?? 60;
   const geo = shape(), cA = new Float32Array(N * 3), cB = new Float32Array(N * 3), beat = new Float32Array(N * 4), c = new THREE.Color(), rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
   const kindOf = (i: number) => KINDS[i % 11 < 8 ? i % 11 : i % 11 === 8 ? 8 : (i * 3) % 8];
   const list: (Flutter & { seed: number[]; rest: number })[] = Array.from({ length: N }, (_, i) => { const k = kindOf(i), rest = i < rests.length ? i : -1; c.set(k.a).toArray(cA, i * 3); c.set(k.b).toArray(cB, i * 3); beat.set([rnd(i, 1) * 6.28, rest >= 0 ? 1.6 : 11 + rnd(i, 2) * 6, k.tail, k.glow ?? 0], i * 4); return { id: i, at: new THREE.Vector3(), rot: new THREE.Quaternion(), scale: k.size * (0.85 + rnd(i, 3) * 0.4), colour: new THREE.Color(k.a), away: false, rest, seed: Array.from({ length: 10 }, (_, q) => rnd(i, q + 4)) }; });

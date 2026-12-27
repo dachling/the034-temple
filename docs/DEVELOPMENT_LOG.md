@@ -208,3 +208,11 @@
 - Owner: stop saying "breathe in / hold / breathe out" aloud; use a breathing sound effect instead.
 - `src/engine/breath.ts`: speech synthesis removed. Each breath is synthesised: air drawn in through a rising filter (4 s), a quiet low hum for the hold (2 s), a longer out-breath through a falling filter (6 s). The switch is now labelled "Breathing sound" in 6 languages; the "no voice for your language" notice is gone. The on-screen phase text stays.
 - Tests: the meditation checks now log the breaths played and assert that nothing is sent to speech.
+
+## 2026-12-27: Chefs, bamboo duel, 神農 and the butterflies, a new Lotus Pond
+
+- **Bodies.** `fighter.ts`: one skinned body rig shared by the chefs (`chefs.ts`, 8 acts) and the bamboo swordsmen (`bambooduel.ts`, 8 acts, 44 s). Both play from a shared timeline.
+- **Field of Merit.** `shennong.ts` (one merged statue, two veils of light, rising motes), `butterflies.ts` (96 butterflies of 9 kinds in one draw call, 48 on low graphics; wings painted and beaten in the material). Story: `temples/the034/shennong.ts`, from 《淮南子·脩務訓》 and 《周易·繫辭下》.
+- **Lotus Pond.** `lotuspond.ts` replaces the old `pond()` builder: 56 koi of 9 kinds (30 on low) in one draw call with patterns made in the shader; lotus, pads, leaves, stems and stones instanced; reflections are mirrored copies under clear water (`POND_WATER`). About 15 draw calls instead of about 100. The pond is no longer one round collider: railings, rim and water are closed separately so that the bridge can be walked.
+- **Animal spirits.** The meadow butterflies and the pond koi also take human form.
+- **Tests.** New end-to-end checks for the chefs, the bamboo duel, the garden and the pond (nobody can walk into the water from the deck or the bank).
