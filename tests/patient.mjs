@@ -1,6 +1,17 @@
 // Playwright's mouse click waits for steady pictures, which the CI's software renderer may not give for minutes (CI #54, #55, #59, #79).
 // There, a click that times out before it was made is done inside the page instead, but only if a visitor could have made it:
 // the button must be enabled, on the screen, and not covered by anything. Otherwise the click fails as before.
+/**
+ * Two temples share one software renderer, and the second then waits minutes for its first picture (100 s even on a fast computer, CI #79, #80;
+ * 5 s when it is alone, as it is for a visitor). The pages already open stop drawing until the returned function is called; nothing else in them stops.
+ */
+export async function restOthers(browser) {
+  const pages = browser.contexts().flatMap((c) => c.pages());
+  const each = (f) => Promise.all(pages.map((p) => p.evaluate(f).catch(() => {})));
+  await each(() => { if (window.__rest) return; const draw = window.requestAnimationFrame, held = []; window.__rest = { draw, held }; window.requestAnimationFrame = (f) => { held.push(f); return 0; }; });
+  return () => each(() => { const r = window.__rest; if (!r) return; window.requestAnimationFrame = r.draw; delete window.__rest; for (const f of r.held) window.requestAnimationFrame(f); });
+}
+
 export function patientClicks(ctx, wait = 30000) {
   const open = ctx.newPage.bind(ctx);
   ctx.newPage = async () => {

@@ -14,7 +14,7 @@ import { companionChecks } from './companion.e2e.mjs';
 import { calmChecks } from './calm.e2e.mjs';
 import { joinedChecks } from './joined.e2e.mjs';
 import { familyChecks } from './family.e2e.mjs';
-import { patientClicks } from './patient.mjs';
+import { patientClicks, restOthers } from './patient.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
@@ -125,11 +125,11 @@ try {
   await T(A.page, () => { const c = window.__t034.controls; c.teleport(0, 20, Math.PI); c.walkTo(0, -12); });
   let pf = null;
   // walking is frame-stepped (max 0.1 s per frame), so at CI's ~2 fps it runs ~5x slower than real time: allow 5 min
-  for (let i = 0; i < 300; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
+  for (let i = 0; i < 500; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
   check('Controls: walking routes around the main hall', Math.hypot(pf[0], pf[1] + 12) < 1, JSON.stringify(pf.slice(0, 2).map((v) => +v.toFixed(1))));
   // regression: starting wedged in the corner between two hall walls must not stop the walk
   await T(A.page, () => { const c = window.__t034.controls; c.teleport(11.4, 8.4, Math.PI); c.walkTo(0, -12); });
-  for (let i = 0; i < 150; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
+  for (let i = 0; i < 400; i++) { await A.page.waitForTimeout(1000); pf = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!pf[2]) break; }
   check('Controls: slides out of a wall corner instead of stopping', Math.hypot(pf[0], pf[1] + 12) < 1, JSON.stringify(pf.slice(0, 2).map((v) => +v.toFixed(1))));
   await A.page.keyboard.press('v');
   check('Camera: V toggles first person', await T(A.page, () => window.__t034.controls.firstPerson));
@@ -198,7 +198,7 @@ try {
   // walk in from the reflection courtyard: the route must find the terrace steps between the balustrades
   await T(A.page, () => { const c = window.__t034.controls; c.teleport(0, -13.5, Math.PI); c.walkTo(0, -34); });
   let mh = null;
-  for (let i = 0; i < 120; i++) { await A.page.waitForTimeout(1000); mh = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!mh[2]) break; }
+  for (let i = 0; i < 320; i++) { await A.page.waitForTimeout(1000); mh = await T(A.page, () => { const c = window.__t034.controls; return [c.pos.x, c.pos.z, !!c.target]; }); if (!mh[2]) break; }
   check('Main Buddha Hall: walking from the courtyard climbs the steps into the hall', Math.hypot(mh[0], mh[1] + 34) < 1.2, JSON.stringify(mh.slice(0, 2).map((v) => +v.toFixed(1))));
   await teleport(A.page, 'mahavira');
   await until(async () => (await T(A.page, () => window.__t034.world.indoorFill.intensity)) > 0.4, 10000, 300);
@@ -404,8 +404,10 @@ try {
   await until(async () => (await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B').av.pose)) === 'meditate', 10000, 300);
   const bPose = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B').av.pose);
   check('Multiplayer: others see you meditating', bPose === 'meditate', bPose);
-  await A.page.click('#actions button[data-a="greet"]'); await A.page.click('#modal-body [data-g="1"]'); await A.page.waitForTimeout(700);
-  const bubble = await T(B.page, () => { const p = [...window.__t034.peers.values()][0]; return p.av.root.children.filter((c) => c.isSprite).length; });
+  // the bubble shows for a few seconds only: B's page itself keeps watch, so that a slow machine cannot look too early or too late
+  await T(B.page, () => { window.__bubble = 0; window.__watch = setInterval(() => { const p = [...window.__t034.peers.values()][0]; window.__bubble = Math.max(window.__bubble, p ? p.av.root.children.filter((c) => c.isSprite).length : 0); }, 100); });
+  await A.page.click('#actions button[data-a="greet"]'); await A.page.click('#modal-body [data-g="1"]');
+  const bubble = await until(async () => { const n = await T(B.page, () => window.__bubble); return n >= 2 && n; }, 30000, 300) || await T(B.page, () => window.__bubble); await T(B.page, () => clearInterval(window.__watch));
   check('Multiplayer: greeting bubble appears for others', bubble >= 2, `sprites=${bubble}`);
   const bId = await T(B.page, () => window.__t034.net.id);
   await T(A.page, (to) => window.__t034.net.send({ t: 'act', k: 'gift', d: { to, item: 'tea' } }), bId);
@@ -1253,7 +1255,7 @@ try {
 
   // ------------------------------------------------------------------ 小莲 Little Lotus guide (Phase 4)
   {
-    let G = await visitor('Lotus Tester');
+    const wake = await restOthers(browser); let G = await visitor('Lotus Tester');
     const gs = (p) => T(p, () => { const a = window.__t034; const tip = document.querySelector('#lotus-tip'); return { on: a.guide.on, shown: !document.querySelector('#lotus').hidden, model: a.lotus.group.visible, kind: tip.dataset.kind, text: tip.textContent, live: tip.getAttribute('aria-live'), saved: localStorage.getItem('t034.lotus'), focus: document.activeElement?.id || document.activeElement?.dataset?.a || '' }; });
     const g0 = await gs(G.page);
     check('Little Lotus: appears by default with a hello, in a polite live region, as a small floating model', g0.on && g0.shown && g0.model && g0.kind === 'hello' && /Little Lotus/.test(g0.text) && g0.live === 'polite', JSON.stringify(g0));
@@ -1323,7 +1325,7 @@ try {
     check('Little Lotus: cheap to draw (at most 3 draw calls and 6,000 triangles)', cost.calls >= 1 && cost.calls <= 3 && cost.tris <= 6000 && cost.total < 1000, JSON.stringify(cost));
     await snap(G.page, `${SHOTS}/little-lotus.png`);
     check('No JavaScript errors with Little Lotus', G.errors.length === 0, G.errors.join(' | '));
-    await G.ctx.close();
+    await G.ctx.close(); await wake();
   }
 
   // ------------------------------------------------------------------ accessibility basics (PL-07)
@@ -1398,7 +1400,7 @@ try {
     check('Accessibility: skip link and main landmark', skip.link === '#main' && skip.main, JSON.stringify(skip));
   }
 
-  await (await import('./support.e2e.mjs')).supportChecks({ browser, BASE, check, until });
+  { const wake = await restOthers(browser); await (await import('./support.e2e.mjs')).supportChecks({ browser, BASE, check, until }); await wake(); }
 
   // ------------------------------------------------------------------ EN-07 no-3D tour
   {
