@@ -8,7 +8,7 @@ import { SkyBeasts } from '../engine/skybeasts';
 import { Spirits } from '../engine/spirits';
 import { SPIRIT_UI, spiritSouls, spiritWords } from '../temples/the034/spirits';
 import { GoldenWave, SupportStands } from '../engine/supportstands';
-import { SUPPORT, SUPPORT_UI, THANKS, supportPreview, supportReady, type ThanksId } from '../temples/the034/support';
+import { SUPPORT, SUPPORT_UI, THANKS, supportMoney, supportReady, type ThanksId } from '../temples/the034/support';
 import { LittleSprites, type SpriteId } from '../engine/sprites';
 import { SPRITE_HOMES, SPRITE_NAMES, SPRITE_NOTES, SPRITE_UI } from '../temples/the034/sprites';
 import { BreathGuide, breathAt, breathWord } from '../engine/breath';
@@ -189,8 +189,8 @@ function refreshTexts() {
   translateDom();
   $('entry-title').textContent = L(CFG.name);
   $('entry-tagline').textContent = L(CFG.tagline);
-  // the support button exists for visitors only once the owner has connected a payment page
-  document.querySelectorAll<HTMLElement>('.support-word').forEach((w) => { w.textContent = L(SUPPORT_UI.button); }); $('entry-support').hidden = $('btn-support').hidden = !(supportReady() || supportPreview());
+  // contributing is a free click inside the temple; the entrance has the button only when there is a payment page to show
+  document.querySelectorAll<HTMLElement>('.support-word').forEach((w) => { w.textContent = L(SUPPORT_UI.button); }); $('entry-support').hidden = !supportMoney();
   $('brand-name').textContent = L(CFG.name);
   document.title = `${L(CFG.name)} · the034`;
   $<HTMLSelectElement>('entry-lang').value = lang(); $<HTMLSelectElement>('hud-lang').value = lang();
@@ -357,9 +357,9 @@ interface Peer { av: Avatar; tgt: THREE.Vector3; yaw: number; state: PeerState }
 
 const zoneBy = (id: string) => CFG.zones.find((z) => z.id === id);
 /** the money part of the support page: words, the payment company's own page, or a code to scan */
-const supportHtml = () => `<h2>❤ ${esc(L(SUPPORT_UI.button))}</h2>${supportReady() ? '' : `<p class="support-preview" role="note">${esc(L(SUPPORT_UI.preview))}</p>`}<p>${esc(L(SUPPORT_UI.intro))}</p>
+const supportHtml = () => !supportMoney() ? `<h2>❤ ${esc(L(SUPPORT_UI.button))}</h2><p>${esc(L(SUPPORT_UI.free))}</p>` : `<h2>❤ ${esc(L(SUPPORT_UI.button))}</h2>${supportReady() ? '' : `<p class="support-preview" role="note">${esc(L(SUPPORT_UI.preview))}</p>`}<p>${esc(L(SUPPORT_UI.intro))}</p>
   ${/^https:/.test(SUPPORT.link) ? `<p><a class="support-pay" href="${esc(SUPPORT.link)}" target="_blank" rel="noopener noreferrer">❤ ${esc(L(SUPPORT_UI.pay))}</a></p><p class="tiny muted">${esc(L(SUPPORT_UI.payNote))}</p>` : supportReady() ? '' : `<p><button class="support-pay" disabled>❤ ${esc(L(SUPPORT_UI.pay))}</button></p>`}
-  ${SUPPORT.qr ? `<p class="small">${esc(L(SUPPORT_UI.scan))}</p><img class="support-qr" src="${esc(SUPPORT.qr)}" alt="${esc(L(SUPPORT_UI.scan))}" width="220" height="220">` : ''}<p class="small muted">${esc(L(SUPPORT_UI.honest))}</p>`;
+  ${SUPPORT.qr ? `<p>${esc(L(SUPPORT_UI.scan))}</p><img class="support-qr" src="${esc(SUPPORT.qr)}" alt="DuitNow QR" width="260">${SUPPORT.payee ? `<p>${esc(L(SUPPORT_UI.payee))} <b>${esc(SUPPORT.payee)}</b></p>` : ''}<p><a class="support-pay" href="${esc(SUPPORT.qr)}" download="lingshan-duitnow-qr.png">⬇ ${esc(L(SUPPORT_UI.save))}</a></p><p class="small">${esc(L(SUPPORT_UI.phone))}</p>` : ''}<p class="small muted">${esc(L(SUPPORT_UI.honest))}</p>`;
 class App {
   renderer: THREE.WebGLRenderer;
   camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
@@ -687,7 +687,6 @@ class App {
   stands: SupportStands | null = null; wave: GoldenWave | null = null; thanksOwn: { id: ThanksId; t: number; step: number } | null = null; private standNear: string | null = null;
   supportNames() { this.stands?.names(prefs.showNames ? (id) => { const k = THANKS.find((q) => q.id === id)!; return k.icon + ' ' + L(k.name); } : null); }
   makeSupport() {
-    if (!supportReady() && !supportPreview()) return;
     this.stands = new SupportStands(THANKS.map((k) => { const z = zoneBy(k.zone)!, [sx, sz] = z.stand!, [fx, fz] = z.face!, l = Math.hypot(fx - sx, fz - sz) || 1, dx = (fx - sx) / l, dz = (fz - sz) / l, [x, zz] = this.world.collide(sx + dx * 0.5 - dz * 1.5, sz + dz * 0.5 + dx * 1.5, 0.35); return { id: k.id, x, y: this.world.pavedY(x, zz), z: zz, yaw: Math.atan2(sx - x, sz - zz) }; }));
     this.wave = new GoldenWave(...WARD_DOME.centre); this.world.scene.add(this.stands.group, this.wave.mesh); this.supportNames();
     this.world.colliders.push(...this.stands.places.map((q) => ({ x: q.x, z: q.z, r: 0.22 }))); this.controls.obstaclesChanged();
@@ -696,7 +695,7 @@ class App {
   }
   openSupport(first: ThanksId | null = null) {
     const list = first ? [...THANKS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : THANKS;
-    this.modal(supportHtml() + `<h3>🎁 ${esc(L(SUPPORT_UI.thanks))}</h3><p class="small muted">${esc(L(SUPPORT_UI.trust))}</p><div class="zone-list sprite-list">${list.map((k) => `<button data-thanks="${k.id}"${k.id === first ? ' class="mine"' : ''}><b>${k.icon} ${esc(L(k.name))}</b><br><span class="tiny">${esc(L(k.note))}</span></button>`).join('')}</div>`);
+    this.modal(supportHtml() + `<h3>🎁 ${esc(L(supportMoney() ? SUPPORT_UI.thanks : SUPPORT_UI.choose))}</h3>${supportMoney() ? `<p class="small muted">${esc(L(SUPPORT_UI.trust))}</p>` : ''}<div class="zone-list sprite-list">${list.map((k) => `<button data-thanks="${k.id}"${k.id === first ? ' class="mine"' : ''}><b>${k.icon} ${esc(L(k.name))}</b><br><span class="tiny">${esc(L(k.note))}</span></button>`).join('')}</div>`);
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-thanks]').forEach((b) => (b.onclick = () => { this.closeModal(); this.playThanks(b.dataset.thanks as ThanksId); }));
   }
   /** go to the scene and start it from its best moment */
@@ -706,7 +705,7 @@ class App {
     if (id === 'dome') { this.wardOwn = { at: performance.now() - (WARD_LAST - 5) * 1000, facing: Math.atan2(fx - sx, fz - sz) }; this.wardLast = -1; }
     if (id === 'duel') { this.world.apis.bambooDuel?.show(0); this.world.apis.bambooDuel?.show(-1); }
     if (id === 'sprites') { prefs.showSprites = true; this.sprites.dance(sx, sz, this.net.serverNow() / 1000, k.secs); }
-    toast('❤ ' + L(SUPPORT_UI.started), 6000); this.sound.bowl();
+    toast('❤ ' + L(supportMoney() ? SUPPORT_UI.started : SUPPORT_UI.thankFree), 6000); this.sound.bowl();
   }
   stopThanks() { const o = this.thanksOwn; if (!o) return; this.thanksOwn = null; if (o.id === 'monk') this.world.apis.sweeper?.show(-1); if (o.id === 'chefs') this.world.apis.chefs?.show(-1); if (o.id === 'dome') { this.wave?.set(-1, 0, false); this.ward.fade = 1; } if (o.id === 'sprites') this.sprites.party = null; }
   updateSupport(dt: number, now: number) {

@@ -1,4 +1,4 @@
-// "Support the website": how it looks once switched on (preview mode, which exists on localhost only), and the six thank-you scenes.
+// "Support the website": the payment page that is kept on standby (seen only in preview mode, on localhost), and the six thank-you scenes.
 export async function supportChecks({ browser, BASE, check, until }) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } }), p = await ctx.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); const T = (f, a) => p.evaluate(f, a);
   await p.addInitScript(() => { localStorage.setItem('t034.prefs', JSON.stringify({ name: 'Helper', quality: 'low' })); localStorage.setItem('t034.oriented', '1'); localStorage.setItem('t034.lotus', 'off'); });

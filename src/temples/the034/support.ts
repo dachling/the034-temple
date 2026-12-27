@@ -2,12 +2,15 @@ import type { Lang } from '../../engine/types';
 
 // "Support the website": the owner's payment page and the thank-you scenes. Everything in the temple stays free; a contribution pays for the
 // website and is never described as merit, a blessing or protection.
-/** Nothing is shown to visitors until the owner has opened an account and one of these is filled in. `link`: an https payment page run by the
- *  payment company. `qr`: a picture served by this site, such as '/support-qr.png'. No card or bank details ever pass through the temple. */
-export const SUPPORT: { link: string; qr: string } = { link: '', qr: '' };
-export const supportReady = () => /^https:\/\//.test(SUPPORT.link) || /^\/[\w./-]+$/.test(SUPPORT.qr);
-/** on the owner's own computer it can be looked at before that, with ?support=preview */
+/** STANDBY (owner, 2026-12-27): contributing is a free click that starts a scene. Nothing about money is shown until the owner says so in words
+ *  and `payments` is set to true, with a `link` (an https page run by a payment company) or a `qr` (the owner's DuitNow QR, a picture served by this
+ *  site, such as '/support-qr.png'). `payee`: the name a bank app shows for the QR, for visitors to check. No card or bank details ever pass here. */
+export const SUPPORT: { payments: boolean; link: string; qr: string; payee: string } = { payments: false, link: '', qr: '', payee: '' };
+export const supportReady = () => SUPPORT.payments && (/^https:\/\//.test(SUPPORT.link) || /^\/[\w./-]+$/.test(SUPPORT.qr));
+/** on the owner's own computer the payment page can be looked at before that, with ?support=preview */
 export const supportPreview = () => !supportReady() && ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('support') === 'preview';
+/** whether the payment words are shown at all */
+export const supportMoney = () => supportReady() || supportPreview();
 
 const W = (en: string, zhs: string, zht: string, ms: string, ko: string, ja: string): Record<Lang, string> => ({ en, 'zh-Hans': zhs, 'zh-Hant': zht, ms, ko, ja });
 export type ThanksId = 'dome' | 'monk' | 'chefs' | 'duel' | 'koi' | 'sprites';
@@ -21,12 +24,18 @@ export const THANKS: { id: ThanksId; icon: string; zone: string; secs: number; n
   { id: 'sprites', icon: '🌱', zone: 'lanterns', secs: 30, name: W('The little sprites’ dance', '小精灵的圆舞', '小精靈的圓舞', 'Tarian pari-pari kecil', '작은 정령들의 춤', '小さな精霊の輪舞'), note: W('All ten groups come and dance in rings around you.', '十群小精灵都来围着你，一圈圈地跳舞。', '十群小精靈都來圍著你，一圈圈地跳舞。', 'Kesemua sepuluh kumpulan datang menari dalam bulatan di sekeliling anda.', '열 무리가 모두 와서 당신을 둘러싸고 춤춰요.', '十組すべてが集まり、あなたを囲んで踊ります。') },
 ];
 export const SUPPORT_UI = {
+  free: W('Everything here is free. There is nothing to pay: one click is your contribution, and the temple answers with a scene.', '这里的一切都免费，不用付款。轻轻一点，就是你的一份心意，寺院会以一场演出回应你。', '這裡的一切都免費，不用付款。輕輕一點，就是你的一份心意，寺院會以一場演出回應你。', 'Semuanya percuma di sini. Tiada apa yang perlu dibayar: satu klik ialah sumbangan anda, dan kuil membalasnya dengan satu persembahan.', '이곳의 모든 것은 무료예요. 낼 돈은 없어요. 한 번의 클릭이 당신의 마음이고, 사찰은 공연으로 답해요.', 'ここではすべてが無料です。お支払いはありません。ワンクリックがあなたの気持ちとなり、寺が演出でお応えします。'),
+  choose: W('Choose a scene', '选一场演出', '選一場演出', 'Pilih satu persembahan', '공연 고르기', '演出を選ぶ'),
+  thankFree: W('Thank you for your kind support.', '感谢你的这份心意。', '感謝你的這份心意。', 'Terima kasih atas sokongan anda.', '따뜻한 마음에 감사해요.', 'あたたかいお気持ちに感謝します。'),
   button: W('Support the website', '支持网站', '支持網站', 'Sokong laman ini', '웹사이트 후원', 'サイトを支援'),
   intro: W('This temple is free and always will be. If you would like to help, a contribution pays for the server and for new things to see.', '本寺免费开放，永远如此。如果你愿意帮忙，你的支持会用于服务器和新场景的制作。', '本寺免費開放，永遠如此。如果你願意幫忙，你的支持會用於伺服器和新場景的製作。', 'Kuil ini percuma dan akan sentiasa percuma. Jika anda ingin membantu, sumbangan anda membiayai pelayan dan kandungan baharu.', '이 사찰은 언제나 무료예요. 돕고 싶으시다면, 후원금은 서버와 새로운 볼거리를 만드는 데 쓰여요.', 'この寺は無料で、これからもずっと無料です。ご支援は、サーバーと新しい見どころづくりに使われます。'),
   honest: W('It supports a website. It does not buy merit, blessings or protection, and nobody is treated differently for giving or not giving.', '这是对网站的支持，不是购买功德、祝福或保佑。给或不给，待遇都一样。', '這是對網站的支持，不是購買功德、祝福或保佑。給或不給，待遇都一樣。', 'Ia menyokong sebuah laman web, bukan membeli pahala, restu atau perlindungan. Semua orang dilayan sama, menyumbang atau tidak.', '웹사이트를 돕는 것이며, 공덕이나 축복, 가호를 사는 것이 아니에요. 후원하지 않아도 똑같이 환영받아요.', 'これはサイトへの支援で、功徳や祝福、ご加護を買うものではありません。ご支援の有無で扱いが変わることもありません。'),
   pay: W('Contribute', '前往支持', '前往支持', 'Sumbang', '후원하기', '支援する'),
   payNote: W('This opens the payment company’s own page. The temple never sees your card or bank details.', '会打开支付公司自己的页面。本寺看不到你的银行卡或账户资料。', '會打開支付公司自己的頁面。本寺看不到你的銀行卡或帳戶資料。', 'Ini membuka halaman syarikat pembayaran. Kuil tidak melihat butiran kad atau bank anda.', '결제 회사의 페이지가 열려요. 사찰은 카드나 계좌 정보를 볼 수 없어요.', '決済会社のページが開きます。寺がカードや口座の情報を見ることはありません。'),
-  scan: W('Or scan with your payment app', '或用支付应用扫码', '或用支付應用掃碼', 'Atau imbas dengan aplikasi pembayaran anda', '또는 결제 앱으로 스캔하세요', 'または決済アプリで読み取ってください'),
+  scan: W('Scan this DuitNow QR with your bank or e-wallet app, then type any amount you like.', '用银行或电子钱包应用扫描此 DuitNow 二维码，再输入你想支持的金额。', '用銀行或電子錢包應用掃描此 DuitNow 二維碼，再輸入你想支持的金額。', 'Imbas QR DuitNow ini dengan aplikasi bank atau e-dompet anda, kemudian masukkan jumlah yang anda suka.', '은행 앱이나 전자지갑 앱으로 이 DuitNow QR을 스캔하고 원하는 금액을 입력하세요.', 'この DuitNow QR を銀行または電子ウォレットのアプリで読み取り、お好きな金額を入力してください。'),
+  save: W('Save the QR', '保存二维码', '儲存二維碼', 'Simpan QR', 'QR 저장', 'QR を保存'),
+  phone: W('On this same phone? Save the QR, open your bank app’s scanner, and choose the picture from your gallery.', '就用这部手机？先保存二维码，打开银行应用的扫码功能，再从相册选取图片。', '就用這部手機？先儲存二維碼，打開銀行應用的掃碼功能，再從相簿選取圖片。', 'Guna telefon yang sama? Simpan QR, buka pengimbas aplikasi bank anda dan pilih gambar itu daripada galeri.', '지금 이 휴대폰으로 하시나요? QR을 저장한 뒤 은행 앱의 스캐너를 열고 갤러리에서 그림을 고르세요.', 'この携帯電話で支払う場合は、QR を保存し、銀行アプリの読み取り画面で写真から選んでください。'),
+  payee: W('Before you pay, check that the app shows this name:', '付款前，请确认应用显示的收款人是：', '付款前，請確認應用顯示的收款人是：', 'Sebelum membayar, pastikan aplikasi memaparkan nama ini:', '결제하기 전에 앱에 이 이름이 표시되는지 확인하세요:', 'お支払いの前に、アプリにこの名前が表示されることをご確認ください：'),
   thanks: W('Your thank-you scene', '为你准备的答谢演出', '為你準備的答謝演出', 'Persembahan terima kasih untuk anda', '감사의 공연', 'お礼の演出'),
   trust: W('After contributing, choose one below. We cannot see who has paid, so this works on trust.', '支持之后，请在下面选一场。我们看不到谁付了款，全凭信任。', '支持之後，請在下面選一場。我們看不到誰付了款，全憑信任。', 'Selepas menyumbang, pilih satu di bawah. Kami tidak dapat melihat siapa yang membayar, jadi ini berdasarkan kepercayaan.', '후원하신 뒤 아래에서 하나를 골라 주세요. 누가 결제했는지 볼 수 없어서, 믿음으로 운영해요.', 'ご支援のあと、下から一つお選びください。どなたが支払われたかは見えないため、信頼で成り立っています。'),
   started: W('Thank you for supporting the website.', '感谢你支持本网站。', '感謝你支持本網站。', 'Terima kasih kerana menyokong laman ini.', '웹사이트를 후원해 주셔서 감사해요.', 'サイトへのご支援、ありがとうございます。'),
