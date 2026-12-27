@@ -14,6 +14,7 @@ import { companionChecks } from './companion.e2e.mjs';
 import { calmChecks } from './calm.e2e.mjs';
 import { joinedChecks } from './joined.e2e.mjs';
 import { familyChecks } from './family.e2e.mjs';
+import { patientClicks } from './patient.mjs';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787';
 const SHOTS = 'tests/screenshots';
@@ -26,7 +27,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 // every page may be slow on CI's software renderer, not only the main visitors' (CI #72: a later page took over 30 s to open)
-{ const open = browser.newContext.bind(browser); browser.newContext = async (o) => { const c = await open(o); c.setDefaultTimeout(120000); return c; }; }
+{ const open = browser.newContext.bind(browser); browser.newContext = async (o) => { const c = await open(o); c.setDefaultTimeout(120000); if (process.env.CI) patientClicks(c); return c; }; }
 
 async function visitor(name, prefs = {}, ctxOpts = { viewport: { width: 1280, height: 800 } }, lang = 'en', query = '', storage = {}) {
   const ctx = await browser.newContext(ctxOpts);
