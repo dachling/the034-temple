@@ -7,6 +7,8 @@ import { Giants } from '../engine/giants';
 import { SkyBeasts } from '../engine/skybeasts';
 import { Spirits } from '../engine/spirits';
 import { SPIRIT_UI, spiritSouls, spiritWords } from '../temples/the034/spirits';
+import { LittleSprites, type SpriteId } from '../engine/sprites';
+import { SPRITE_HOMES, SPRITE_NAMES, SPRITE_NOTES, SPRITE_UI } from '../temples/the034/sprites';
 import { BreathGuide, breathAt, breathWord } from '../engine/breath';
 import { ACT, hash, mind } from '../engine/minds';
 import { Spells, type Cast } from '../engine/spells';
@@ -136,14 +138,14 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
 // ---------------------------------------------------------------------------
 /** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
-interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showSky: boolean; showSpirits: boolean; breathVoice: boolean; showWard: boolean; background?: boolean }
+interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showSky: boolean; showSpirits: boolean; showSprites: boolean; breathVoice: boolean; showWard: boolean; background?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
 /** the guardian dome covers the whole walled compound */
 const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } = { centre: [0, -3], radii: [68, 50, 96] };
 /** the Festive Corner: between the pagoda and the path to Sudhana's shrine, facing the entrance path */
 const CORNER = { x: 23.5, z: 42.3, yaw: -1.03, r: 2.9 };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showGiants: true, showSky: true, showSpirits: true, breathVoice: true, showWard: true };
+const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showGiants: true, showSky: true, showSpirits: true, showSprites: true, breathVoice: true, showWard: true };
 const prefs: Prefs = (() => {
   try {
     const p = JSON.parse(localStorage.getItem('t034.prefs') ?? '{}');
@@ -527,6 +529,7 @@ class App {
     this.world.scene.add(this.ward.group, this.spells.points);
     this.giants = new Giants((x, z) => this.world.groundY(x, z), this.world.settings.quality === 'low' ? 0.6 : 1); this.giants.names((id) => L(CFG.giants[id])); this.world.scene.add(this.giants.group);
     this.sky = new SkyBeasts(); this.sky.names((id) => L(CFG.sky[id])); this.world.scene.add(this.sky.group);
+    this.sprites = new LittleSprites(this.world, SPRITE_HOMES, this.world.settings.quality === 'low'); this.spriteNames(); this.world.scene.add(this.sprites.group);
     // the animals' human forms: fewer at once on a simple device
     this.spirits = new Spirits({ low: 2, medium: 5, high: 7 }[this.world.settings.quality]); this.world.scene.add(this.spirits.group);
     this.spirits.sources = spiritSouls({ fauna: this.world.fauna, pets: this.pets, pals: this.pals, sky: this.sky, scene: this.world.scene, guests: this.guests, swarm: this.world.apis.butterflies, pond: this.world.apis.pond, on: { guests: () => prefs.showGuests, sky: () => prefs.showSky } });
@@ -630,7 +633,7 @@ class App {
     this.me.setName(prefs.name, { self: true });
     for (const n of this.npcs) n.av.setName(L(n.def.name), { npc: true });
     for (const g of this.guests) g.av.setName(L(g.def.name));
-    this.giants?.names((id) => L(CFG.giants[id])); this.sky?.names((id) => L(CFG.sky[id]));
+    this.giants?.names((id) => L(CFG.giants[id])); this.sky?.names((id) => L(CFG.sky[id])); this.spriteNames();
     this.renderActions();
     this.renderActivity();
     this.renderRooms();
@@ -668,6 +671,30 @@ class App {
   /** `t`: seconds of animation since it began (frame time, so a slow device still gets the whole turn and follow) */
   skyOwn: { t: number; i: number; q: THREE.Quaternion } | null = null;
   spirits!: Spirits;
+  sprites!: LittleSprites;
+  spriteNames() { this.sprites?.names(prefs.showNames ? (id) => L(SPRITE_NAMES[id]) : null); }
+  openSprites() {
+    this.modal(`<h2>🌱 ${esc(L(SPRITE_UI.title))}</h2><p class="small">${esc(L(SPRITE_UI.hint))}</p><div class="zone-list sprite-list">${SPRITE_HOMES.map((h) => `<button data-sp="${h.id}"><b>${esc(L(SPRITE_NAMES[h.id]))}</b><br><span class="tiny">${esc(L(SPRITE_NOTES[h.id]))}</span></button>`).join('')}</div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-sp]').forEach((b) => (b.onclick = () => { this.closeModal(); this.visitSprite(b.dataset.sp as SpriteId); }));
+  }
+  /** a close look at the group after the visitor chose it; moving, looking round, or the end of the time gives the view back */
+  spriteOwn: { t: number; id: SpriteId; yaw: number; pitch: number; a: number } | null = null; private spriteLook = new THREE.Vector3(); private spriteEye = new THREE.Vector3();
+  updateSpriteView(dt: number) {
+    const o = this.spriteOwn; if (!o) return; o.t += dt; const c = this.controls, g = this.sprites.groups.find((q) => q.home.id === o.id)!;
+    if (o.t > 14 || !prefs.showSprites || (o.t > 0.5 && c.speed > 0.3) || Math.abs(c.camYaw - o.yaw) > 0.05 || Math.abs(c.camPitch - o.pitch) > 0.05) { this.spriteOwn = null; return; }
+    const m = g.mid, r = g.home.air ? 2 : 1.35, eye = this.spriteEye, look = this.spriteLook, k = o.t < dt * 1.5 ? 1 : Math.min(1, dt * 2);
+    // from the side it has, or the nearest side with nothing in between
+    const blocked = (a: number) => [0.35, 0.7, 1.05].some((q) => { const x = m.x + Math.sin(a) * r * q, z = m.z + Math.cos(a) * r * q, [bx, bz] = this.world.collide(x, z, 0.28); return Math.hypot(bx - x, bz - z) > 0.03; });
+    if (g.home.water === undefined && blocked(o.a)) for (let i = 1; i < 16; i++) { const a = o.a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.393; if (!blocked(a)) { o.a = a; break; } }
+    const dx = Math.sin(o.a), dz = Math.cos(o.a);
+    look.lerp(new THREE.Vector3(m.x, m.y + 0.1, m.z), k); eye.lerp(new THREE.Vector3(m.x + dx * r, m.y + (g.home.air ? 0.25 : 0.55), m.z + dz * r), k); this.camera.position.copy(eye); this.camera.lookAt(look); this.camera.updateMatrixWorld();
+  }
+  /** stand a few steps from a group, on the side with the most room, looking down at it */
+  visitSprite(id: SpriteId) {
+    prefs.showSprites = true; const h = SPRITE_HOMES.find((q) => q.id === id)!, [x, z] = this.sprites.spot(id, this.net.serverNow() / 1000 + 1); let to = h.view;
+    if (!to) { let best = Infinity; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, d = h.air ? 2.6 : 1.7, wx = x + Math.sin(a) * d, wz = z + Math.cos(a) * d, [cx, cz] = this.world.collide(wx, wz), [bx, bz] = this.world.collide(x + Math.sin(a) * (d + 2.4), z + Math.cos(a) * (d + 2.4)), off = Math.hypot(cx - wx, cz - wz) * 4 + Math.hypot(bx - x - Math.sin(a) * (d + 2.4), bz - z - Math.cos(a) * (d + 2.4)) + Math.abs(this.world.groundY(wx, wz) - this.world.groundY(x, z)); if (off < best - 0.01) { best = off; to = [cx, cz]; } } }
+    const c = this.controls; c.teleport(to![0], to![1], Math.atan2(x - to![0], z - to![1])); c.camYaw += 0.5; c.camPitch = h.air ? 0.2 : 0.42; c.dist = 2.6; this.spriteOwn = { t: 0, id, yaw: c.camYaw, pitch: c.camPitch, a: Math.atan2(c.pos.x - x, c.pos.z - z) }; toast('🌱 ' + L(SPRITE_NAMES[id]) + ' · ' + L(SPRITE_NOTES[id]), 6000);
+  }
   /** the change belongs to the shared clock; automated browsers see it only when they ask */
   spiritsAuto = !(navigator as Navigator & { webdriver?: boolean }).webdriver;
   callSpirits() { prefs.showSpirits = true; this.spiritsAuto = true; toast('✨ ' + L(this.spirits.call(this.net.serverNow() / 1000, this.camera.position) ? SPIRIT_UI.come : SPIRIT_UI.none), 5000); }
@@ -794,6 +821,8 @@ class App {
     this.spells.update(casts.filter((c) => c.d < 34).sort((a, b) => a.d - b.d), { height: this.renderer.domElement.height, fov: this.camera.fov });
     // each figure is made only when somebody first comes near it, one at a time, so that opening the temple stays quick
     if (prefs.showGuests && now - this.guestBuilt > 0.15) { const next = this.guests.filter((g) => !g.av.built && g.d < (g.def.sky ? 66 : 46)).sort((a, b) => a.d - b.d)[0]; if (next) { next.av.build(); this.guestBuilt = now; } }
+    this.sprites.group.visible = prefs.showSprites;
+    if (prefs.showSprites) this.sprites.update(this.net.serverNow() / 1000, dt, { eye: this.camera.position, me: this.controls.pos, calm: reducedMotion.matches, night: this.world.night, height: this.renderer.domElement.height, fov: this.camera.fov });
     this.sky.group.visible = prefs.showSky;
     if (prefs.showSky) this.sky.update(now, { night: this.world.night, calm: reducedMotion.matches, labels: prefs.showNames });
     this.giants.group.visible = prefs.showGiants;
@@ -911,7 +940,7 @@ class App {
         }
       } else this.lowFpsFor = 0;
     }
-    this.controls.update(dt); this.updateSkyView(dt);
+    this.controls.update(dt); this.updateSkyView(dt); this.updateSpriteView(dt);
     this.runner.update(rawDt);
     const c = this.controls;
     this.me.root.position.copy(c.pos);
@@ -1869,10 +1898,11 @@ class App {
   openMore() {
     const items: ActionId[] = ['companion', 'ask', 'passport', 'palms', 'kneel', 'prostrate108', 'chant', 'scripture', 'journal', 'gratitude'];
     this.modal(`<h2>${t('action.more')}</h2><div class="zone-list">${this.home.more().map(([k, i, l]) => `<button data-h="${esc(k)}">${i} ${esc(l)}</button>`).join('')}${items.map((a) => `<button data-a="${a}">${t('action.' + a)}</button>`).join('')}
-      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button><button data-x="corner">🎄 ${t('corner.title')}</button><button data-x="ward">✨ ${t('ward.watch')}</button><button data-x="sky">🐉 ${t('sky.watch')}</button><button data-x="spirits">🦌 ${esc(L(SPIRIT_UI.call))}</button></div>`);
+      <button data-x="visitors">${t('visitors.title')}</button><button data-x="map">${t('hud.map')}</button><button data-x="festivals">🏮 ${t('fest.title')}</button><button data-x="corner">🎄 ${t('corner.title')}</button><button data-x="ward">✨ ${t('ward.watch')}</button><button data-x="sky">🐉 ${t('sky.watch')}</button><button data-x="spirits">🦌 ${esc(L(SPIRIT_UI.call))}</button><button data-x="sprites">🌱 ${esc(L(SPRITE_UI.title))}</button></div>`);
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-h]').forEach((b) => (b.onclick = () => { this.closeModal(); this.home.act(b.dataset.h!); }));
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=corner]')!.onclick = () => this.openCorner();
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=spirits]')!.onclick = () => { this.closeModal(); this.callSpirits(); };
+    $('modal-body').querySelector<HTMLButtonElement>('[data-x=sprites]')!.onclick = () => this.openSprites();
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=sky]')!.onclick = () => { this.closeModal(); this.watchSky(); };
     $('modal-body').querySelector<HTMLButtonElement>('[data-x=ward]')!.onclick = () => { this.closeModal(); this.watchWard(); };
     $('modal-body').querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) => (b.onclick = () => { this.closeModal(); this.doAction(b.dataset.a as ActionId); }));
@@ -1934,6 +1964,7 @@ class App {
         <label for="s-giants">${t('settings.giants')}</label><input type="checkbox" id="s-giants" ${prefs.showGiants ? 'checked' : ''}>
         <label for="s-sky">${t('settings.sky')}</label><input type="checkbox" id="s-sky" ${prefs.showSky ? 'checked' : ''}>
         <label for="s-spirits">${esc(L(SPIRIT_UI.set))}</label><input type="checkbox" id="s-spirits" ${prefs.showSpirits ? 'checked' : ''}>
+        <label for="s-sprites">${esc(L(SPRITE_UI.set))}</label><input type="checkbox" id="s-sprites" ${prefs.showSprites ? 'checked' : ''}>
         <label for="s-ward">${t('settings.ward')}</label><input type="checkbox" id="s-ward" ${prefs.showWard ? 'checked' : ''}>
         <label for="s-bg" title="${t('settings.backgroundNote')}">${t('settings.background')}</label><input type="checkbox" id="s-bg" ${prefs.background ? 'checked' : ''}>
         ${extra.map((x) => x!.html).join('')}
@@ -1956,7 +1987,7 @@ class App {
       prefs.quality = $<HTMLSelectElement>('s-quality').value as Quality;
       prefs.season = $<HTMLSelectElement>('s-season').value as Season;
       prefs.showNames = $<HTMLInputElement>('s-names').checked;
-      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showGiants = $<HTMLInputElement>('s-giants').checked; prefs.showSky = $<HTMLInputElement>('s-sky').checked; prefs.showSpirits = $<HTMLInputElement>('s-spirits').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked;
+      prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showGiants = $<HTMLInputElement>('s-giants').checked; prefs.showSky = $<HTMLInputElement>('s-sky').checked; prefs.showSpirits = $<HTMLInputElement>('s-spirits').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked; prefs.showSprites = $<HTMLInputElement>('s-sprites').checked; this.spriteNames();
       prefs.background = $<HTMLInputElement>('s-bg').checked;
       this.sound.setBackground(prefs.background, L(CFG.name));
       const nm = $<HTMLInputElement>('s-name').value.trim().slice(0, 20);
