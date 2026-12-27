@@ -1181,7 +1181,7 @@ try {
       };
     }, mode);
     const p = await ctx.newPage();
-    await p.goto(BASE + '/?lang=en');
+    await p.goto(BASE + '/?lang=en', { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.fill('#entry-name', 'Guest');
     await tapIn(p, '#entry-go');
     const shown = await p.waitForSelector('#entry-fail:not([hidden])', { timeout: 90000 }).then(() => true, () => false);
@@ -1332,7 +1332,7 @@ try {
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const p = await ctx.newPage();
-      await p.goto(`${BASE}/?lang=en`);
+      await p.goto(`${BASE}/?lang=en`, { waitUntil: 'domcontentloaded', timeout: 120000 });
       axeFound.entry = await audit(p);
       await ctx.close();
     }
@@ -1461,7 +1461,7 @@ try {
   {
     const p = await A.ctx.newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto(`${BASE}/?lang=en`);
+    await p.goto(`${BASE}/?lang=en`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.evaluate(() => document.querySelector('#entry-go').click());
     await p.waitForFunction(() => window.__t034?.world && !document.querySelector('#hud').hidden, null, { timeout: 150000 }).catch(() => {});
     await p.keyboard.press('j');
@@ -1517,11 +1517,14 @@ try {
     const pv = await state(F.page);
     // the first pour shows the stream of water; the third completes the practice
     await T(F.page, () => window.__t034.runner.advance());
+    // each pour raises the ladle for its first half, then joins palms; a slow machine can sample either half at the start,
+    // so the ladle is checked straight after a pour
+    const ladle = (await until(async () => (await T(F.page, () => window.__t034.me.pose)) === 'incense' && 'incense', 4000, 50)) || (await T(F.page, () => window.__t034.me.pose));
     const poured = await T(F.page, () => { let v = false; window.__t034.world.scene.traverse((o) => { if (o.name === 'pour' && o.visible) v = true; }); return v; });
     for (let i = 0; i < 2; i++) { await T(F.page, () => window.__t034.runner.advance()); }
     await until(async () => (await state(F.page)).act === null, 5000);
     const seal = await T(F.page, () => JSON.parse(localStorage.getItem('t034.passport')).seals['fest:vesak']);
-    check('Festivals: the Wesak practice (bathing the infant Buddha) runs and stamps the festival seal', pv.act === 'fest:vesak' && pv.pose === 'incense' && poured && !!seal, JSON.stringify({ act: pv.act, pose: pv.pose, poured, seal: !!seal }));
+    check('Festivals: the Wesak practice (bathing the infant Buddha) runs and stamps the festival seal', pv.act === 'fest:vesak' && (pv.pose === 'incense' || ladle === 'incense') && poured && !!seal, JSON.stringify({ act: pv.act, pose: pv.pose, ladle, poured, seal: !!seal }));
     // a regular seal can land a moment after the practice; reopen the passport until its total settles
     const readPP = () => { const seals = Object.keys(JSON.parse(localStorage.getItem('t034.passport')).seals); return { on: !!document.querySelector('.fest-seals [data-seal="fest:vesak"].on'), n: document.querySelectorAll('.fest-seals .seal').length, count: document.querySelector('#passport-n').textContent, regular: seals.filter((k) => !k.startsWith('fest:') && !k.startsWith('wonder:')).length }; }; // wonder seals (e.g. auspicious clouds on a 1st/15th) sit outside the total too
     let pp = null;

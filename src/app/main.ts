@@ -664,7 +664,8 @@ class App {
   /** automated browsers see it only on request, so that it never lands in the middle of another test */
   wardAuto = !(navigator as Navigator & { webdriver?: boolean }).webdriver;
   /** look up and follow the nearest flying animal for a while; moving, or the end of the time, returns the view */
-  skyOwn: { at: number; i: number; q: THREE.Quaternion } | null = null;
+  /** `t`: seconds of animation since it began (frame time, so a slow device still gets the whole turn and follow) */
+  skyOwn: { t: number; i: number; q: THREE.Quaternion } | null = null;
   spirits!: Spirits;
   /** the change belongs to the shared clock; automated browsers see it only when they ask */
   spiritsAuto = !(navigator as Navigator & { webdriver?: boolean }).webdriver;
@@ -674,13 +675,14 @@ class App {
     prefs.showSky = true; const p = this.controls.pos; let i = 0, best = -1;
     // the one that stands highest in the sky from here is the least likely to be behind a roof
     this.sky.list.forEach((n, k) => { const q = n.root.position, up = (q.y - p.y) / (Math.hypot(q.x - p.x, q.z - p.z) + 12); if (up > best) { best = up; i = k; } });
-    this.skyOwn = { at: performance.now(), i, q: this.camera.quaternion.clone() }; toast('👀 ' + L(CFG.sky[this.sky.list[i].id]), 5000);
+    this.skyOwn = { t: 0, i, q: this.camera.quaternion.clone() }; toast('👀 ' + L(CFG.sky[this.sky.list[i].id]), 5000);
   }
   updateSkyView(dt: number) {
-    const o = this.skyOwn; if (!o) return; const s = (performance.now() - o.at) / 1000;
+    const o = this.skyOwn; if (!o) return; const s = (o.t += dt);
     if (s > 16 || (s > 0.5 && this.controls.speed > 0.3)) { this.skyOwn = null; return; }
     const normal = this.camera.quaternion.clone(); this.camera.lookAt(this.sky.list[o.i].root.position);
-    o.q.slerp(s > 14.5 ? normal : this.camera.quaternion, Math.min(1, dt * 3)); this.camera.quaternion.copy(o.q); this.camera.updateMatrixWorld();
+    o.q.slerp(s > 14.5 ? normal : this.camera.quaternion, Math.min(1, dt * 3 + (s > 1.5 && s <= 14.5 ? 0.5 : 0))); // a gentle turn, then a firm follow
+    this.camera.quaternion.copy(o.q); this.camera.updateMatrixWorld();
   }
   watchWard() {
     // the strike lands where the visitor is looking: walk along the view until it meets the dome at the strike's height
