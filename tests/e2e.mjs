@@ -1074,11 +1074,11 @@ try {
     // A lights a lamp with the button: B sees the shared count rise, and is told who lit it
     await T(B.page, () => (document.querySelector('#toasts').innerHTML = ''));
     await T(A.page, () => document.querySelector('#actions button[data-a="lamps"]').click());
-    await until(async () => (await co(B.page)).s?.lamps === 1, 25000, 300);
-    const l1 = { a: await co(A.page), b: await co(B.page), toastB: await B.page.textContent('#toasts') };
+    // looked at until all of it shows: the count, the flames and the message arrive in different frames, seconds apart on a slow machine
+    const l1 = { toastB: '' }; await until(async () => { l1.a = await co(A.page); l1.b = await co(B.page); l1.toastB += await B.page.textContent('#toasts'); return l1.a.s?.lamps === 1 && l1.b.s?.lamps === 1 && l1.a.flames?.shown === 1 && l1.b.flames?.shown === 1 && /Tester A lit a lamp/.test(l1.toastB) && /1 \/ /.test(l1.b.bar); }, 30000, 300);
     check('Lamps together: a lamp lit by one visitor shows on the stand for everyone in the room, by name',
       l1.a.s?.lamps === 1 && l1.b.s?.lamps === 1 && l1.a.flames?.shown === 1 && l1.b.flames?.shown === 1 && /Tester A lit a lamp/.test(l1.toastB) && /1 \/ /.test(l1.b.bar),
-      JSON.stringify({ a: l1.a.s, fa: l1.a.flames, fb: l1.b.flames, bar: l1.b.bar, toastB: l1.toastB.slice(0, 120) }));
+      JSON.stringify({ a: l1.a.s, fa: l1.a.flames, fb: l1.b.flames, bar: l1.b.bar, toastB: l1.toastB.slice(-120) }));
     // B mutes A: A's next lamp still counts for B, but A is no longer named to B
     await T(B.page, () => { const p = [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester A'); localStorage.setItem('t034.muted', JSON.stringify([p.state.au || 'peer:Tester A'])); document.querySelector('#toasts').innerHTML = ''; });
     await T(A.page, () => window.__t034.net.send({ t: 'coop', k: 'lamp' }));
