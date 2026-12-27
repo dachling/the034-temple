@@ -462,6 +462,16 @@ try {
   await T(A.page, () => { const a = window.__t034; a.spiritsAuto = false; }); let calmAgain; // done on the next drawn frame, which can be seconds away on a slow machine
   await until(async () => { calmAgain = await T(A.page, () => { const a = window.__t034; return { slots: a.spirits.slots.filter((k) => k.soul || k.hold.visible).length, away: [...a.world.fauna.animals, ...a.world.apis.pond.koi(), ...a.world.apis.butterflies.list()].filter((q) => q.away).length }; }); return !calmAgain.slots && !calmAgain.away; }, 30000, 200);
   check('Animal spirits: switched off, every animal is itself again', calmAgain.slots === 0 && calmAgain.away === 0, JSON.stringify(calmAgain));
+  // the ten groups of little sprites: a tenth of a visitor's height, each group in its own home and moving in its own way
+  const tiny = []; for (const id of await T(A.page, () => window.__t034.sprites.info().map((g) => g.id))) {
+    await T(A.page, (q) => window.__t034.visitSprite(q), id); let v, moved = 0; const from = {};
+    await until(async () => { v = await T(A.page, (q) => { const a = window.__t034, g = a.sprites.info().find((k) => k.id === q), me = a.controls.pos; return { ...g, d: Math.hypot(g.mid[0] - me.x, g.mid[2] - me.z), ground: g.at.map((p) => p[1] - a.world.pavedY(p[0], p[2])) }; }, id); if (v.near && v.at[0][1] !== 0) { from.at ??= v.at; moved = Math.max(...v.at.map((p, i) => Math.hypot(p[0] - from.at[i][0], p[1] - from.at[i][1], p[2] - from.at[i][2]))); } return v.near && moved > 0.05; }, 40000, 400);
+    tiny.push({ id, way: v.way, n: v.n, near: v.near, moved: +moved.toFixed(2), d: +v.d.toFixed(1), low: +Math.min(...v.ground).toFixed(2), high: +Math.max(...v.ground).toFixed(2) }); }
+  await T(A.page, () => { window.__t034.spriteOwn = null; });
+  check('Little sprites: ten groups run, walk, crawl, drift, float and fly, each in its own place', tiny.length === 10 && new Set(tiny.map((q) => q.way)).size === 6 && tiny.every((q) => q.near && q.moved > 0.05 && q.d < 8 && q.n >= 5 && (['run', 'walk', 'crawl'].includes(q.way) ? Math.abs(q.low) < 0.05 && q.high < 0.05 : q.way === 'float' || q.low > 0.05)), JSON.stringify(tiny));
+  await A.page.click('#actions [data-a=more]'); await A.page.click('[data-x=sprites]'); const finder = await T(A.page, () => [...document.querySelectorAll('[data-sp]')].map((b) => b.textContent)); await A.page.keyboard.press('Escape');
+  check('Little sprites: the finder lists all ten by name', finder.length === 10 && new Set(finder).size === 10, finder.join(' | ').slice(0, 200));
+  check('Support: no button and no stands until the owner has connected a payment page', await T(A.page, () => document.querySelector('#btn-support').hidden && document.querySelector('#entry-support').hidden && !window.__t034.stands), '');
   const bShades = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B')?.state.look.shades); // checked near the end, after B has left
   // the guardian ward: four carved pillars all year; on request the spirit strikes, the dome answers, and it all clears away
   const wardQuiet = await T(A.page, () => { const w = window.__t034.ward; return w.t === -1 && w.group.children.length === 3 && !w.group.children[2].visible; });
@@ -1382,6 +1392,8 @@ try {
     const skip = await T(A.page, () => ({ link: document.querySelector('a.skip-link')?.getAttribute('href'), main: !!document.querySelector('main#main #hud') }));
     check('Accessibility: skip link and main landmark', skip.link === '#main' && skip.main, JSON.stringify(skip));
   }
+
+  await (await import('./support.e2e.mjs')).supportChecks({ browser, BASE, check, until });
 
   // ------------------------------------------------------------------ EN-07 no-3D tour
   {

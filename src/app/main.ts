@@ -7,6 +7,8 @@ import { Giants } from '../engine/giants';
 import { SkyBeasts } from '../engine/skybeasts';
 import { Spirits } from '../engine/spirits';
 import { SPIRIT_UI, spiritSouls, spiritWords } from '../temples/the034/spirits';
+import { GoldenWave, SupportStands } from '../engine/supportstands';
+import { SUPPORT, SUPPORT_UI, THANKS, supportPreview, supportReady, type ThanksId } from '../temples/the034/support';
 import { LittleSprites, type SpriteId } from '../engine/sprites';
 import { SPRITE_HOMES, SPRITE_NAMES, SPRITE_NOTES, SPRITE_UI } from '../temples/the034/sprites';
 import { BreathGuide, breathAt, breathWord } from '../engine/breath';
@@ -187,6 +189,8 @@ function refreshTexts() {
   translateDom();
   $('entry-title').textContent = L(CFG.name);
   $('entry-tagline').textContent = L(CFG.tagline);
+  // the support button exists for visitors only once the owner has connected a payment page
+  document.querySelectorAll<HTMLElement>('.support-word').forEach((w) => { w.textContent = L(SUPPORT_UI.button); }); $('entry-support').hidden = $('btn-support').hidden = !(supportReady() || supportPreview());
   $('brand-name').textContent = L(CFG.name);
   document.title = `${L(CFG.name)} · the034`;
   $<HTMLSelectElement>('entry-lang').value = lang(); $<HTMLSelectElement>('hud-lang').value = lang();
@@ -213,6 +217,8 @@ ROBES.forEach((r, i) => {
 var app: App | undefined; // var: a language change can reach the listener above before this line has run
 var arrival: Arrival | undefined;
 $('entry-go').onclick = () => enter();
+// before the temple is opened: the same page, without the scenes; a plain close button of its own
+$('entry-support').onclick = () => { const back = document.activeElement as HTMLElement | null, m = $('modal'); if (app) { app.openSupport(); return; } $('modal-body').innerHTML = supportHtml(); m.hidden = false; const x = m.querySelector<HTMLButtonElement>('.modal-x')!, shut = () => { x.onclick = null; m.hidden = true; $('modal-body').innerHTML = ''; document.removeEventListener('keydown', key); back?.focus(); }, key = (ev: KeyboardEvent) => { if (ev.key === 'Escape') shut(); }; x.onclick = shut; document.addEventListener('keydown', key); x.focus(); };
 nameInput.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
 $('entry-retry').onclick = () => { prefs.quality = 'low'; prefs.qualityAuto = false; enter(); };
 $('entry-return').onclick = () => { $('entry-fail').hidden = true; $('entry').classList.remove('failed'); if (arrival) { $('entry').hidden = true; arrival.show(); } };
@@ -349,6 +355,11 @@ queueMicrotask(() => { if (wantAuto) enter(); else if (!automated) openArrival()
 // ---------------------------------------------------------------------------
 interface Peer { av: Avatar; tgt: THREE.Vector3; yaw: number; state: PeerState }
 
+const zoneBy = (id: string) => CFG.zones.find((z) => z.id === id);
+/** the money part of the support page: words, the payment company's own page, or a code to scan */
+const supportHtml = () => `<h2>❤ ${esc(L(SUPPORT_UI.button))}</h2>${supportReady() ? '' : `<p class="support-preview" role="note">${esc(L(SUPPORT_UI.preview))}</p>`}<p>${esc(L(SUPPORT_UI.intro))}</p>
+  ${/^https:/.test(SUPPORT.link) ? `<p><a class="support-pay" href="${esc(SUPPORT.link)}" target="_blank" rel="noopener noreferrer">❤ ${esc(L(SUPPORT_UI.pay))}</a></p><p class="tiny muted">${esc(L(SUPPORT_UI.payNote))}</p>` : supportReady() ? '' : `<p><button class="support-pay" disabled>❤ ${esc(L(SUPPORT_UI.pay))}</button></p>`}
+  ${SUPPORT.qr ? `<p class="small">${esc(L(SUPPORT_UI.scan))}</p><img class="support-qr" src="${esc(SUPPORT.qr)}" alt="${esc(L(SUPPORT_UI.scan))}" width="220" height="220">` : ''}<p class="small muted">${esc(L(SUPPORT_UI.honest))}</p>`;
 class App {
   renderer: THREE.WebGLRenderer;
   camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
@@ -568,7 +579,7 @@ class App {
     }); // before setupNet, so the room's counts sent on joining are heard
     this.setupNet();
     this.world.faunaClock = () => this.net.serverNow() / 1000; // every visitor sees the same animals
-    this.home = new Home(this.homeHost());
+    this.home = new Home(this.homeHost()); this.makeSupport();
     this.net.on((m) => this.home.net(m));
     this.setupHud();
     this.loadCommunity();
@@ -633,7 +644,7 @@ class App {
     this.me.setName(prefs.name, { self: true });
     for (const n of this.npcs) n.av.setName(L(n.def.name), { npc: true });
     for (const g of this.guests) g.av.setName(L(g.def.name));
-    this.giants?.names((id) => L(CFG.giants[id])); this.sky?.names((id) => L(CFG.sky[id])); this.spriteNames();
+    this.giants?.names((id) => L(CFG.giants[id])); this.sky?.names((id) => L(CFG.sky[id])); this.spriteNames(); this.supportNames();
     this.renderActions();
     this.renderActivity();
     this.renderRooms();
@@ -672,6 +683,42 @@ class App {
   skyOwn: { t: number; i: number; q: THREE.Quaternion } | null = null;
   spirits!: Spirits;
   sprites!: LittleSprites;
+  /** "Support the website": the stands beside the thank-you scenes, and the scene that is playing. Seen by this visitor only. */
+  stands: SupportStands | null = null; wave: GoldenWave | null = null; thanksOwn: { id: ThanksId; t: number; step: number } | null = null; private standNear: string | null = null;
+  supportNames() { this.stands?.names(prefs.showNames ? (id) => { const k = THANKS.find((q) => q.id === id)!; return k.icon + ' ' + L(k.name); } : null); }
+  makeSupport() {
+    if (!supportReady() && !supportPreview()) return;
+    this.stands = new SupportStands(THANKS.map((k) => { const z = zoneBy(k.zone)!, [sx, sz] = z.stand!, [fx, fz] = z.face!, l = Math.hypot(fx - sx, fz - sz) || 1, dx = (fx - sx) / l, dz = (fz - sz) / l, [x, zz] = this.world.collide(sx + dx * 0.5 - dz * 1.5, sz + dz * 0.5 + dx * 1.5, 0.35); return { id: k.id, x, y: this.world.pavedY(x, zz), z: zz, yaw: Math.atan2(sx - x, sz - zz) }; }));
+    this.wave = new GoldenWave(...WARD_DOME.centre); this.world.scene.add(this.stands.group, this.wave.mesh); this.supportNames();
+    this.world.colliders.push(...this.stands.places.map((q) => ({ x: q.x, z: q.z, r: 0.22 }))); this.controls.obstaclesChanged();
+    const before = this.controls.onTap; this.controls.onTap = (cx, cy) => { if (before?.(cx, cy)) return true; const r = this.renderer.domElement.getBoundingClientRect(), id = this.stands!.hit(((cx - r.left) / r.width) * 2 - 1, 1 - ((cy - r.top) / r.height) * 2, this.camera); if (id) this.openSupport(id as ThanksId); return !!id; };
+    $('btn-support').onclick = () => this.openSupport(this.standNear as ThanksId | null);
+  }
+  openSupport(first: ThanksId | null = null) {
+    const list = first ? [...THANKS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : THANKS;
+    this.modal(supportHtml() + `<h3>🎁 ${esc(L(SUPPORT_UI.thanks))}</h3><p class="small muted">${esc(L(SUPPORT_UI.trust))}</p><div class="zone-list sprite-list">${list.map((k) => `<button data-thanks="${k.id}"${k.id === first ? ' class="mine"' : ''}><b>${k.icon} ${esc(L(k.name))}</b><br><span class="tiny">${esc(L(k.note))}</span></button>`).join('')}</div>`);
+    $('modal-body').querySelectorAll<HTMLButtonElement>('[data-thanks]').forEach((b) => (b.onclick = () => { this.closeModal(); this.playThanks(b.dataset.thanks as ThanksId); }));
+  }
+  /** go to the scene and start it from its best moment */
+  playThanks(id: ThanksId) {
+    this.stopThanks(); const k = THANKS.find((q) => q.id === id)!, z = zoneBy(k.zone)!, [sx, sz] = z.stand!, [fx, fz] = z.face!, c = this.controls; this.runner.interrupt(); this.spriteOwn = null; this.skyOwn = null;
+    c.teleport(sx, sz, Math.atan2(fx - sx, fz - sz)); c.camPitch = id === 'dome' ? 0.05 : id === 'sprites' ? 0.5 : 0.22; c.dist = id === 'dome' ? 9 : id === 'sprites' ? 4.6 : 5; c.camYaw += { dome: 0, monk: 0.45, chefs: 0, duel: 0, koi: 0.4, sprites: 1.4 }[id]; this.thanksOwn = { id, t: 0, step: -1 };
+    if (id === 'dome') { this.wardOwn = { at: performance.now() - (WARD_LAST - 5) * 1000, facing: Math.atan2(fx - sx, fz - sz) }; this.wardLast = -1; }
+    if (id === 'duel') { this.world.apis.bambooDuel?.show(0); this.world.apis.bambooDuel?.show(-1); }
+    if (id === 'sprites') { prefs.showSprites = true; this.sprites.dance(sx, sz, this.net.serverNow() / 1000, k.secs); }
+    toast('❤ ' + L(SUPPORT_UI.started), 6000); this.sound.bowl();
+  }
+  stopThanks() { const o = this.thanksOwn; if (!o) return; this.thanksOwn = null; if (o.id === 'monk') this.world.apis.sweeper?.show(-1); if (o.id === 'chefs') this.world.apis.chefs?.show(-1); if (o.id === 'dome') { this.wave?.set(-1, 0, false); this.ward.fade = 1; } if (o.id === 'sprites') this.sprites.party = null; }
+  updateSupport(dt: number, now: number) {
+    if (this.stands) { const near = this.stands.update(now, this.controls.pos, reducedMotion.matches, !!this.thanksOwn); if (near !== this.standNear) { this.standNear = near; const k = THANKS.find((q) => q.id === near); document.querySelector<HTMLElement>('#btn-support .support-word')!.textContent = L(k ? k.name : SUPPORT_UI.button); } }
+    const o = this.thanksOwn; if (!o) return; o.t += dt; const secs = THANKS.find((q) => q.id === o.id)!.secs; if (o.t > secs) { this.stopThanks(); return; }
+    // the monk and the chefs go through their best acts one after another
+    const run = (api: Record<string, (...a: never[]) => unknown> | undefined, acts: string[]) => { if (!api) return; const ids = api.ids() as string[], lens = api.lens() as number[]; let at = 0, i = 0; for (; i < acts.length; i++) { const L0 = lens[ids.indexOf(acts[i])] + 0.4; if (o.t < at + L0) break; at += L0; } if (i !== o.step) { o.step = i; (api.show as unknown as (n: number) => void)(i < acts.length ? ids.indexOf(acts[i]) : -1); } };
+    if (o.id === 'monk') { const api = this.world.apis.sweeper; if (api) { const ids = api.ids() as string[], lens = api.lens() as number[]; run(api, ids.map((q, i) => [q, lens[i]] as const).sort((a, b) => b[1] - a[1]).map((q) => q[0]).slice(0, 12)); } }
+    if (o.id === 'chefs') run(this.world.apis.chefs, ['cross', 'spin', 'bun', 'lid', 'rain', 'harmony']);
+    if (o.id === 'koi') { const n = Math.floor(o.t / 3); if (n !== o.step && n < 7) { o.step = n; const z = zoneBy('pond')!, [sx, sz] = z.stand!, [fx, fz] = z.face!, l = Math.hypot(fx - sx, fz - sz), a = n * 2.1; this.world.apis.pond?.feed(sx + ((fx - sx) / l) * 5.4 + Math.sin(a) * 0.9, sz + ((fz - sz) / l) * 5.4 + Math.cos(a) * 0.9); } }
+    if (o.id === 'dome') { this.ward.fade = Math.min(1, o.t / 2.5); const w = (o.t - 7) / 7.5; this.wave?.set(w, now, reducedMotion.matches); if (w > 0 && o.step < 0) { o.step = 0; this.ward.boost = 1.6; this.sound.bowl(); toast('🌅 ' + L(SUPPORT_UI.strong), 8000); } }
+  }
   spriteNames() { this.sprites?.names(prefs.showNames ? (id) => L(SPRITE_NAMES[id]) : null); }
   openSprites() {
     this.modal(`<h2>🌱 ${esc(L(SPRITE_UI.title))}</h2><p class="small">${esc(L(SPRITE_UI.hint))}</p><div class="zone-list sprite-list">${SPRITE_HOMES.map((h) => `<button data-sp="${h.id}"><b>${esc(L(SPRITE_NAMES[h.id]))}</b><br><span class="tiny">${esc(L(SPRITE_NOTES[h.id]))}</span></button>`).join('')}</div>`);
@@ -821,6 +868,7 @@ class App {
     this.spells.update(casts.filter((c) => c.d < 34).sort((a, b) => a.d - b.d), { height: this.renderer.domElement.height, fov: this.camera.fov });
     // each figure is made only when somebody first comes near it, one at a time, so that opening the temple stays quick
     if (prefs.showGuests && now - this.guestBuilt > 0.15) { const next = this.guests.filter((g) => !g.av.built && g.d < (g.def.sky ? 66 : 46)).sort((a, b) => a.d - b.d)[0]; if (next) { next.av.build(); this.guestBuilt = now; } }
+    this.updateSupport(dt, now);
     this.sprites.group.visible = prefs.showSprites;
     if (prefs.showSprites) this.sprites.update(this.net.serverNow() / 1000, dt, { eye: this.camera.position, me: this.controls.pos, calm: reducedMotion.matches, night: this.world.night, height: this.renderer.domElement.height, fov: this.camera.fov });
     this.sky.group.visible = prefs.showSky;

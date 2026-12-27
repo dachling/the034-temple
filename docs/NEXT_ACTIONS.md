@@ -13,7 +13,7 @@ Standing decisions by the owner. A new session on another computer must follow t
 | 2026-12-20 | Always brand the site **灵山寺 / Lingshan Temple Online**. Never "the034" in visible branding. |
 | 2026-12-21 | The **大悲殿 Thousand-Armed Guanyin hall** stays. Improve it, never remove it. |
 | 2026-12-22 | **No AI guide for now.** 小莲, Ask a monk and every guide stay rule-based; no paid AI service. |
-| 2026-12-20 | No real chanting recordings until licensing is settled (KI-3). No donations or payments on the site (owner's legal and payment call). |
+| 2026-12-20 | No real chanting recordings until licensing is settled (KI-3). ~~No donations or payments on the site~~ (changed by the owner 2026-12-27, see below). |
 | 2026-12-26 | **Keep the night crickets and the owl** in the ambience. |
 | 2026-12-26 | **Visitors look like little novice monks** (from the owner's photo: grey crossed robe, black open vest, long wooden beads, shaven head, one with round sunglasses). Outfit and style only; the faces are original. |
 | 2026-12-26 | **Keep the AI Venerables** and add legendary guests beside them: the 八仙 on clouds, 嫦娥 on a cloud with the jade rabbit, 麻姑 on a deer, 寿星 on a crane, 财神 on a black tiger. They are visiting guests of 灵山寺, not Buddhist figures of worship. |
@@ -36,6 +36,8 @@ Standing decisions by the owner. A new session on another computer must follow t
 | 2026-12-27 | **Lotus Pond remade from the owner's seven pictures**: painted koi, pink and white lotus with reflections, coloured pads, and a golden-roofed pavilion reached over a white bridge. |
 | 2026-12-27 | Owner on these four: "keep doing until all test passed and launch". |
 | 2026-12-22/23 | Standing authority ("Approve all", "Proceed to do whatever necessary until full completion", "Keep going, expedite"): build, merge into `main`, push and let it deploy **once the full e2e and the draw-call sweeps pass locally**. No need to ask before each merge. |
+| 2026-12-27 | Ten groups of little sprites (精灵), a tenth of a person's height. Original designs only: four of the reference pictures show film characters. `src/engine/sprites.ts`. |
+| 2026-12-27 | A visible "Support the website" button, stands beside six scenes, and a scene that cleanses the temple and strengthens the dome. **Off until the owner has opened a payment account**: fill in `SUPPORT` in `src/temples/the034/support.ts`. Look at it on localhost with `?support=preview`. Words must never sell merit, blessings or protection. The privacy page needs the operator's name and contact before money is taken. |
 
 Always ask the owner first, even with that authority:
 - DNS changes. Show a summary before saving each change. `www` stays a CNAME. Leave MX, TXT (including the Google verification record), NS, SRV and every other record unchanged.

@@ -100,6 +100,8 @@ export class Ward {
   group = new THREE.Group();
   /** seconds into the scene, or −1 when all is quiet */
   t = -1;
+  /** a stronger dome (1 = as always), and a soft entry when the scene is joined part-way through */
+  boost = 1; fade = 1;
   private live = new THREE.Group(); // everything that exists only during the scene
   private runes: THREE.MeshBasicMaterial;
   u = {
@@ -210,7 +212,7 @@ export class Ward {
   update(t: number, facing: number, o: { night: number; calm: boolean; height: number; fov: number }) {
     const on = t >= 0 && t < WARD_LENGTH; this.live.visible = on;
     if (!on) { if (this.t >= 0) { this.runes.color.set(0x7a5a24); this.runes.opacity = 0.8; } this.t = -1; return; }
-    this.t = t; const u = this.u, d = domeState(t), power = d.power * (o.calm ? 0.7 : 1);
+    this.t = t; const u = this.u, d = domeState(t), power = Math.min(1.25, d.power * this.boost) * this.fade * (o.calm ? 0.7 : 1);
     u.uTime.value = o.calm ? t * 0.4 : t; u.uPower.value = power; u.uBow.value = d.bow; u.uNight.value = o.night; u.uScale.value = o.height / (2 * Math.tan((o.fov * Math.PI) / 360));
     this.flare.setRGB(3.2, 2.3, 1.0); if (d.bow > 0) this.flare.lerp(new THREE.Color().setHSL((t * 0.06) % 1, 0.85, 0.6).multiplyScalar(2), d.bow);
     this.runes.color.set(0x7a5a24).lerp(this.flare, Math.min(1, power * 1.7)); this.runes.opacity = 0.8 + 0.2 * power;
@@ -219,7 +221,7 @@ export class Ward {
       const s = spiritState(i, t), flat = 1 - 0.6 * s.press, dir = this.places[i];
       this.aim(s.angle, s.rise, facing, dir); q.position.copy(dir).multiply(this.r).multiplyScalar(s.k).add(this.centre).addScaledVector(dir, size * flat * 1.1);
       q.lookAt(this.centre.x, 6, this.centre.z); q.scale.set(size * (1 + 0.35 * s.press), size * (1 + 0.3 * s.press), size * flat); q.updateMatrix();
-      u.uM.value[i].copy(q.matrix); u.uSeen.value[i] = s.seen; u.uAge.value[i] = s.age; dir.copy(q.position);
+      u.uM.value[i].copy(q.matrix); u.uSeen.value[i] = s.seen * this.fade; u.uAge.value[i] = s.age; dir.copy(q.position);
       this.aim(s.hitAngle, RISES[i], facing, u.uHit.value[i]); u.uAt.value[i].copy(u.uHit.value[i]).multiply(this.r).add(this.centre);
     }
   }
