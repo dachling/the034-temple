@@ -1,3 +1,4 @@
+import { SHENNONG_LEGEND } from './shennong';
 import type { Lang, StructureDef, Vec2, ZoneDef } from '../../engine/types';
 import { heightAt } from '../../engine/terrain';
 import type { Legend } from './legends';
@@ -144,6 +145,7 @@ export const HALL_STAMPS: [string, string][] = [['drum', 'action.drum'], ['arhat
 // Stories (all six languages)
 // ---------------------------------------------------------------------------------------------------------------
 export const HALL_LEGENDS: Record<string, Legend> = {
+  garden: SHENNONG_LEGEND,
   guandi: {
     "title": {
       "en": "Lord Guan, protector of the temple",
