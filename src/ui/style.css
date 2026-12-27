@@ -390,7 +390,10 @@ body.sanct-placing .toasts { bottom: 230px; }
 .support-pay { display: inline-block; background: #8a2018; color: #fff6dc; font-weight: 700; font-size: 17px; border: 0; border-radius: 12px; padding: 13px 26px; text-decoration: none; } .support-pay[disabled] { opacity: .5; }
 .support-preview { background: #fff3cf; border: 1px solid #d8a93a; border-radius: 10px; padding: 8px 12px; color: #5a3b06; } .support-qr { display: block; margin: 8px auto; border-radius: 10px; background: #fff; padding: 8px; }
 .sprite-list button { text-align: start; line-height: 1.4; }
-@media (max-width: 720px) { #btn-support { font-size: 13px; padding: 7px 13px; top: 112px; } .session-banner { top: 164px; } } /* the group session's notice waits below the button */
+@media (max-width: 720px) { #btn-support { font-size: 13px; padding: 7px 13px; top: 112px; } .session-banner { top: 164px; max-width: calc(100vw - 24px); padding: 5px 6px 5px 12px; font-size: 13px; } .session-banner:not([hidden]) { display: flex; align-items: center; gap: 8px; } .session-banner button { margin: 0; } } /* the group session's notice waits below the button */
 /* Little Lotus's card stands below the button, or beside it on a phone held sideways */
 @media (min-width: 601px) { .lotus-guide { top: 122px; } } @media (min-width: 601px) and (max-width: 720px) { .lotus-guide { top: 166px; } }
-@media (min-width: 601px) and (max-height: 500px) { #btn-support { top: 64px; max-width: 200px; } .lotus-guide { top: 64px; left: 226px; } }
+@media (min-width: 601px) and (max-height: 500px) { #btn-support { top: 64px; max-width: 200px; } .lotus-guide { top: 64px; left: 226px; } .session-banner { top: 64px; } }
+/* the smallest screens: on a sideways phone the notice keeps to the space right of the card; on a short upright phone the card scrolls instead of reaching the notice */
+@media (min-width: 601px) and (max-width: 760px) and (max-height: 500px) { .session-banner { top: 64px; max-width: calc(100vw - 534px); } .session-banner:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 5px 10px; font-size: 13px; } .session-banner button { margin: 0; } }
+@media (max-width: 600px) { .lotus-guide { max-height: max(120px, calc(100dvh - 452px)); overflow-y: auto; } }
