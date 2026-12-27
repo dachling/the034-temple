@@ -386,8 +386,11 @@ body.sanct-placing .toasts { bottom: 230px; }
 /* support the website */
 .support-btn { border: 0; border-radius: 999px; background: linear-gradient(#b03326, #8a2018); color: #fff6dc; font-weight: 700; font-size: 15px; padding: 10px 18px; min-height: 44px; box-shadow: 0 2px 10px rgba(80,10,0,.35), inset 0 0 0 1.5px #e9c468; cursor: pointer; }
 .support-btn:hover { filter: brightness(1.1); } .support-btn[hidden] { display: none; }
-#btn-support { position: absolute; left: 14px; top: 68px; max-width: min(300px, 60vw); pointer-events: auto; z-index: 3; } #entry-support { margin-top: 12px; width: 100%; }
+#btn-support { position: absolute; left: 14px; top: 68px; max-width: min(340px, 72vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; z-index: 3; } #entry-support { margin-top: 12px; width: 100%; }
 .support-pay { display: inline-block; background: #8a2018; color: #fff6dc; font-weight: 700; font-size: 17px; border: 0; border-radius: 12px; padding: 13px 26px; text-decoration: none; } .support-pay[disabled] { opacity: .5; }
 .support-preview { background: #fff3cf; border: 1px solid #d8a93a; border-radius: 10px; padding: 8px 12px; color: #5a3b06; } .support-qr { display: block; margin: 8px auto; border-radius: 10px; background: #fff; padding: 8px; }
 .sprite-list button { text-align: start; line-height: 1.4; }
 @media (max-width: 720px) { #btn-support { font-size: 13px; padding: 7px 13px; top: 112px; } }
+/* Little Lotus's card stands below the button, or beside it on a phone held sideways */
+@media (min-width: 601px) { .lotus-guide { top: 122px; } } @media (min-width: 601px) and (max-width: 720px) { .lotus-guide { top: 166px; } }
+@media (min-width: 601px) and (max-height: 500px) { #btn-support { top: 64px; max-width: 200px; } .lotus-guide { top: 64px; left: 226px; } }
