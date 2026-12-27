@@ -127,7 +127,7 @@ export const HALL_ZONES: ZoneDef[] = [
   z('arhats', 'Arhat Hall', '罗汉堂', '羅漢堂', 'Dewan Arhat', '나한전', '羅漢堂', at(A, 0, 0.5), 6.5, ['arhats', 'legend', 'kneel'], at(A, 0, 1.6), at(A, 0, -4)),
   z('medicine', 'Medicine Buddha Hall', '药师殿', '藥師殿', 'Dewan Buddha Penyembuh', '약사전', '薬師堂', at(Y, 0, 0.5), 6, ['legend', 'candle', 'kneel', 'chant'], at(Y, 0, 1.4), at(Y, 0, -2.6)),
   z('guandi', 'Hall of Lord Guan', '关帝殿', '關帝殿', 'Dewan Dewa Guan', '관제전', '関帝殿', at(U, 0, 0.5), 6, ['legend', 'candle', 'kneel'], at(U, 0, 2.2), at(U, 0, -2.6), 'guandi'),
-  z('dining', 'Vegetarian Dining Hall', '素食堂', '素食堂', 'Dewan Makan Vegetarian', '공양간', '斎堂', at(F, 0, 0.5), 6, ['meal', 'legend', 'gratitude'], at(F, 0.6, 2.75), at(F, 0.6, 1.98)),
+  z('dining', 'Vegetarian Dining Hall', '素食堂', '素食堂', 'Dewan Makan Vegetarian', '공양간', '斎堂', at(F, 0, 0.5), 6, ['meal', 'legend', 'gratitude'], at(F, 0.6, -0.07), at(F, 0.6, -2.5)),
   z('guest', 'Guest Hall', '客堂', '客堂', 'Dewan Tetamu', '객당', '客殿', at(G, 0, 0.6), 5, ['ask', 'passport', 'legend'], at(G, 0, 0.4), at(G, 0, -1.44)),
   z('teahouse', 'Tea House', '茶室', '茶室', 'Rumah Teh', '다실', '茶室', at(T, 0, 0.4), 5, ['tea', 'legend', 'sit'], at(T, -2.4, 1.75), at(T, -2.4, 0.6)),
 ];
