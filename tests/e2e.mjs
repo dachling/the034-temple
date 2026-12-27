@@ -459,8 +459,8 @@ try {
   await teleport(A.page, 'pond'); await A.page.waitForTimeout(600); await T(A.page, () => window.__t034.callSpirits());
   const kid = await until(() => T(A.page, () => { const a = window.__t034, i = a.spirits.info(); if (!i.length) a.callSpirits(); return i.find((k) => k.shown && k.age > 3); }), 90000, 1000);
   check('Animal spirits: "Call the animal spirits" turns the animals near you into children', !!kid, JSON.stringify(kid));
-  await T(A.page, () => { const a = window.__t034; a.spiritsAuto = false; }); await A.page.waitForTimeout(400);
-  const calmAgain = await T(A.page, () => { const a = window.__t034; return { slots: a.spirits.slots.filter((k) => k.soul || k.hold.visible).length, away: a.world.fauna.animals.filter((q) => q.away).length }; });
+  await T(A.page, () => { const a = window.__t034; a.spiritsAuto = false; }); let calmAgain; // done on the next drawn frame, which can be seconds away on a slow machine
+  await until(async () => { calmAgain = await T(A.page, () => { const a = window.__t034; return { slots: a.spirits.slots.filter((k) => k.soul || k.hold.visible).length, away: [...a.world.fauna.animals, ...a.world.apis.pond.koi(), ...a.world.apis.butterflies.list()].filter((q) => q.away).length }; }); return !calmAgain.slots && !calmAgain.away; }, 30000, 200);
   check('Animal spirits: switched off, every animal is itself again', calmAgain.slots === 0 && calmAgain.away === 0, JSON.stringify(calmAgain));
   const bShades = await T(A.page, () => [...window.__t034.peers.values()].find((p) => p.state.name === 'Tester B')?.state.look.shades); // checked near the end, after B has left
   // the guardian ward: four carved pillars all year; on request the spirit strikes, the dome answers, and it all clears away
