@@ -1,0 +1,29 @@
+# TEMPORARY, for one fault: the app sometimes stops answering on a simulated iPad. Four tries side by side. Delete when it is explained.
+name: iPad freeze
+on:
+  push:
+    branches: [feature/unified-mobile-apps]
+    paths: [".github/workflows/ipad-freeze.yml", "tests/app-selftest.mjs"]
+jobs:
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix: { try: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: "package-lock.json\nmobile/package-lock.json" }
+      - run: npm ci && npm ci --prefix mobile
+      - run: cd mobile && LINGSHAN_SELFTEST=http://localhost:8799 LINGSHAN_SERVER=http://localhost:8787 node scripts/build-www.mjs && npx cap sync ios && /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/App/App/Info.plist
+      - run: cd mobile/ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet build
+      - name: simulated iPad
+        run: |
+          sysctl -n hw.memsize hw.ncpu
+          id=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>x.name.startsWith("iPad"));console.log((d.find(x=>/Pro/.test(x.name))??d[0]).udid)')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b; xcrun simctl install "$id" mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          SHOT_PREFIX=ios-iPad-${{ matrix.try }} node tests/app-selftest.mjs ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "ipad-${{ matrix.try }}", path: "tests/screenshots/app-ios-*" }

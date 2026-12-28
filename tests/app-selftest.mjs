@@ -39,6 +39,17 @@ http.createServer((q, s) => {
     s.statusCode = 404; say();
   });
 }).listen(8799, () => setTimeout(() => { phone.before(); phone.open(); }, 1500));
+// iPhone and iPad: what the page's and the graphics' processes are doing while the page does not answer (main thread, from macOS itself)
+let looks = 0;
+const look = () => {
+  const names = (f) => { const t = fs.readFileSync(f, 'utf8').split('\n'), i = t.findIndex((l) => /Thread_.*(main-thread|DispatchQueue_1)/.test(l)); if (i < 0) return 'no main thread'; const out = []; for (const l of t.slice(i + 1)) { if (/^\s+\d+ Thread_/.test(l) || !l.trim()) break; const m = /(\d+) (.+?)  \(in (.+?)\)/.exec(l); if (m) out.push(m[1] + ' ' + m[2].replace(/\(.*/, '').slice(0, 70)); } return out.slice(-45).join(' < '); };
+  let ps = ''; try { ps = run('ps', ['-axo', 'pid=,pcpu=,rss=,etime=,comm=']).toString().split('\n').filter((l) => /WebKit\.(WebContent|GPU)/.test(l)).join('\n'); } catch { /* none */ }
+  for (const l of ps.split('\n').filter(Boolean)) {
+    const [pid, cpu, rss, age] = l.trim().split(/\s+/), kind = /GPU/.test(l) ? 'GPU' : 'page', f = `${OUT}/silent-${looks}-${kind}-${pid}.txt`;
+    try { run('sudo', ['-n', 'sample', pid, '3', '-mayDie', '-file', f], { stdio: 'ignore', timeout: 90000 }); console.log(`::notice title=${OUT.split('/').pop()} silent ${Math.round((Date.now() - beatAt) / 1000)}s ${kind} cpu ${cpu} mem ${Math.round(rss / 1024)}MB age ${age}::${names(f).slice(0, 3500)}`); } catch (e) { console.log('no sample', kind, pid, e.message.slice(0, 200)); }
+  }
+};
+if (os_ === 'ios') setInterval(() => { const s = Date.now() - beatAt; if (s < 45e3) { if (looks) console.log('::notice::the page answers again'); looks = 0; } else if ((looks === 0 && s > 60e3) || (looks === 1 && s > 200e3)) { looks++; look(); } }, 5000);
 // no sign of life for five minutes: say what is known instead of waiting for the end
 const alive = () => { try { return os_ === 'android' ? run('adb', ['shell', 'pidof', APP]).toString().trim() : run('xcrun', ['simctl', 'spawn', 'booted', 'launchctl', 'list']).toString().split('\n').filter((l) => l.includes(APP)).join(' '); } catch { return 'not running'; } };
 setInterval(() => { if (Date.now() - beatAt > 300e3) { report({ name: 'The app went silent', ok: false, detail: { phase, hellos, beat, process: alive() } }); try { phone.shot(`${OUT}/99-silent.png`); } catch { /* no picture */ } end(); } }, 15000);
