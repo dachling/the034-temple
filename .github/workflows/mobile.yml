@@ -50,7 +50,7 @@ jobs:
         with: { name: android-selftest, path: "tests/screenshots/app-android\nlogcat.txt" }
       - name: say why
         if: failure()
-        run: node -e 'const fs=require("fs");for(const f of ["build.log"])if(fs.existsSync(f)){const l=fs.readFileSync(f,"utf8").split("\n"),e=l.filter(x=>/error|FAILURE|wrong|failed|not found|e: |✖/i.test(x));for(const x of (e.length?e:l.slice(-8)).slice(0,9))console.log("::error::"+x.slice(0,600))}'
+        run: node mobile/scripts/say-why.mjs
   ios:
     runs-on: macos-latest
     timeout-minutes: 100
@@ -80,4 +80,4 @@ jobs:
         with: { name: ios-selftest, path: "tests/screenshots/app-ios-*\nios-*.log\nios-package.txt" }
       - name: say why
         if: failure()
-        run: node -e 'const fs=require("fs");for(const f of ["build.log"])if(fs.existsSync(f)){const l=fs.readFileSync(f,"utf8").split("\n"),e=l.filter(x=>/error|FAILURE|wrong|failed|not found|e: |✖/i.test(x));for(const x of (e.length?e:l.slice(-8)).slice(0,9))console.log("::error::"+x.slice(0,600))}'
+        run: node mobile/scripts/say-why.mjs
