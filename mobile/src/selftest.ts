@@ -17,7 +17,7 @@ async function colours() { const a = app(), c = a.renderer.domElement as HTMLCan
 const touch = (el: Element, type: string, x: number, y: number, id = 7) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
 
 async function first() {
-  const L = window.lingshan!;
+  const L = window.lingshan!; await until(() => L.owner(), 20000); // read from the phone's secure storage at start-up
   await check('The apps’ own layer started before the temple', L && /^[0-9a-f-]{36}$/.test(L.owner()), L?.platform);
   await check('The visitor’s key is not in the page’s storage', localStorage.getItem('t034.owner') === null);
   await check('The arrival screen appears', await until(() => $('#arr-explore')?.checkVisibility(), 90000)); await sleep(3000); await shot('arrival');
@@ -45,7 +45,7 @@ async function first() {
   await post('/phase', { next: 'second' }); // the runner closes the app and opens it again
 }
 async function second() {
-  const L = window.lingshan!; const same = await post('/same', { owner: L.owner() });
+  const L = window.lingshan!; await until(() => L.owner(), 20000); const same = await post('/same', { owner: L.owner() });
   await check('After the app was closed the visitor is the same one', same.same);
   await check('They are welcomed home, garden and all', await until(() => $('#arr-garden')?.checkVisibility(), 90000)); await sleep(2000); await shot('home');
   $('#arr-garden')!.click(); await check('Return to My Garden opens the temple', await until(() => app()?.joined && app().garden.info().kind === 'lotus', 420000)); await sleep(5000); await shot('garden');
