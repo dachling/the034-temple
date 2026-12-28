@@ -13,7 +13,7 @@
 | One visitor on three devices (`test:devices`) | Same; three separate browsers, two with phone screens | Automated, **imitated** phones | 37 of 37 |
 | The real app on iPhone | Apple simulator | **Simulator** | 24 of 24 |
 | The real app on iPad | Apple simulator | **Simulator** | 24 of 24 |
-| The real app on Android 16 | Google emulator | **Emulator** | ANDROID_RESULT |
+| The real app on Android 16 | Google emulator | **Emulator** | 24 of 24 (22 of 24 on the first run: the test asked for the key before it had loaded) |
 | Real phones and tablets | | Physical | **Not done** |
 
 **The failures.** Live version: "Little sprites" (passed on GitHub for the same commit). New version: (1) the hidden thumb button had no name for screen readers, my fault, now fixed; (2) two family members meditating together, one was chanting instead. The second passed twice when run alone. It is treated as intermittent, and its cause has not been found.

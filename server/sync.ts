@@ -41,7 +41,7 @@ export function createSync(o: { dir: string; rate: (key: string, max: number, wi
   };
   const pruneFiles = () => {
     const old = new Date(Date.now() - SYNC.unusedDays * 864e5).toISOString().slice(0, 10);
-    try { for (const f of fs.readdirSync(o.dir)) if (/^[0-9a-f]{64}\.json$/.test(f)) { const p = JSON.parse(fs.readFileSync(path.join(o.dir, f), 'utf8')) as Profile; if (p.used < old) { fs.unlinkSync(path.join(o.dir, f)); count--; } } } catch { /* next time */ }
+    try { for (const f of fs.readdirSync(o.dir)) if (/^[0-9a-f]{64}\.json$/.test(f)) try { const p = JSON.parse(fs.readFileSync(path.join(o.dir, f), 'utf8')) as Profile; if (p.used < old) { fs.unlinkSync(path.join(o.dir, f)); count--; } } catch { /* a damaged file does not stop the others */ } } catch { /* no folder yet */ }
   };
   setInterval(prune, 60e3).unref(); setInterval(pruneFiles, 24 * 3600e3).unref();
 
