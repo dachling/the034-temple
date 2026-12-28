@@ -15,8 +15,7 @@ class TempleViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(VaultPlugin())
     }
 
-    // the home indicator fades, and a swipe from the edge must be meant: the joystick is close to it
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
+    // a swipe from the lower edge must be meant: the joystick is close to it
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { [.bottom] }
 }
 
