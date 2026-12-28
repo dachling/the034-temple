@@ -1242,7 +1242,7 @@ class App {
     // the one thing to do right here, within reach of the right thumb: an animal close by, else what this place is for
     const at = zoneActs.find((a) => !(a === 'lamps' && lampHome));
     const main = isTouch ? bar.querySelector<HTMLButtonElement>('[data-a="pet"]') ?? (at ? bar.querySelector<HTMLButtonElement>(`.act.zone[data-a="${at}"]`) : null) ?? bar.querySelector<HTMLButtonElement>('.act.zone.home') : null;
-    this.mainAct = main; const big = $('act-main'); big.hidden = !main; if (main) big.innerHTML = main.innerHTML;
+    this.mainAct = main; const big = $('act-main'); big.hidden = !main; if (main) { big.innerHTML = main.innerHTML; big.setAttribute('aria-label', [...main.childNodes].filter((n) => !(n as HTMLElement).classList?.contains('ico')).map((n) => n.textContent).join('')); }
   }
   private mainAct: HTMLButtonElement | null = null;
 
