@@ -12,10 +12,12 @@ export async function joinedChecks({ visitor, check, until, T }) {
   });
   check('Together: a 2D lamp joins the shared count, which refuses floods and other senders', lamp.up === lamp.before + 1 && lamp.bad === 400 && lamp.plain === 415 && lamp.slow === 429 && lamp.after <= lamp.before + 6, JSON.stringify(lamp));
   try {
+    // a message is shown for four seconds and the companion may take longer to arrive on a slow machine: note each one as it appears
+    await T(p, () => { window.__said = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => window.__said.push(n.textContent)))).observe(document.querySelector('#toasts'), { childList: true }); });
     await T(p, () => { const a = window.__t034; for (let i = 0; i < 9; i++) a.home.host.closeCard(); a.home.get('garden').go(); });
     await until(() => T(p, () => window.__t034.home.get('companion').info().garden === true), 20000);
     const met = await until(() => T(p, () => { const a = window.__t034, w = a.pals.info().find((x) => x.owner === 'me'); return !!w?.visible; }), 20000);
-    const g = await T(p, () => ({ inGarden: window.__t034.home.get('companion').info().garden, rest: window.__t034.home.get('garden').restSpot(), photo: window.__t034.home.get('garden').actions(null)?.some?.((b) => b[0] === 'photo') ?? false, said: document.querySelector('#toasts').textContent }));
+    const g = await T(p, () => ({ inGarden: window.__t034.home.get('companion').info().garden, rest: window.__t034.home.get('garden').restSpot(), photo: window.__t034.home.get('garden').actions(null)?.some?.((b) => b[0] === 'photo') ?? false, said: window.__said.join(' | ') }));
     check('Together: the companion comes into the real garden, which has a resting place and a photo button', !!met && g.inGarden && Number.isFinite(g.rest.x) && g.photo && /Lucky/.test(g.said), JSON.stringify(g));
     await T(p, () => window.__t034.home.act('home:garden:photo'));
     const cat = await until(() => T(p, () => window.__t034.home.get('photo').info().on), 10000).then(() => T(p, () => window.__t034.home.get('photo').info()));
