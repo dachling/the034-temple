@@ -8,6 +8,8 @@ export interface DeviceSignals {
   memory?: number;
   /** unmasked GPU renderer string, read from the real renderer once it exists */
   gpu?: string;
+  /** a phone or tablet that has shown on earlier visits that light graphics are easy for it (src/app/handheld.ts) */
+  proven?: boolean;
 }
 
 export type QualityReason = 'software' | 'touch' | 'modest' | 'capable';
@@ -21,6 +23,7 @@ const SOFTWARE_GPU = /swiftshader|llvmpipe|softpipe|software|basic render|micros
  */
 export function pickQuality(s: DeviceSignals): { quality: Quality; reason: QualityReason } {
   if (s.gpu && SOFTWARE_GPU.test(s.gpu)) return { quality: 'low', reason: 'software' };
+  if (s.touch && s.proven) return { quality: 'medium', reason: 'capable' };
   if (s.touch) return { quality: 'low', reason: 'touch' };
   if ((s.cores !== undefined && s.cores <= 4) || (s.memory !== undefined && s.memory <= 4)) return { quality: 'low', reason: 'modest' };
   return { quality: 'medium', reason: 'capable' };

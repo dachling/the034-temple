@@ -31,6 +31,7 @@ export class Home {
   net(m: ServerMsg) { this.each((f) => f.net?.(m)); }
   did(e: VisitEvent, d?: string) { this.each((f) => f.did?.(e, d)); }
   entered(first: boolean) { this.each((f) => f.entered?.(first)); }
+  synced(records: string[]) { this.each((f) => f.synced?.(records)); }
   lang() { this.each((f) => f.lang?.()); this.draw(); }
 
   /** button keys are written 'home:<feature>:<key>' */

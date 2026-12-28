@@ -4,7 +4,7 @@
 // the 3D temple) and passport seals kept in the same localStorage record as the 3D temple.
 
 import { BreathGuide, breathWord } from '../engine/breath';
-import { $$, D, PASSPORT_KEY, ownerToken, passport, reduced, say, sealCount, showCount, sound, stamp, store, t, tone } from './kit';
+import { api, $$, D, PASSPORT_KEY, ownerToken, passport, reduced, say, sealCount, showCount, sound, stamp, store, t, tone } from './kit';
 import { arhats } from './scenes/arhats';
 import { drum } from './scenes/drum';
 import { garden } from './scenes/garden';
@@ -146,7 +146,7 @@ function renderItems(list: HTMLUListElement, items: Item[]) {
     const rep = document.createElement('button'); rep.type = 'button'; rep.className = 'link'; rep.textContent = t('mod.report');
     rep.onclick = async () => {
       rep.disabled = true;
-      try { await fetch(`/api/community/${encodeURIComponent(i.id)}/report`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); say(t('mod.reported')); }
+      try { await fetch(api(`/api/community/${encodeURIComponent(i.id)}/report`), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); say(t('mod.reported')); }
       catch { rep.disabled = false; }
     };
     meta.appendChild(rep); li.append(q, meta); list.appendChild(li);
@@ -156,7 +156,7 @@ async function loadItems(form: HTMLFormElement) {
   const kind = (form.elements.namedItem('kind') as HTMLInputElement).value;
   const list = form.querySelector<HTMLUListElement>('.items')!;
   try {
-    const r = await fetch(`/api/community?temple=${D.temple}&kind=${kind}`, { headers: { 'x-owner': ownerToken() } });
+    const r = await fetch(api(`/api/community?temple=${D.temple}&kind=${kind}`), { headers: { 'x-owner': ownerToken() } });
     renderItems(list, r.ok ? await r.json() : []);
   } catch { renderItems(list, []); }
 }
@@ -179,7 +179,7 @@ for (const form of $$<HTMLFormElement>('form.offer')) {
     if (!text && kind !== 'lotus') { out.textContent = t('write.empty'); textEl.focus(); return; }
     const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!; btn.disabled = true;
     try {
-      const r = await fetch('/api/community', {
+      const r = await fetch(api('/api/community'), {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-owner': ownerToken() },
         body: JSON.stringify({ temple: D.temple, kind, text, name: nameEl.value.trim().slice(0, 24), color: COLORS[Math.floor(Math.random() * COLORS.length)] }),
       });

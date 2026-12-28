@@ -47,6 +47,8 @@ export class Garden {
       };
     } catch { return EMPTY(); }
   }
+  /** another device's care has arrived (src/sync) */
+  reload() { this.s = this.load(); this.sync(); }
   private save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* storage full or disabled */ } }
 
   /** 0..MAX_STAGE by days of care, or -1 when nothing is planted */

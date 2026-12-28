@@ -1,4 +1,4 @@
-import { D, clamp, ease, glow, oval, parts, play, rect, shape, t, type G, type Scene } from '../kit';
+import { api, D, clamp, ease, glow, oval, parts, play, rect, shape, t, type G, type Scene } from '../kit';
 
 // Lighting a lamp: a taper lights the visitor's own lamp, then the temple is told and answers with the genuine
 // number lit today. When it cannot be asked, the page says so plainly; it never shows an invented count.
@@ -41,7 +41,7 @@ export function lamps(box: HTMLElement) {
     canvas.dataset.shared = shared === null ? '' : String(shared); film.kick();
   }
   async function ask(init?: RequestInit) {
-    const r = await fetch(`/api/lamps${init ? '' : '?temple=' + D.temple}`, { ...init, signal: AbortSignal.timeout?.(8000) });
+    const r = await fetch(api(`/api/lamps${init ? '' : '?temple=' + D.temple}`), { ...init, signal: AbortSignal.timeout?.(8000) });
     if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status });
     return ((await r.json()) as { today?: unknown }).today;
   }

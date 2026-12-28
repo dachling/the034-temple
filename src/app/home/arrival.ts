@@ -1,4 +1,5 @@
 import { t } from '../../engine/i18n';
+import { drawRestore } from './devices';
 import { drawPeace, type Mood } from './peace';
 
 // Task 1 · the arrival screen. First-time visitors see the temple itself (a short flight, skippable at once) and three
@@ -6,10 +7,12 @@ import { drawPeace, type Mood } from './peace';
 // robe and language is unchanged: it opens from Explore Temple, or from "Change name, robe or language".
 
 /** what to open once the visitor is inside */
-export type Landing = 'garden' | 'companion' | 'wisdom' | 'family' | `peace:${Mood}` | null;
+export type Landing = 'garden' | 'companion' | 'wisdom' | 'family' | 'last' | `peace:${Mood}` | `zone:${string}` | null;
 export interface ArrivalHost {
   /** the saved name, or '' for a first visit */
-  name: string;
+  readonly name: string;
+  /** the name of the place where the last visit ended, if it is known */
+  readonly last: string;
   /** the entry form (name, robe, language) */
   form: () => void;
   /** go in now, with what is saved (or a suggested name), and then open something */
@@ -24,7 +27,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export class Arrival {
   root = document.getElementById('arrival')!;
   private box = document.getElementById('arrival-box')!;
-  private view: 'menu' | 'peace' | 'family' = 'menu';
+  private view: 'menu' | 'peace' | 'family' | 'restore' = 'menu';
   constructor(private h: ArrivalHost) {
     const skip = document.getElementById('arrival-skip')!;
     skip.onclick = () => { this.h.skip(); this.flying(false); };
@@ -44,18 +47,21 @@ export class Arrival {
     document.getElementById('arrival-skip')!.textContent = t('arr.skip');
     if (this.view === 'peace') { drawPeace(b, (m) => this.h.enter(`peace:${m}`), () => { this.view = 'menu'; this.draw(); }); return; }
     if (this.view === 'family') return this.family();
+    if (this.view === 'restore') { const menu = () => { this.view = 'menu'; this.draw(); }; if (!b.querySelector('#dev-code')) drawRestore(b, esc, menu, menu); return; }
+    const restore = `<button class="text-btn arr-more" id="arr-restore">${esc(t('dev.restore'))}</button>`;
     const btn = (id: string, key: string, main = false) => `<button class="${main ? 'primary' : 'ghost'} arr-btn" id="${id}">${esc(t(key))}</button>`;
     b.innerHTML = name
       ? `<p class="arr-live">${esc(t('arr.live'))}</p><h1 class="arr-title">灵山寺</h1><p class="arr-home" id="arr-home">${esc(t('arr.home', { name }))}</p><p class="arr-zh" lang="zh-Hans">欢迎回家。</p>
         <div class="arr-btns">${btn('arr-garden', 'arr.garden', true)}${btn('arr-companion', 'arr.companion')}${btn('arr-wisdom', 'arr.wisdom')}${btn('arr-explore', 'arr.exploreBack')}</div>
-        <button class="text-btn arr-more" id="arr-peace">${esc(t('arr.peace'))}</button><button class="text-btn arr-more" id="arr-change">${esc(t('arr.change'))}</button>`
+        ${this.h.last ? `<button class="text-btn arr-more" id="arr-last">${esc(t('arr.continue'))} · ${esc(this.h.last)}</button>` : ''}<button class="text-btn arr-more" id="arr-peace">${esc(t('arr.peace'))}</button><button class="text-btn arr-more" id="arr-change">${esc(t('arr.change'))}</button>`
       : `<p class="arr-live">${esc(t('arr.live'))}</p><h1 class="arr-title">灵山寺</h1>
         <div class="arr-btns">${btn('arr-explore', 'arr.explore', true)}<button class="ghost arr-btn" id="arr-peace">${esc(t('arr.peace'))}${t('arr.peace') === '静心一下' || t('arr.peace') === '靜心一下' ? '' : ' <span lang="zh-Hans">静心一下</span>'}</button>${btn('arr-family', 'arr.family')}</div>
-        <p class="tiny arr-note">${esc(t('arr.note'))}</p>`;
+        ${restore}<p class="tiny arr-note">${esc(t('arr.note'))}</p>`;
     const on = (id: string, f: () => void) => { const el = document.getElementById(id); if (el) el.onclick = f; };
     on('arr-explore', () => (name ? this.h.enter(null) : this.h.form()));
     on('arr-change', () => this.h.form());
     on('arr-garden', () => this.h.enter('garden')); on('arr-companion', () => this.h.enter('companion')); on('arr-wisdom', () => this.h.enter('wisdom'));
+    on('arr-last', () => this.h.enter('last')); on('arr-restore', () => { this.view = 'restore'; this.draw(); });
     on('arr-peace', () => { this.view = 'peace'; this.draw(); });
     on('arr-family', () => { this.view = 'family'; this.draw(); });
   }

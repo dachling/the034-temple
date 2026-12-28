@@ -88,7 +88,7 @@
     </div>
     <button id="btn-support" class="support-btn"><span aria-hidden="true">❤</span> <span class="support-word"></span></button>
     <div id="zone-banner" class="zone-banner"></div>
-    <div id="hint" class="hint" data-i18n="hud.hint">Click to walk · Drag to look · Scroll to zoom · V for first person</div>
+    <div id="hint" class="hint" data-i18n="hud.hint" data-touch="hud.hintTouch">Click to walk · Drag to look · Scroll to zoom · V for first person</div>
     <div id="orient" class="orient" role="dialog" aria-labelledby="orient-title" aria-describedby="orient-text" hidden>
       <div class="orient-head"><strong id="orient-title" data-i18n="orient.title">Welcome to the temple</strong><span id="orient-step" class="tiny muted"></span></div>
       <p id="orient-text"></p>
@@ -115,6 +115,8 @@
     </div>
     <nav id="actions" class="actions" aria-label="Actions"></nav>
     <div id="joystick" class="joystick" hidden><i></i></div>
+    <button id="act-main" class="act-main" aria-label="Interact" hidden></button>
+    <button id="btn-show" class="icon-btn btn-show" data-i18n-title="view.show" hidden>☰</button>
   </div>
 
   <div id="modal" class="modal" hidden role="dialog" aria-modal="true">

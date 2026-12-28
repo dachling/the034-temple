@@ -1,0 +1,95 @@
+# Builds the iPhone, iPad and Android apps and lets each visit the temple by itself on a simulated device.
+# It publishes nothing: the results are files to download from the run's page. No signing key is used here.
+name: Mobile apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/unified-mobile-apps]
+permissions: { contents: read }
+concurrency: { group: "mobile-${{ github.ref }}", cancel-in-progress: true }
+env:
+  BUILD_NUMBER: ${{ github.run_number }}
+defaults: { run: { shell: bash } } # with pipefail: a failed command is not hidden by tee
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: "package-lock.json\nmobile/package-lock.json" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: (npm ci && npm ci --prefix mobile && cd mobile && npx tsc -p .) 2>&1 | tee build.log
+      # 1. the version people get: real server, no test code
+      - run: (cd mobile && node scripts/build-www.mjs && npx cap sync android && cd .. && npm run test:mobile) 2>&1 | tee build.log
+      - run: (cd mobile/android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease) 2>&1 | tee build.log
+      # advice only: Android's checker (its report writer crashed on 2026-12-28 after finding nothing new)
+      - run: cd mobile/android && ./gradlew --no-daemon lintRelease
+        continue-on-error: true
+      - run: |
+          mkdir -p out && cp mobile/android/app/build/outputs/apk/debug/app-debug.apk out/lingshan-android-test.apk
+          cp mobile/android/app/build/outputs/apk/release/*.apk mobile/android/app/build/outputs/bundle/release/*.aab out/
+          cp mobile/android/app/build/reports/lint-results-release.html out/ || true
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2; "$AAPT" dump badging out/lingshan-android-test.apk | head -30 | tee out/android-package.txt; (cd out && sha256sum *.apk *.aab | tee SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with: { name: android-apps, path: out }
+      # 2. the same app with the self-test inside, on a simulated phone
+      - run: cd mobile && LINGSHAN_SELFTEST=http://127.0.0.1:8799 LINGSHAN_SERVER=http://127.0.0.1:8787 node scripts/build-www.mjs --no-build && npx cap sync android && cd android && ./gradlew --no-daemon assembleDebug 2>&1 | tee ../../build.log
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 6144M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk && (adb logcat -v time > logcat.txt &) && node tests/app-selftest.mjs android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-selftest, path: "tests/screenshots/app-android\nlogcat.txt" }
+      - name: say why
+        if: failure()
+        run: node mobile/scripts/say-why.mjs
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: "package-lock.json\nmobile/package-lock.json" }
+      - run: xcodebuild -version && npm ci && npm ci --prefix mobile
+      # 1. the version people get, compiled for real iPhones and iPads (unsigned: signing needs the owner's Apple account)
+      - run: (cd mobile && node scripts/build-www.mjs && npx cap sync ios) 2>&1 | tee build.log
+      - run: cd mobile/ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CURRENT_PROJECT_VERSION=$BUILD_NUMBER CODE_SIGNING_ALLOWED=NO -quiet build 2>&1 | tee "$GITHUB_WORKSPACE/build.log" && plutil -lint build/Build/Products/Release-iphoneos/App.app/PrivacyInfo.xcprivacy && plutil -p build/Build/Products/Release-iphoneos/App.app/Info.plist | tee "$GITHUB_WORKSPACE/ios-package.txt"
+      # 2. with the self-test inside, on a simulated iPhone and iPad
+      - run: cd mobile && LINGSHAN_SELFTEST=http://localhost:8799 LINGSHAN_SERVER=http://localhost:8787 node scripts/build-www.mjs --no-build && npx cap sync ios && /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' ios/App/App/Info.plist
+      - run: cd mobile/ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet build 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+      - name: simulated iPhone, then iPad
+        run: |
+          failed=0
+          for kind in iPhone iPad; do
+            id=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>x.name.startsWith(process.argv[1]));console.log((d.find(x=>/Pro/.test(x.name))??d[0]).udid)' "$kind")
+            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b; xcrun simctl install "$id" mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+            # a freshly made simulator does its housekeeping first and can stall the whole Mac for minutes, even with an empty
+            # page on it (measured, see docs/MOBILE_QA_REPORT.md): wait until the machine is quiet, fifteen minutes at most
+            for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 4 ] && break; sleep 15; done; echo "::notice::$kind settled after $((i*15)) s, load $l"
+            if ! SHOT_PREFIX=ios-$kind node tests/app-selftest.mjs ios; then
+              # once more only if the simulated device itself died; a failure inside the app stays a failure
+              if xcrun simctl list devices | grep "$id" | grep -q Booted; then failed=1; else
+                echo "::notice::the simulated $kind shut down by itself; trying once more"
+                xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b; SHOT_PREFIX=ios-$kind node tests/app-selftest.mjs ios || failed=1
+              fi
+            fi
+            xcrun simctl spawn "$id" log show --last 5m --predicate 'process == "App"' --style compact 2>/dev/null | tail -400 > "ios-$kind.log" || true
+            xcrun simctl shutdown "$id" || true
+          done; exit $failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-selftest, path: "tests/screenshots/app-ios-*\nios-*.log\nios-package.txt" }
+      - name: say why
+        if: failure()
+        run: node mobile/scripts/say-why.mjs
