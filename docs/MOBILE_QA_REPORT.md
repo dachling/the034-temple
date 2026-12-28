@@ -13,13 +13,23 @@
 | App links, packing, secrets, no payments (`test:mobile`) | Same | Automated | 6 of 6 |
 | One visitor on three devices (`test:devices`) | Same; three separate browsers, two with phone screens | Automated, **imitated** phones | 37 of 37 |
 | The real app on iPhone | Apple simulator | **Simulator** | 24 of 24 |
-| The real app on iPad | Apple simulator | **Simulator** | 24 of 24 on one run; on the next it went silent after 13 passes, see below |
+| The real app on iPad | Apple simulator | **Simulator** | 24 of 24 in 6 of 11 runs; the other 5 went silent, see below |
 | The real app on Android 16 | Google emulator | **Emulator** | 24 of 24 (22 of 24 on the first run: the test asked for the key before it had loaded) |
 | Real phones and tablets | | Physical | **Not done** |
 
 **The failures.** Live version: "Little sprites" (passed on GitHub for the same commit). New version: (1) the hidden thumb button had no name for screen readers, my fault, now fixed; (2) two family members meditating together, one was chanting instead. The second passed twice when run alone and passed on GitHub. It is treated as intermittent, and its cause has not been found.
 
-**The iPad run that went silent.** The build machine's own message suggests that the simulated iPad had shut down. That is likely but not proven. The test now records whether the app or the simulator stopped.
+**The iPad runs that went silent.** Five runs stopped answering, each at a different point, one before the page had started. The build machine was measured every ten seconds in five further runs, four with the app and one without:
+
+| Run | Result | Highest load (3 is full) | Longest wait for a simple system command |
+|---|---|---|---|
+| Almost empty page, no temple | Answered throughout | 542 | 18 s |
+| App, straight after starting the iPad | 24 of 24 | 971 | 45 s |
+| App, straight after starting the iPad | 24 of 24 | 731 | 234 s |
+| App, after the iPad had settled | 24 of 24 | 126 | 5 s |
+| App, after the iPad had settled | 24 of 24 | 32 | 3 s |
+
+A new simulated iPad overloads the machine by itself, without the temple. The test now waits until the machine is quiet. This is strong evidence, not proof: none of the silent runs was measured this way. The page used up to about 1 GB of memory, so **watch memory on a real iPad**, above all an older one.
 
 ## Your acceptance tests
 

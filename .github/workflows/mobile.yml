@@ -74,6 +74,9 @@ jobs:
           for kind in iPhone iPad; do
             id=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>x.name.startsWith(process.argv[1]));console.log((d.find(x=>/Pro/.test(x.name))??d[0]).udid)' "$kind")
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b; xcrun simctl install "$id" mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+            # a freshly made simulator does its housekeeping first and can stall the whole Mac for minutes, even with an empty
+            # page on it (measured, see docs/MOBILE_QA_REPORT.md): wait until the machine is quiet, fifteen minutes at most
+            for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 4 ] && break; sleep 15; done; echo "::notice::$kind settled after $((i*15)) s, load $l"
             if ! SHOT_PREFIX=ios-$kind node tests/app-selftest.mjs ios; then
               # once more only if the simulated device itself died; a failure inside the app stays a failure
               if xcrun simctl list devices | grep "$id" | grep -q Booted; then failed=1; else
