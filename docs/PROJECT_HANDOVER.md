@@ -29,5 +29,5 @@ For the next session or person. Read OWNER_MANUAL.md for the plain view and SYST
 - Reminders come from the phone. There are no pushed messages ("somebody lit a lamp for you"): that needs Apple and Google services and a new privacy decision.
 - Backups are on the same server as the data.
 - Privacy page: contact email and operator name are still blank, and it is marked as a draft for the owner's review.
-- The family group-meditation test failed once in a full run (MOBILE_QA_REPORT.md).
+- The family group-meditation test failed once in a full run on a PC and passed on GitHub (MOBILE_QA_REPORT.md).
 - Earlier commits in this public repository carry the owner's email address as author. Commits on this branch do not.

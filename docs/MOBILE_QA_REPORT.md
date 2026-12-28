@@ -8,15 +8,18 @@
 |---|---|---|---|
 | Existing suite, live version unchanged | Windows PC, Chromium | Automated | 445 of 446 |
 | Existing suite, new version | Same | Automated | 444 of 446, see below |
+| Existing suite and three-device test, new version (commit `612acc3`) | GitHub, Linux, Chromium | Automated | **All passed** |
 | Merging and server permissions (`test:sync`) | Same | Automated | 19 of 19 |
 | App links, packing, secrets, no payments (`test:mobile`) | Same | Automated | 6 of 6 |
 | One visitor on three devices (`test:devices`) | Same; three separate browsers, two with phone screens | Automated, **imitated** phones | 37 of 37 |
 | The real app on iPhone | Apple simulator | **Simulator** | 24 of 24 |
-| The real app on iPad | Apple simulator | **Simulator** | 24 of 24 |
+| The real app on iPad | Apple simulator | **Simulator** | 24 of 24 on one run; on the next it went silent after 13 passes, see below |
 | The real app on Android 16 | Google emulator | **Emulator** | 24 of 24 (22 of 24 on the first run: the test asked for the key before it had loaded) |
 | Real phones and tablets | | Physical | **Not done** |
 
-**The failures.** Live version: "Little sprites" (passed on GitHub for the same commit). New version: (1) the hidden thumb button had no name for screen readers, my fault, now fixed; (2) two family members meditating together, one was chanting instead. The second passed twice when run alone. It is treated as intermittent, and its cause has not been found.
+**The failures.** Live version: "Little sprites" (passed on GitHub for the same commit). New version: (1) the hidden thumb button had no name for screen readers, my fault, now fixed; (2) two family members meditating together, one was chanting instead. The second passed twice when run alone and passed on GitHub. It is treated as intermittent, and its cause has not been found.
+
+**The iPad run that went silent.** The build machine's own message suggests that the simulated iPad had shut down. That is likely but not proven. The test now records whether the app or the simulator stopped.
 
 ## Your acceptance tests
 
