@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 80
     strategy:
       fail-fast: false
-      matrix: { try: [1, 2, 3, 4] }
+      matrix: { try: [plain-1, plain-2, settled-1, settled-2, control] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +23,8 @@ jobs:
           sysctl -n hw.memsize hw.ncpu
           id=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>x.name.startsWith("iPad"));console.log((d.find(x=>/Pro/.test(x.name))??d[0]).udid)')
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b; xcrun simctl install "$id" mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          # "settled": first let the freshly made iPad finish its own housekeeping
+          case "${{ matrix.try }}" in settled*) for i in $(seq 1 60); do l=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$l" -lt 4 ] && break; sleep 15; done; echo "settled after $((i*15)) s, load $l";; control) export CONTROL=1;; esac
           SHOT_PREFIX=ios-iPad-${{ matrix.try }} node tests/app-selftest.mjs ios
       - uses: actions/upload-artifact@v4
         if: always()
