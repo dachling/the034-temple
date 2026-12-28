@@ -19,6 +19,9 @@ const results = []; let phase = 'first', key = '', n = 0;
 const report = (r) => { results.push(r); console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail === '' || r.detail === undefined ? '' : '  — ' + JSON.stringify(r.detail).slice(0, 500)}`); };
 const end = () => {
   fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results.map(({ name, ok, detail }) => ({ name, ok, detail })), null, 1)); server.kill();
+  // shown on the run's page
+  const line = (r) => `${r.name}: ${JSON.stringify(r.detail ?? '')}`.replace(/%/g, '%25').replace(/\n/g, ' ').slice(0, 900);
+  if (process.env.CI) { for (const r of results.filter((x) => !x.ok).slice(0, 8)) console.log('::error title=' + OUT.split('/').pop() + '::' + line(r)); console.log('::notice title=' + OUT.split('/').pop() + '::' + results.filter((r) => r.ok).length + '/' + results.length + ' · ' + results.filter((r) => r.detail && /WebGL|3D place/.test(r.name)).map(line).join(' | ')); }
   const bad = results.filter((r) => !r.ok).length; console.log(`\n${os_}: ${results.length - bad}/${results.length} passed (simulated device)`); process.exit(bad || !finished ? 1 : 0);
 };
 let finished = false;
