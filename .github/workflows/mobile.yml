@@ -74,9 +74,15 @@ jobs:
           for kind in iPhone iPad; do
             id=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter(x=>x.name.startsWith(process.argv[1]));console.log((d.find(x=>/Pro/.test(x.name))??d[0]).udid)' "$kind")
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b; xcrun simctl install "$id" mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
-            SHOT_PREFIX=ios-$kind node tests/app-selftest.mjs ios || failed=1
+            if ! SHOT_PREFIX=ios-$kind node tests/app-selftest.mjs ios; then
+              # once more only if the simulated device itself died; a failure inside the app stays a failure
+              if xcrun simctl list devices | grep "$id" | grep -q Booted; then failed=1; else
+                echo "::notice::the simulated $kind shut down by itself; trying once more"
+                xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b; SHOT_PREFIX=ios-$kind node tests/app-selftest.mjs ios || failed=1
+              fi
+            fi
             xcrun simctl spawn "$id" log show --last 5m --predicate 'process == "App"' --style compact 2>/dev/null | tail -400 > "ios-$kind.log" || true
-            xcrun simctl shutdown "$id"
+            xcrun simctl shutdown "$id" || true
           done; exit $failed
       - uses: actions/upload-artifact@v4
         if: always()

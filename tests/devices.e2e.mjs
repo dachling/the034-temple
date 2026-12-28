@@ -7,7 +7,7 @@ import fs from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://localhost:8787', SHOTS = process.env.SHOTS ?? 'tests/screenshots';
 fs.mkdirSync(SHOTS, { recursive: true });
-const results = [], check = (name, ok, detail = '') => { results.push({ name, ok: !!ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : '  — ' + JSON.stringify(detail).slice(0, 300)}`); };
+const results = [], check = (name, ok, detail = '') => { results.push({ name, ok: !!ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : '  — ' + JSON.stringify(detail).slice(0, 300)}`); if (!ok && process.env.CI) console.log('::error title=devices::' + name + ' ' + (JSON.stringify(detail) ?? '').slice(0, 500)); };
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms * (process.env.CI ? 3 : 1); let v; while (!(v = await fn().catch(() => 0)) && Date.now() < end) await new Promise((r) => setTimeout(r, 250)); return v; };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 

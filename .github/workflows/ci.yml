@@ -17,6 +17,9 @@ jobs:
         env: { DATA_FILE: /tmp/store.json, COOP_LAMP_TARGET: 6 }
       # one visitor on three devices: garden, companion, passport, going offline (after the suite, on the same server)
       - run: npm run test:devices
+      - name: say why
+        if: failure()
+        run: node tests/say-why.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e, path: "tests/results.json\ntests/screenshots" }

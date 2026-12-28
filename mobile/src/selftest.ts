@@ -6,7 +6,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => unknown, ms = 60000) => { const end = Date.now() + ms; for (;;) { let v; try { v = f(); } catch { /* not there yet */ } if (v) return v; if (Date.now() > end) return null; await sleep(200); } };
 const $ = (s: string) => document.querySelector<HTMLElement>(s);
 const app = () => (window as any).__t034;
-const check = (name: string, ok: unknown, detail: unknown = '') => post('/report', { name, ok: !!ok, detail });
+let step = 'start'; // told every ten seconds, so that a silent stop can be explained
+const check = (name: string, ok: unknown, detail: unknown = '') => { step = name; return post('/report', { name, ok: !!ok, detail }); };
+let drawn = 0; const count = () => { drawn++; requestAnimationFrame(count); }; requestAnimationFrame(count);
+setInterval(() => void post('/beat', { after: step, hidden: document.hidden, drawn, status: app()?.net?.status ?? '', lost: !!app()?.renderer?.getContext?.()?.isContextLost?.() }), 10000);
 const shot = (name: string) => post('/shot', { name });
 const errors: string[] = [];
 addEventListener('error', (e) => errors.push(e.message || 'resource ' + ((e.target as HTMLElement)?.outerHTML ?? '').slice(0, 100)), true); addEventListener('unhandledrejection', (e) => errors.push('promise ' + String(e.reason).slice(0, 200)));

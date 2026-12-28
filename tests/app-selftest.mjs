@@ -15,7 +15,7 @@ const phone = os_ === 'android' ? {
   before: () => {}, open: () => run('xcrun', ['simctl', 'launch', 'booted', APP]), close: () => run('xcrun', ['simctl', 'terminate', 'booted', APP]), shot: (f) => run('xcrun', ['simctl', 'io', 'booted', 'screenshot', f]),
 };
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'lingshan-app-')), server = spawn(process.execPath, ['dist-server/index.js'], { env: { ...process.env, PORT: '8787', DATA_FILE: path.join(data, 'store.json') }, stdio: 'inherit' });
-const results = []; let phase = 'first', key = '', n = 0;
+const results = []; let phase = 'first', key = '', n = 0, beat = null, beatAt = Date.now(), hellos = 0;
 const report = (r) => { results.push(r); console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail === '' || r.detail === undefined ? '' : '  — ' + JSON.stringify(r.detail).slice(0, 500)}`); };
 const end = () => {
   fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results.map(({ name, ok, detail }) => ({ name, ok, detail })), null, 1)); server.kill();
@@ -28,7 +28,8 @@ let finished = false;
 http.createServer((q, s) => {
   s.setHeader('access-control-allow-origin', '*'); let b = ''; q.setEncoding('utf8'); q.on('data', (d) => (b += d)); q.on('end', () => {
     const m = b ? JSON.parse(b) : {}, say = (o = {}) => s.end(JSON.stringify(o));
-    if (q.url === '/hello') return say({ phase });
+    if (q.url === '/beat') { beat = m; beatAt = Date.now(); return say(); }
+    if (q.url === '/hello') { hellos++; beatAt = Date.now(); console.log('page started', hellos, phase); return say({ phase }); }
     if (q.url === '/report') { report(m); return say(); }
     if (q.url === '/shot') { try { phone.shot(`${OUT}/${String(++n).padStart(2, '0')}-${m.name.replace(/\W/g, '')}.png`); } catch (e) { console.log('picture failed', e.message); } return say(); }
     if (q.url === '/key') { key = m.owner; return say(); } // kept in memory only, never printed
@@ -38,4 +39,7 @@ http.createServer((q, s) => {
     s.statusCode = 404; say();
   });
 }).listen(8799, () => setTimeout(() => { phone.before(); phone.open(); }, 1500));
-setTimeout(() => { report({ name: `Finished within ${MINUTES} minutes`, ok: false, detail: phase }); try { phone.shot(`${OUT}/99-timeout.png`); } catch { /* no picture */ } end(); }, MINUTES * 60e3);
+// no sign of life for five minutes: say what is known instead of waiting for the end
+const alive = () => { try { return os_ === 'android' ? run('adb', ['shell', 'pidof', APP]).toString().trim() : run('xcrun', ['simctl', 'spawn', 'booted', 'launchctl', 'list']).toString().split('\n').filter((l) => l.includes(APP)).join(' '); } catch { return 'not running'; } };
+setInterval(() => { if (Date.now() - beatAt > 300e3) { report({ name: 'The app went silent', ok: false, detail: { phase, hellos, beat, process: alive() } }); try { phone.shot(`${OUT}/99-silent.png`); } catch { /* no picture */ } end(); } }, 15000);
+setTimeout(() => { report({ name: `Finished within ${MINUTES} minutes`, ok: false, detail: { phase, hellos, beat, process: alive() } }); try { phone.shot(`${OUT}/99-timeout.png`); } catch { /* no picture */ } end(); }, MINUTES * 60e3);
