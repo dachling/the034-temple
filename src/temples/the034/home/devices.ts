@@ -3,6 +3,7 @@ import type { WordTable } from '../../../app/home/words';
 // Words for one visitor on several devices, and for what the iPhone, iPad and Android apps add.
 // Each line: English, 简体, 繁體, Bahasa Melayu, 한국어, 日本語.
 export const DEVICE_WORDS: WordTable = {
+  'dev.unless': ['If you link your devices in “My devices”, a copy is also kept on our server.', '如果你在“我的设备”中关联设备，我们的服务器也会保存一份副本。', '如果你在「我的裝置」中連結裝置，我們的伺服器也會保存一份副本。', 'Jika anda memautkan peranti dalam “Peranti saya”, satu salinan turut disimpan di pelayan kami.', '“내 기기”에서 기기를 연결하면 저희 서버에도 사본이 보관돼요.', '「私の端末」で端末をつなぐと、当サイトのサーバーにも写しが保存されます。'],
   'temple.short': ['Lingshan Temple', '灵山寺', '靈山寺', 'Kuil Lingshan', '영산사', '霊山寺'],
   'dev.title': ['My devices', '我的设备', '我的裝置', 'Peranti saya', '내 기기', '私の端末'],
   'dev.intro': ['Keep one garden, one companion and one passport on your computer, phone and tablet. This is optional and free, with no email or password.', '让电脑、手机和平板共用同一座花园、同一位伙伴和同一本护照。自愿开启，完全免费，无需邮箱或密码。', '讓電腦、手機和平板共用同一座花園、同一位夥伴和同一本護照。自願開啟，完全免費，無需電郵或密碼。', 'Satu taman, satu teman dan satu pasport pada komputer, telefon dan tablet anda. Ini pilihan dan percuma, tanpa e-mel atau kata laluan.', '컴퓨터, 휴대폰, 태블릿에서 같은 정원, 같은 친구, 같은 여권을 이어 가세요. 원할 때만 켜는 무료 기능이며 이메일도 비밀번호도 필요 없어요.', 'パソコン、スマホ、タブレットで、同じ庭、同じ相棒、同じ参拝帳を使えます。任意・無料で、メールもパスワードも要りません。'],

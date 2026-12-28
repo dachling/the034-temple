@@ -6,6 +6,10 @@ let current: Lang = 'en';
 const listeners: (() => void)[] = [];
 
 export function registerLanguage(lang: Lang, d: Dict) { dicts[lang] = { ...(dicts[lang] ?? {}), ...d }; }
+/** add one sentence after each of these texts, in every language (call once, after they are registered) */
+export function follow(keys: string[], sentence: string) {
+  for (const l of LANGS) { const d = dicts[l], s = d?.[sentence]; if (d && s) for (const k of keys) if (d[k]) d[k] += (/^(zh|ja)/.test(l) ? '' : ' ') + s; }
+}
 export function lang() { return current; }
 export function setLang(l: Lang) {
   current = l;

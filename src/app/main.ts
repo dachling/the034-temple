@@ -22,7 +22,7 @@ import { SoundEngine, CHANNELS, DEFAULT_AUDIO, type AudioPrefs, type Channel } f
 import { Net, type GroupSession, type PeerState, type RoomInfo, type RoomHere, type RoomKind } from '../engine/net';
 import { ActivityRunner, type ActivitySpec } from '../engine/activity';
 import { gpuName, pickQuality, type QualityReason } from '../engine/quality';
-import { t, L, setLang, lang, detectLang, translateDom, registerLanguage, onLangChange } from '../engine/i18n';
+import { follow, t, L, setLang, lang, detectLang, translateDom, registerLanguage, onLangChange } from '../engine/i18n';
 import { LANGS, type ActionId, type AvatarLook, type Lang, type PoseId, type Quality, type Season, type TimeMode, type Weather, type ZoneDef } from '../engine/types';
 import { Community, Journal, block, blocked, unblock, ownerToken, type Item, type Kind } from './community';
 import { ROOMS_DICTS, inviteFromUrl, isBlocked, isMuted, isPrivate, peerKey, setFaint, toggleMute } from './rooms';
@@ -97,6 +97,8 @@ import { haptic, native, publicOrigin, share, wsUrl } from '../platform';
 import { startSync } from '../sync/sync';
 import { Sharpness, lastPlace, proven, rememberPlace, setProven } from './handheld';
 register(CORE_WORDS); register(LAMP_WORDS); register(FAMILY_WORDS); register(DEVICE_WORDS);
+// what was promised to stay on one device: still true unless the visitor links their devices, and the texts say so
+follow(['passport.intro', 'explore.intro', 'garden.private', 'comp.private', 'sanct.private', 'jrn.local', 'arr.note', 'help.privacyText'], 'dev.unless');
 import { Ambience } from '../engine/ambience';
 for (const [l, d] of Object.entries(WONDER_DICTS)) registerLanguage(l as Lang, d);
 
