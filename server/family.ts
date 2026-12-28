@@ -188,9 +188,7 @@ export function createFamilies(o: FamilyHooks) {
         } else {
           if (boss) return err('no');
           // leaving takes one's name, lanterns and every memory along; flowers stay, unsigned
-          f.members = f.members.filter((x) => x !== me); f.memories = f.memories.filter((x) => x.by !== me.id); f.lanterns = f.lanterns.filter((x) => x.by !== me.id);
-          for (const x of f.memories) if (x.reports) x.reports = x.reports.filter((r) => r !== me.id);
-          flush();
+          takeOut(f, me); flush();
           if (c.room?.fam === f.id) o.out(c);
           tell(f, { mem: true });
           o.send(c, { t: 'fam', ev: 'left', name: f.name });
@@ -274,5 +272,38 @@ export function createFamilies(o: FamilyHooks) {
     }
     save(); tell(f, { did: k, by: c.id });
   }
-  return { onMessage, find, joined, left, flush, name: (id: string) => all[id]?.name ?? '', has: (id: string) => Object.hasOwn(all, id), count: () => Object.keys(all).length };
+  /** out of a family: one's name, lanterns and every memory go too; flowers stay, unsigned */
+  const takeOut = (f: Family, me: Member) => {
+    f.members = f.members.filter((x) => x !== me); f.memories = f.memories.filter((x) => x.by !== me.id); f.lanterns = f.lanterns.filter((x) => x.by !== me.id);
+    for (const x of f.memories) if (x.reports) x.reports = x.reports.filter((r) => r !== me.id);
+  };
+  /** a visitor's second device joins the first: its places in families are theirs on both */
+  function rekey(from: string, to: string) {
+    if (!from || !to || from === to) return;
+    for (const f of Object.values(all)) {
+      const a = f.members.find((m) => m.k === from), b = f.members.find((m) => m.k === to); if (!a) continue;
+      if (!b) { a.k = to; continue; }
+      // already there as someone removed by the owner: joining from another device must not undo that
+      if (b.gone || a.gone) { if (!a.gone && f.owner === a.id) { a.k = to; b.k = ''; } continue; }
+      // both devices are members: one person, so everything goes to one name (the owner's, if one of them is)
+      const stay = f.owner === a.id ? a : b, go = stay === a ? b : a;
+      for (const x of [...f.flowers, ...f.lanterns, ...f.memories]) if (x.by === go.id) x.by = stay.id;
+      if (f.tree?.by === go.id) f.tree.by = stay.id;
+      f.members = f.members.filter((m) => m !== go); stay.k = to;
+    }
+    flush();
+  }
+  /** everything about one visitor, in every family. A garden they own passes to its longest member, or goes when there is none. */
+  function forget(okey: string) {
+    for (const f of Object.values(all)) {
+      const me = f.members.find((m) => m.k === okey); if (!me) continue;
+      const next = f.members.filter((m) => m !== me && !m.gone).sort((x, y) => x.at - y.at)[0];
+      if (f.owner === me.id && !next) { const inside = o.inside(f.temple, f.id); delete all[f.id]; for (const x of inside) { o.send(x, { t: 'fam', ev: 'deleted', name: f.name }); o.out(x); } o.close(f.temple, f.id); continue; }
+      if (f.owner === me.id) f.owner = next.id;
+      takeOut(f, me); for (const x of o.inside(f.temple, f.id)) if (x.okey === okey) o.out(x);
+      tell(f, { mem: true });
+    }
+    flush();
+  }
+  return { onMessage, find, joined, left, flush, rekey, forget, name: (id: string) => all[id]?.name ?? '', has: (id: string) => Object.hasOwn(all, id), count: () => Object.keys(all).length };
 }

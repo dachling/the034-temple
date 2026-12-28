@@ -10,5 +10,10 @@ docker compose cp temple-staging:/data/store.json "$DEST/staging-$(date +%F).jso
 # family.json is not there until the first family garden is made
 docker compose cp temple:/data/family.json "$DEST/family-$(date +%F).json" 2>/dev/null || true
 docker compose cp temple-staging:/data/family.json "$DEST/staging-family-$(date +%F).json" 2>/dev/null || true
+# the visitors' synced progress: one small file each, not there until the first visitor turns it on
+for s in temple:profiles temple-staging:staging-profiles; do
+  if docker compose cp "${s%%:*}:/data/profiles" "$DEST/.profiles" 2>/dev/null; then tar -czf "$DEST/${s##*:}-$(date +%F).tar.gz" -C "$DEST/.profiles" . ; fi
+  rm -rf "$DEST/.profiles"
+done
 chmod 600 "$DEST"/*family-*.json 2>/dev/null || true
-find "$DEST" -name '*.json' -mtime +30 -delete
+find "$DEST" \( -name '*.json' -o -name '*profiles-*.tar.gz' \) -mtime +30 -delete

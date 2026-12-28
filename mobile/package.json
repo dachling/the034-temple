@@ -1,0 +1,30 @@
+{
+  "name": "lingshan-temple-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "iPhone, iPad and Android apps around the shared temple (../src). See ../docs/MOBILE_BUILD_GUIDE.md",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "www": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && cap sync",
+    "android:debug": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

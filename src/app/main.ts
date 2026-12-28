@@ -92,7 +92,11 @@ import { register } from './home/words';
 import { CORE_WORDS } from '../temples/the034/home/core';
 import { LAMP_WORDS } from '../temples/the034/home/lamps';
 import { FAMILY_WORDS } from '../temples/the034/home/family';
-register(CORE_WORDS); register(LAMP_WORDS); register(FAMILY_WORDS);
+import { DEVICE_WORDS } from '../temples/the034/home/devices';
+import { haptic, native, publicOrigin, share, wsUrl } from '../platform';
+import { startSync } from '../sync/sync';
+import { Sharpness, lastPlace, proven, rememberPlace, setProven } from './handheld';
+register(CORE_WORDS); register(LAMP_WORDS); register(FAMILY_WORDS); register(DEVICE_WORDS);
 import { Ambience } from '../engine/ambience';
 for (const [l, d] of Object.entries(WONDER_DICTS)) registerLanguage(l as Lang, d);
 
@@ -108,6 +112,20 @@ addEventListener('storage', (e) => {
   if (e.key !== PASSPORT_KEY || !e.newValue) return;
   try { const p = JSON.parse(e.newValue); Object.assign(passport.seals, p.seals ?? {}); for (const v of p.verses ?? []) if (!passport.verses.includes(v)) passport.verses.push(v); } catch { /* ignore a malformed record */ }
 });
+// progress from the visitor's other devices has been written to this one (src/sync): read again what is held in memory
+addEventListener('lingshan-sync', (e) => {
+  const got = (e as CustomEvent<string[]>).detail, has = (k: string) => got.includes(k), read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) ?? '{}'); } catch { return {}; } };
+  if (has('passport')) { const p = read(PASSPORT_KEY); passport.seals = p.seals ?? {}; passport.verses = Array.isArray(p.verses) ? p.verses : []; }
+  if (has('profile')) {
+    const p = read('t034.prefs'); prefs.name = p.name ?? prefs.name; prefs.look = p.look ?? prefs.look; nameInput.value = prefs.name;
+    looksEl.querySelectorAll('.look').forEach((x, k) => { x.classList.toggle('sel', k === prefs.look); x.setAttribute('aria-pressed', String(k === prefs.look)); });
+    if (app?.joined) { app.me.setName(prefs.name, { self: true }); app.net.send({ t: 'act', k: 'rename', d: prefs.name }); }
+  }
+  if (has('tz')) clock.setTz(localStorage.getItem('t034.tz') ?? '');
+  if (has('garden')) app?.garden?.reload(); if (has('companion')) app?.companion?.reload(); if (has('wonders')) app?.wonders?.load();
+  app?.home?.synced(got);
+  if (has('lang')) { const l = localStorage.getItem('t034.lang') as Lang; if (LANGS.includes(l)) setLang(l); } else arrival?.draw();
+});
 const SEAL_KEYS = [...CFG.zones.map((z) => 'zone:' + z.id), ...RITUAL_STAMPS.map(([id]) => 'do:' + id)];
 // hidden places are passport seals too ('find:<id>'), so the Explorer's Journal and the passport share one record
 const FIND_KEYS = HIDDEN.map((h) => 'find:' + h.id);
@@ -122,7 +140,7 @@ function stamp(key: string) {
   if (!SEAL_KEYS.includes(key) || passport.seals[key]) return false;
   passport.seals[key] = Date.now(); savePassport();
   const n = SEAL_KEYS.filter((k) => passport.seals[k]).length;
-  toast('🔴 ' + t('passport.new', { name: sealLabel(key), n, total: SEAL_KEYS.length }));
+  haptic('seal'); toast('🔴 ' + t('passport.new', { name: sealLabel(key), n, total: SEAL_KEYS.length }));
   if (n === SEAL_KEYS.length) setTimeout(() => toast(t('passport.complete'), 7000), 1500);
   return true;
 }
@@ -141,7 +159,7 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 // Preferences (all local; nothing personal is sent anywhere except the chosen display name)
 // ---------------------------------------------------------------------------
 /** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
-interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showSky: boolean; showSpirits: boolean; showSprites: boolean; breathVoice: boolean; showWard: boolean; background?: boolean }
+interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showSky: boolean; showSpirits: boolean; showSprites: boolean; breathVoice: boolean; showWard: boolean; background?: boolean; /** Ultra: every pixel of the screen. Saver: 30 pictures a second */ ultra?: boolean; saver?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
 /** the guardian dome covers the whole walled compound */
 const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } = { centre: [0, -3], radii: [68, 50, 96] };
@@ -326,7 +344,8 @@ function freshCanvas() { const c = $('scene'), n = c.cloneNode(false) as HTMLEle
 function openArrival() {
   $('entry').hidden = true;
   arrival = new Arrival({
-    name: prefs.name,
+    get name() { return prefs.name; },
+    get last() { const z = lastPlace()?.zone; return z ? L(CFG.zones.find((x) => x.id === z)?.name) : ''; },
     form: () => { arrival!.hide(); $('entry').hidden = false; nameInput.focus({ preventScroll: true }); },
     enter: (then) => enter(then),
     skip: () => app?.skipFlight(),
@@ -344,12 +363,14 @@ function openArrival() {
       (e) => { console.warn('live view unavailable', e); arrival!.progress(1); if (!booting) { preparing = undefined; freshCanvas(); } });
   }, 350);
 }
+/** a link or a notification that names a place: ?go=garden, wisdom, companion, family, last, or one of the temple's places */
+const goTo = ((): Landing => { const g = new URLSearchParams(location.search).get('go') ?? ''; return ['garden', 'wisdom', 'companion', 'family', 'last'].includes(g) ? (g as Landing) : CFG.zones.some((z) => z.id === g) ? `zone:${g}` : null; })();
 const wantAuto = sessionStorage.getItem('t034.entered') && new URLSearchParams(location.search).get('auto') !== '0';
 // automated browsers get the plain entry form unless they ask for the arrival screen (?arrival=1)
 const automated = (navigator as Navigator & { webdriver?: boolean }).webdriver === true && new URLSearchParams(location.search).get('arrival') !== '1';
 $('arrival').hidden = true; $('entry').hidden = false;
 // everything below this file's class must exist first
-queueMicrotask(() => { if (wantAuto) enter(); else if (!automated) openArrival(); });
+queueMicrotask(() => { startSync(); const back = sessionStorage.getItem('t034.back'); sessionStorage.removeItem('t034.back'); if (goTo) { const u = new URL(location.href); u.searchParams.delete('go'); history.replaceState(history.state, '', u); } if (wantAuto || (goTo && prefs.name)) enter(goTo ?? (back ? 'last' : null)); else if (!automated) openArrival(); });
 
 // ---------------------------------------------------------------------------
 // The running temple
@@ -425,7 +446,7 @@ class App {
   constructor() {
     // First guess from cheap signals; the GPU name below can only lower it.
     const nav = navigator as Navigator & { deviceMemory?: number };
-    const signals = { touch: isTouch, cores: nav.hardwareConcurrency, memory: nav.deviceMemory };
+    const signals = { touch: isTouch, cores: nav.hardwareConcurrency, memory: nav.deviceMemory, proven: proven() };
     if (prefs.qualityAuto) { const p = pickQuality(signals); prefs.quality = p.quality; qualityReason = p.reason; } else qualityReason = 'chosen';
     const canvas = $<HTMLCanvasElement>('scene');
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: prefs.quality !== 'low', powerPreference: 'high-performance' });
@@ -439,10 +460,18 @@ class App {
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       if (!this.joined) return; // still starting: prepare() notices and shows the start-up failure screen
+      this.keepPlace();
+      // phones take the graphics memory back from an app that waits in the background: open the temple again where the visitor
+      // stood, without asking. If that happens twice within two minutes something is wrong, and the visitor decides below.
+      const again = Number(sessionStorage.getItem('t034.lostAt')) || 0; sessionStorage.setItem('t034.lostAt', String(Date.now()));
+      if (native && Date.now() - again > 120e3) { const go = () => { if (document.hidden) return; sessionStorage.setItem('t034.back', '1'); location.reload(); }; go(); document.addEventListener('visibilitychange', go); return; }
       const b = document.createElement('button'); b.className = 'primary context-lost'; b.textContent = t('entry.lost');
       b.onclick = () => location.reload(); document.body.appendChild(b);
     }, { once: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2));
+    const cap = q === 'low' ? 1 : q === 'medium' ? 1.5 : prefs.ultra ? 3 : 2;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, cap));
+    // on a phone or tablet left on Automatic, the picture grows sharper as long as the device keeps up, and softer when it does not
+    if (prefs.qualityAuto && isTouch && !/swiftshader|llvmpipe|software/i.test(gpu)) this.sharp = new Sharpness(this.renderer, Math.min(devicePixelRatio, 2));
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.95;
@@ -452,6 +481,7 @@ class App {
 
   /** joined: the visitor is inside. dead: this start-up was given up. */
   joined = false; dead = false;
+  sharp?: Sharpness;
   home!: Home;
   private flightAt = -1; private flightStill = false;
   /** Show the finished temple behind the arrival screen: the eight-second flight, then a quiet view. */
@@ -558,7 +588,7 @@ class App {
     this.world.setTimeOfDay(dayFraction(prefs.time));
     this.controls.update(0);
     this.camera.updateMatrixWorld();
-    this.net = new Net(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); // connects in join()
+    this.net = new Net(wsUrl()); // connects in join()
     // Compile every shader now, while the bar is up, instead of freezing on the first frame.
     // Where the browser supports parallel compilation this also keeps the page responsive.
     progress(0.82, 'load.lanterns'); await new Promise((r) => setTimeout(r, 0));
@@ -599,6 +629,7 @@ class App {
     setTimeout(() => $('hint').style.opacity = '0', 9000);
     this.joined = true;
     // someone who chose where to go is taken there; the welcome tour and greetings wait for another visit
+    this.rests();
     if (then) this.land(then); else this.maybeOrient();
     this.setupGuide();
     this.renderer.setAnimationLoop(() => this.frame());
@@ -606,9 +637,23 @@ class App {
     this.home.entered(!localStorage.getItem('t034.been')); localStorage.setItem('t034.been', '1');
   }
 
+  /** remember where the visitor stands, for "Continue my visit"; a family's garden is only reached through its room */
+  keepPlace() { if (this.joined && !this.here?.fam) rememberPlace({ x: this.controls.pos.x, z: this.controls.pos.z, yaw: this.controls.yaw, zone: this.zone?.id ?? '' }); }
+  /** a call, a locked screen, another app: keep the place, rest the sound; on return pick both up and look for the others at once */
+  private rests() {
+    setInterval(() => { if (!document.hidden) this.keepPlace(); }, 15000);
+    addEventListener('pagehide', () => this.keepPlace());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { this.keepPlace(); if (isTouch && !prefs.background) this.sound.rest(true); return; }
+      if (isTouch) this.sound.rest(false); this.clock.getDelta(); this.net.wake();
+    });
+  }
+
   /** open what was chosen on the arrival screen */
   land(then: Exclude<Landing, null>) {
-    if (then.startsWith('peace:')) this.home.get('peace')?.act?.('go:' + then.slice(6));
+    if (then === 'last') { const p = lastPlace(); if (p) { const [x, z] = this.world.collide(p.x, p.z); this.controls.teleport(x, z, p.yaw); } }
+    else if (then.startsWith('zone:')) { const z = zoneBy(then.slice(5)); if (z) this.travelTo(z); }
+    else if (then.startsWith('peace:')) this.home.get('peace')?.act?.('go:' + then.slice(6));
     // rooms need the connection, which is made a moment after the visitor comes in
     else if (then === 'family') { const f = this.home.get('family'), go = (n: number) => { if (this.net.status === 'online' || n > 40) { if (f) f.open?.(); else this.openRooms(); } else setTimeout(() => go(n + 1), 250); }; go(0); }
     else if (then === 'companion' && !this.home.get('companion')) this.companion.openPanel();
@@ -924,7 +969,9 @@ class App {
     const invited = inviteFromUrl(location.search);
     // the board owner token is sent only so the server can derive the same public pseudonym the board shows (a block then covers both)
     this.net.connect({ t: 'hello', temple: CFG.id, name: prefs.name, look: { ...(ROBES[prefs.look] ?? ROBES[0]), pet: this.companion.lookId() }, room: invited, owner: ownerToken() });
-    setInterval(() => this.net.send({ t: 'ping', c: Date.now() }), 20000);
+    // a phone that loses its signal is not told that the line is dead, so it is asked for a sign of life
+    setInterval(() => { if (this.net.status === 'online') this.net.wake(); }, 20000);
+    addEventListener('offline', () => this.net.wake()); addEventListener('online', () => this.net.wake());
   }
 
   addPeer(s: PeerState) {
@@ -982,7 +1029,10 @@ class App {
   drumPos() { const b = CFG.structures.find((s) => s.type === 'drum'); return { x: b?.pos[0] ?? 0, y: 2.5, z: b?.pos[1] ?? 0 }; }
 
   // ------------------------------------------------------------------ main loop
+  private drawnAt = 0;
   frame() {
+    // battery saver: every second picture is enough
+    if (prefs.saver) { const n = performance.now(); if (n - this.drawnAt < 30) return; this.drawnAt = n; }
     const rawDt = Math.min(1, this.clock.getDelta());
     const dt = Math.min(0.1, rawDt); // animation step; rituals use real time so timers stay honest on slow devices
     const now = this.clock.elapsedTime;
@@ -991,10 +1041,12 @@ class App {
       this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0;
       this.world.timeTo(dayFraction(prefs.time));
       this.fest.tick();
+      if (this.sharp && prefs.qualityAuto && this.sharp.second(this.fps)) setProven(true);
       if (this.fps < 24 && prefs.quality !== 'low') {
         if (++this.lowFpsFor === 6) {
           // an automatic choice that proved too heavy is corrected for next time; a visitor's own choice is only advised on
-          if (prefs.qualityAuto) { prefs.quality = 'low'; prefs.qualityAuto = false; savePrefs(); toast(t('perf.autoLow'), 7000); }
+          if (prefs.qualityAuto && this.sharp) { setProven(false); toast(t('perf.autoLow'), 7000); } // the next visit starts lighter; Automatic stays on
+          else if (prefs.qualityAuto) { prefs.quality = 'low'; prefs.qualityAuto = false; savePrefs(); toast(t('perf.autoLow'), 7000); }
           else toast(t('perf.suggestLow'));
         }
       } else this.lowFpsFor = 0;
@@ -1115,6 +1167,8 @@ class App {
       if (e.key === ' ' && this.runner.state === 'running' && !(e.target as HTMLElement).closest('input,textarea')) { this.runner.advance(); e.preventDefault(); }
     });
     if (isTouch) this.setupJoystick();
+    $('actions').addEventListener('click', () => haptic('light'));
+    $('act-main').onclick = () => { const b = this.mainAct; if (b?.isConnected) b.click(); };
     this.renderActions();
     this.renderRooms();
   }
@@ -1183,7 +1237,12 @@ class App {
     html += global.filter(([a]) => !zoneActs.includes(a as ActionId)).map(([a, i]) => `<button class="act" data-a="${a}"><span class="ico">${i}</span>${t('action.' + a)}</button>`).join('');
     bar.innerHTML = html;
     bar.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => (b.dataset.a === 'festival' ? this.fest.startPractice() : b.dataset.a!.startsWith('home:') ? this.home.act(b.dataset.a!) : this.doAction(b.dataset.a as ActionId | 'more'))));
+    // the one thing to do right here, within reach of the right thumb: an animal close by, else what this place is for
+    const at = zoneActs.find((a) => !(a === 'lamps' && lampHome));
+    const main = isTouch ? bar.querySelector<HTMLButtonElement>('[data-a="pet"]') ?? (at ? bar.querySelector<HTMLButtonElement>(`.act.zone[data-a="${at}"]`) : null) ?? bar.querySelector<HTMLButtonElement>('.act.zone.home') : null;
+    this.mainAct = main; const big = $('act-main'); big.hidden = !main; if (main) big.innerHTML = main.innerHTML;
   }
+  private mainAct: HTMLButtonElement | null = null;
 
   renderActivity() {
     const s = this.runner.spec; const el = $('activity');
@@ -1238,7 +1297,7 @@ class App {
         return R.start({
           id: 'bell', title: t('action.bell'), pose: 'bell', interval: 7, target: 3, stand: zoneStand, face: zoneFace,
           onStart: () => R.advance(),
-          onTick: () => { pulse(); setTimeout(() => { this.world.apis.bell?.ring(); S.bell(bp); this.net.send({ t: 'act', k: 'bell' }); }, 350); },
+          onTick: () => { pulse(); setTimeout(() => { this.world.apis.bell?.ring(); S.bell(bp); haptic('bell'); this.net.send({ t: 'act', k: 'bell' }); }, 350); },
           status: () => t('act.bellHint'),
         });
       }
@@ -1500,10 +1559,9 @@ class App {
   async invite() {
     // a family sanctuary's address opens only for its people: others need an invitation, which its owner makes
     if (this.here?.fam) { this.home.get('family')?.act?.('invite'); return; }
-    const url = `${location.origin}/?room=${encodeURIComponent(this.net.room || '1')}`;
+    const url = `${publicOrigin()}/?room=${encodeURIComponent(this.net.room || '1')}`;
     try {
-      if (navigator.share && isTouch) await navigator.share({ title: L(CFG.name), text: t('invite.text'), url });
-      else { await navigator.clipboard.writeText(url); toast(t('invite.copied')); }
+      if (!(isTouch && await share({ title: L(CFG.name), text: t('invite.text'), url }))) { await navigator.clipboard.writeText(url); toast(t('invite.copied')); }
     } catch { prompt(t('invite.button'), url); }
   }
 
@@ -1536,16 +1594,15 @@ class App {
     // red seal + site
     g.save(); g.translate(W - 190, H - 200); g.rotate(-0.12); g.strokeStyle = '#9b2d20'; g.lineWidth = 6; g.strokeRect(-55, -55, 110, 110);
     g.fillStyle = '#9b2d20'; g.font = `700 64px ${serif}`; g.fillText('印', 0, 22); g.restore();
-    g.fillStyle = '#6b6a63'; g.font = '30px system-ui, sans-serif'; g.fillText(location.host || 'www.the034.com', W / 2, H - 100);
+    g.fillStyle = '#6b6a63'; g.font = '30px system-ui, sans-serif'; g.fillText(publicOrigin().replace(/^https?:\/\//, '') || 'www.the034.com', W / 2, H - 100);
     const dataUrl = cv.toDataURL('image/png');
     this.modal(`<h2>${esc(t('share.title'))}</h2><img class="share-card" id="share-img" alt="${esc(title)}" src="${dataUrl}">
-      <div class="row gap"><a class="primary btn-link" id="share-dl" download="the034-${Date.now()}.png" href="${dataUrl}">${esc(t('share.download'))}</a>
-      <button class="ghost" id="share-go" ${'canShare' in navigator ? '' : 'hidden'}>${esc(t('share.share'))}</button></div>
+      <div class="row gap"><a class="primary btn-link" id="share-dl" ${native ? 'hidden' : ''} download="the034-${Date.now()}.png" href="${dataUrl}">${esc(t('share.download'))}</a>
+      <button class="ghost" id="share-go" ${native || 'canShare' in navigator ? '' : 'hidden'}>${esc(t('share.share'))}</button></div>
       <p class="tiny muted">${esc(t('share.note'))}</p>`);
     $('share-go').onclick = () => cv.toBlob(async (blob) => {
       if (!blob) return;
-      const file = new File([blob], 'the034.png', { type: 'image/png' });
-      try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: L(CFG.name), url: location.origin }); else toast(t('share.unsupported')); } catch { /* cancelled */ }
+      try { if (!(await share({ file: { name: 'lingshan.png', blob }, title: L(CFG.name), url: publicOrigin() })) && !native) toast(t('share.unsupported')); } catch { /* cancelled */ }
     });
   }
 
@@ -1827,7 +1884,7 @@ class App {
 
   /** The new private room's link, to copy and share. */
   openRoomMade() {
-    const url = `${location.origin}/?room=${encodeURIComponent(this.net.room)}`;
+    const url = `${publicOrigin()}/?room=${encodeURIComponent(this.net.room)}`;
     this.modal(`<h2>${t('rooms.made', { kind: t('rooms.kind.' + this.here!.kind) })}</h2>
       <p class="muted small">${t('rooms.madeNote')}</p>
       <label class="small" for="room-link">${t('rooms.code')}: <code>${esc(this.net.room)}</code></label>
@@ -2009,12 +2066,12 @@ class App {
   openSettings() {
     const extra = this.home.list.map((f) => f.settings?.()).filter(Boolean);
     const opt = (v: string, cur: string, label: string) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label}</option>`;
-    const a = prefs.audio;
+    const a = prefs.audio, gfx = prefs.qualityAuto ? 'auto' : prefs.ultra && prefs.quality === 'high' ? 'ultra' : prefs.quality;
     this.modal(`<h2>${t('hud.settings')}</h2>
       <h3>${t('settings.display')}</h3>
       <div class="form-row">
         <label for="s-name">${t('settings.name')}</label><input type="text" id="s-name" maxlength="20" value="${esc(prefs.name)}">
-        <label for="s-quality">${t('settings.quality')}</label><select id="s-quality">${(['low', 'medium', 'high'] as const).map((q) => opt(q, prefs.quality, t('quality.' + q))).join('')}</select>
+        <label for="s-quality">${t('settings.quality')}</label><select id="s-quality">${(['auto', 'ultra', 'high', 'medium', 'low'] as const).map((q) => opt(q, gfx, t('gfx.' + q))).join('')}</select>
         <label for="s-camera">${t('settings.camera')}</label><select id="s-camera">${opt('third', prefs.firstPerson ? 'first' : 'third', t('camera.third'))}${opt('first', prefs.firstPerson ? 'first' : 'third', t('camera.first'))}</select>
         <label for="s-time">${t('settings.time')}</label><select id="s-time">${(['local', 'cycle', 'dawn', 'day', 'dusk', 'night'] as const).map((q) => opt(q, prefs.time, t('time.' + q))).join('')}</select>
         <label for="s-season">${t('settings.season')}</label><select id="s-season">${(['auto', 'spring', 'summer', 'autumn', 'winter'] as const).map((q) => opt(q, prefs.season, t('season.' + q))).join('')}</select>
@@ -2044,8 +2101,8 @@ class App {
     $<HTMLSelectElement>('s-time').onchange = (e) => { prefs.time = (e.target as HTMLSelectElement).value as TimeMode; this.world.timeTo(dayFraction(prefs.time)); };
     $<HTMLSelectElement>('s-camera').onchange = (e) => { prefs.firstPerson = (e.target as HTMLSelectElement).value === 'first'; this.controls.firstPerson = prefs.firstPerson; };
     $('s-save').onclick = () => {
-      const needReload = $<HTMLSelectElement>('s-quality').value !== prefs.quality || $<HTMLSelectElement>('s-season').value !== prefs.season;
-      prefs.quality = $<HTMLSelectElement>('s-quality').value as Quality;
+      const g = $<HTMLSelectElement>('s-quality').value, needReload = g !== gfx || $<HTMLSelectElement>('s-season').value !== prefs.season;
+      if (g !== gfx) { prefs.qualityAuto = g === 'auto'; prefs.ultra = g === 'ultra'; prefs.saver = g === 'low'; if (g !== 'auto') prefs.quality = g === 'ultra' ? 'high' : (g as Quality); }
       prefs.season = $<HTMLSelectElement>('s-season').value as Season;
       prefs.showNames = $<HTMLInputElement>('s-names').checked;
       prefs.showNpcs = $<HTMLInputElement>('s-npcs').checked; prefs.showGuests = $<HTMLInputElement>('s-guests').checked; prefs.showGiants = $<HTMLInputElement>('s-giants').checked; prefs.showSky = $<HTMLInputElement>('s-sky').checked; prefs.showSpirits = $<HTMLInputElement>('s-spirits').checked; prefs.showWard = $<HTMLInputElement>('s-ward').checked; prefs.showSprites = $<HTMLInputElement>('s-sprites').checked; this.spriteNames();
@@ -2094,7 +2151,7 @@ class App {
       },
       hasSeal: (id: string) => passport.seals['fest:' + id],
       refreshActions: () => this.renderActions(),
-      bell: () => { const bp = this.bellPos(); this.me.pulse(); setTimeout(() => { this.world.apis.bell?.ring(); this.sound.bell(bp); this.net.send({ t: 'act', k: 'bell' }); }, 350); },
+      bell: () => { const bp = this.bellPos(); this.me.pulse(); setTimeout(() => { this.world.apis.bell?.ring(); this.sound.bell(bp); haptic('bell'); this.net.send({ t: 'act', k: 'bell' }); }, 350); },
     };
   }
 

@@ -52,6 +52,9 @@ export class SoundEngine {
     this.bedSpatial('waterfall', 900);
   }
 
+  /** the visitor put the phone away, or came back */
+  rest(on: boolean) { if (on) void this.ctx?.suspend(); else void this.ctx?.resume(); }
+
   private out_?: AudioNode;
   private bgEl?: HTMLAudioElement;
   private bgDest?: MediaStreamAudioDestinationNode;

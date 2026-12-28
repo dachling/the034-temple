@@ -70,6 +70,8 @@ export class Net {
   private handlers: Handler[] = [];
   private lastSent = '';
   private lastSentAt = 0;
+  private heardAt = 0;
+  private timer = 0;
   serverOffset = 0;   // serverTime - Date.now()
   onStatus?: (s: Net['status']) => void;
 
@@ -82,18 +84,31 @@ export class Net {
     this.open();
   }
 
+  /** The page is looked at again, or the visitor asked: connect now instead of waiting, and notice a line that died unseen. */
+  wake() {
+    if (!this.hello) return;
+    if (this.status === 'offline') { this.retry = 0; this.open(); return; }
+    const ws = this.ws, asked = performance.now(); if (this.status !== 'online' || !ws) return;
+    this.send({ t: 'ping', c: Date.now() });
+    setTimeout(() => { if (this.ws === ws && this.heardAt < asked) { this.ws = undefined; ws.close(); this.setStatus('offline'); this.retry = 0; this.open(); } }, 8000);
+  }
+
   private open() {
     if (!this.hello) return;
+    clearTimeout(this.timer);
     this.setStatus('connecting');
     let ws: WebSocket;
     try { ws = new WebSocket(this.url); } catch { this.scheduleRetry(); return; }
     this.ws = ws;
+    setTimeout(() => { if (this.ws === ws && this.status === 'connecting') { this.ws = undefined; ws.close(); this.setStatus('offline'); this.scheduleRetry(); } }, 20000); // never answered
     ws.onopen = () => {
       this.retry = 0;
       const token = sessionStorage.getItem('t034.session') ?? undefined;
       ws.send(JSON.stringify({ ...this.hello, token, room: this.room || this.hello!.room }));
     };
     ws.onmessage = (ev) => {
+      if (this.ws !== ws) return;
+      this.heardAt = performance.now();
       let m: ServerMsg;
       try { m = JSON.parse(ev.data); } catch { return; }
       if (m.t === 'welcome') {
@@ -111,7 +126,7 @@ export class Net {
 
   private scheduleRetry() {
     const delay = Math.min(15000, 800 * Math.pow(1.7, this.retry++)) * (0.8 + Math.random() * 0.4);
-    setTimeout(() => this.open(), delay);
+    clearTimeout(this.timer); this.timer = window.setTimeout(() => this.open(), delay);
   }
 
   private setStatus(s: Net['status']) { this.status = s; this.onStatus?.(s); }

@@ -2,18 +2,14 @@
 // and memorial messages). Talks to the server API; if no server is reachable
 // (static preview), falls back to this browser's storage so the feature still works.
 
+import { api, ownerToken } from '../platform';
+export { ownerToken };
+
 export type Kind = 'lantern' | 'plaque' | 'lotus' | 'gratitude' | 'memorial';
 export interface Item { id: string; kind: Kind; text: string; name: string; color: number; createdAt: number; author: string; mine?: boolean; reports?: number }
 
-const OWNER_KEY = 't034.owner';
 const BLOCK_KEY = 't034.blocked';
 const LOCAL_KEY = 't034.localCommunity';
-
-export function ownerToken() {
-  let t = localStorage.getItem(OWNER_KEY);
-  if (!t) { t = crypto.randomUUID(); localStorage.setItem(OWNER_KEY, t); }
-  return t;
-}
 
 export function blocked(): string[] { try { return JSON.parse(localStorage.getItem(BLOCK_KEY) ?? '[]'); } catch { return []; } }
 export function block(author: string) { const b = new Set(blocked()); b.add(author); localStorage.setItem(BLOCK_KEY, JSON.stringify([...b])); }
@@ -33,7 +29,7 @@ export class Community {
   async list(kind?: Kind): Promise<Item[]> {
     try {
       if (OFFLINE) throw new Error('offline');
-      const r = await fetch(`/api/community?temple=${this.temple}${kind ? `&kind=${kind}` : ''}`, { headers: this.headers() });
+      const r = await fetch(api(`/api/community?temple=${this.temple}${kind ? `&kind=${kind}` : ''}`), { headers: this.headers() });
       if (!r.ok) throw new Error(String(r.status));
       this.online = true;
       const items = (await r.json()) as Item[];
@@ -47,7 +43,7 @@ export class Community {
 
   async create(kind: Kind, text: string, name: string, color: number): Promise<Item> {
     if (this.online) {
-      const r = await fetch('/api/community', { method: 'POST', headers: this.headers(), body: JSON.stringify({ temple: this.temple, kind, text, name, color }) }).catch(() => null);
+      const r = await fetch(api('/api/community'), { method: 'POST', headers: this.headers(), body: JSON.stringify({ temple: this.temple, kind, text, name, color }) }).catch(() => null);
       if (r && r.ok) return r.json();
       if (r && r.status !== 404) {
         const e = await r.json().catch(() => ({ error: 'error' }));
@@ -62,7 +58,7 @@ export class Community {
 
   async update(id: string, text: string) {
     if (this.online) {
-      const r = await fetch(`/api/community/${id}`, { method: 'PUT', headers: this.headers(), body: JSON.stringify({ text }) });
+      const r = await fetch(api(`/api/community/${id}`), { method: 'PUT', headers: this.headers(), body: JSON.stringify({ text }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'error');
       return;
     }
@@ -70,18 +66,18 @@ export class Community {
   }
 
   async remove(id: string) {
-    if (this.online) { await fetch(`/api/community/${id}`, { method: 'DELETE', headers: this.headers() }); return; }
+    if (this.online) { await fetch(api(`/api/community/${id}`), { method: 'DELETE', headers: this.headers() }); return; }
     this.saveLocal(this.local().filter((i) => i.id !== id));
   }
 
   async report(id: string, reason: string) {
     if (!this.online) return;
-    await fetch(`/api/community/${id}/report`, { method: 'POST', headers: this.headers(), body: JSON.stringify({ reason }) });
+    await fetch(api(`/api/community/${id}/report`), { method: 'POST', headers: this.headers(), body: JSON.stringify({ reason }) });
   }
 
   async stats(): Promise<{ incense: number; bells: number; bows: number; visitorsToday: number } | null> {
     if (OFFLINE) return null;
-    try { const r = await fetch(`/api/stats?temple=${this.temple}`); return r.ok ? r.json() : null; } catch { return null; }
+    try { const r = await fetch(api(`/api/stats?temple=${this.temple}`)); return r.ok ? r.json() : null; } catch { return null; }
   }
 }
 

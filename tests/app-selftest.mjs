@@ -1,0 +1,38 @@
+// Runs the real app on an Android emulator or an iPhone simulator, against a temple on this machine. The app tests itself
+// (mobile/src/selftest.ts) and reports here; this script takes the pictures from outside and closes and opens the app.
+// Usage: node tests/app-selftest.mjs android|ios     (the app is already installed)
+// These are SIMULATED devices on a build machine, not phones: speed measured here says nothing about a real phone.
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path';
+const os_ = process.argv[2], APP = 'com.the034.temple', OUT = `tests/screenshots/app-${process.env.SHOT_PREFIX ?? os_}`, MINUTES = Number(process.env.MINUTES ?? 40);
+fs.mkdirSync(OUT, { recursive: true });
+const run = (c, a, o = {}) => execFileSync(c, a, { maxBuffer: 1e8, ...o });
+const phone = os_ === 'android' ? {
+  before: () => { for (const p of [8787, 8799]) run('adb', ['reverse', `tcp:${p}`, `tcp:${p}`]); run('adb', ['shell', 'pm', 'clear', APP]); },
+  open: () => run('adb', ['shell', 'am', 'start', '-n', `${APP}/.MainActivity`]), close: () => run('adb', ['shell', 'am', 'force-stop', APP]),
+  shot: (f) => fs.writeFileSync(f, run('adb', ['exec-out', 'screencap', '-p'])),
+} : {
+  before: () => {}, open: () => run('xcrun', ['simctl', 'launch', 'booted', APP]), close: () => run('xcrun', ['simctl', 'terminate', 'booted', APP]), shot: (f) => run('xcrun', ['simctl', 'io', 'booted', 'screenshot', f]),
+};
+const data = fs.mkdtempSync(path.join(os.tmpdir(), 'lingshan-app-')), server = spawn(process.execPath, ['dist-server/index.js'], { env: { ...process.env, PORT: '8787', DATA_FILE: path.join(data, 'store.json') }, stdio: 'inherit' });
+const results = []; let phase = 'first', key = '', n = 0;
+const report = (r) => { results.push(r); console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail === '' || r.detail === undefined ? '' : '  — ' + JSON.stringify(r.detail).slice(0, 500)}`); };
+const end = () => {
+  fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results.map(({ name, ok, detail }) => ({ name, ok, detail })), null, 1)); server.kill();
+  const bad = results.filter((r) => !r.ok).length; console.log(`\n${os_}: ${results.length - bad}/${results.length} passed (simulated device)`); process.exit(bad || !finished ? 1 : 0);
+};
+let finished = false;
+http.createServer((q, s) => {
+  s.setHeader('access-control-allow-origin', '*'); let b = ''; q.setEncoding('utf8'); q.on('data', (d) => (b += d)); q.on('end', () => {
+    const m = b ? JSON.parse(b) : {}, say = (o = {}) => s.end(JSON.stringify(o));
+    if (q.url === '/hello') return say({ phase });
+    if (q.url === '/report') { report(m); return say(); }
+    if (q.url === '/shot') { try { phone.shot(`${OUT}/${String(++n).padStart(2, '0')}-${m.name.replace(/\W/g, '')}.png`); } catch (e) { console.log('picture failed', e.message); } return say(); }
+    if (q.url === '/key') { key = m.owner; return say(); } // kept in memory only, never printed
+    if (q.url === '/same') return say({ same: !!key && key === m.owner });
+    if (q.url === '/phase') { phase = m.next; say(); if (phase === 'second') setTimeout(() => { phone.close(); setTimeout(() => phone.open(), 3000); }, 1000); return; }
+    if (q.url === '/done') { say(); finished = true; setTimeout(end, 500); return; }
+    s.statusCode = 404; say();
+  });
+}).listen(8799, () => setTimeout(() => { phone.before(); phone.open(); }, 1500));
+setTimeout(() => { report({ name: `Finished within ${MINUTES} minutes`, ok: false, detail: phase }); try { phone.shot(`${OUT}/99-timeout.png`); } catch { /* no picture */ } end(); }, MINUTES * 60e3);

@@ -45,6 +45,9 @@ export class Store {
   }
   update(id: string, text: string) { const it = this.get(id); if (it) { it.text = text; it.updatedAt = Date.now(); this.save(); } }
   remove(id: string) { this.d.items = this.d.items.filter((i) => i.id !== id); this.save(); }
+  /** a visitor's second device joins the first: what it offered is theirs on both (the public pseudonym on it stays) */
+  rekey(from: string, to: string) { let n = 0; for (const i of this.d.items) if (i.ownerHash === from) { i.ownerHash = to; n++; } if (n) this.save(); return n; }
+  removeAll(ownerHash: string) { const n = this.d.items.length; this.d.items = this.d.items.filter((i) => i.ownerHash !== ownerHash); if (n !== this.d.items.length) this.save(); return n - this.d.items.length; }
   report(id: string, reason: string, by: string) {
     const it = this.get(id); if (!it || it.reports.some((r) => r.by === by)) return;
     it.reports.push({ reason, by, at: Date.now() });

@@ -91,6 +91,8 @@ export interface Feature {
   /** the visitor is in the temple and everything is ready */
   entered?: (first: boolean) => void;
   lang?: () => void;
+  /** progress from another device has arrived: read these records again (src/sync) */
+  synced?: (records: string[]) => void;
   /** guide: the free question box shown inside Ask a Monk */
   ask?: { html: () => string; wire: (root: HTMLElement) => void; note: () => string };
   /** photo: every picture in the album, as data URLs (for the memory book) */

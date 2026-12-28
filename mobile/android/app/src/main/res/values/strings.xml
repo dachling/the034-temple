@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Lingshan Temple</string>
+    <string name="title_activity_main">Lingshan Temple</string>
+    <string name="package_name">com.the034.temple</string>
+    <string name="custom_url_scheme">com.the034.temple</string>
+</resources>

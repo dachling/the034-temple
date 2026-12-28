@@ -6,6 +6,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { Store, type Item } from './store';
 import { createCoop } from './coop';
 import { createFamilies, type FamClient } from './family';
+import { createSync, SYNC } from './sync';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -16,6 +17,11 @@ const DIST = path.resolve(process.env.DIST_DIR ?? 'dist');
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? '';
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').filter(Boolean);
+// The iPhone, iPad and Android apps show pages packaged on the phone, so their origin is not the site's (mobile/capacitor.config.ts).
+// No website can have these origins, and nothing here relies on cookies, so allowing them opens nothing to other sites.
+const APP_ORIGINS = ['capacitor://localhost', 'https://localhost'];
+// Links that open the installed app: set once the store accounts exist (docs/APP_STORE_RELEASE_GUIDE.md); until then the addresses answer 404
+const APP_ID = 'com.the034.temple', APPLE_TEAM_ID = process.env.APPLE_TEAM_ID ?? '', ANDROID_CERTS = (process.env.ANDROID_CERT_SHA256 ?? '').split(',').filter(Boolean);
 const TEMPLES = new Set((process.env.TEMPLES ?? 'the034').split(','));
 const store = new Store(process.env.DATA_FILE ?? 'data/store.json');
 // Private rooms (family / private / quiet, MP-06): unlisted, joined only with a server-made code.
@@ -42,6 +48,9 @@ const families = createFamilies({
   inside: (temple, id) => [...(temples.get(temple)?.get(id)?.clients.values() ?? [])] as FamClient[],
   close: (temple, id) => { temples.get(temple)?.delete(id); },
 });
+
+// one visitor on several devices: the synced copy of their progress, one file each beside the store (server/sync.ts)
+const sync = createSync({ dir: path.join(path.dirname(process.env.DATA_FILE ?? 'data/store.json'), 'profiles'), rate: (k, max, ms) => rateOk(k, max, ms) });
 
 // ---------------------------------------------------------------------------
 // Presence
@@ -286,6 +295,7 @@ function clientIp(req: http.IncomingMessage) {
 async function body(req: http.IncomingMessage, max = 4096): Promise<any> {
   return new Promise((res, rej) => {
     let s = '';
+    req.setEncoding('utf8'); // a long text arrives in pieces, and a piece may end in the middle of a Chinese character
     req.on('data', (d) => { s += d; if (s.length > max) { rej(new Error('too large')); req.destroy(); } });
     req.on('end', () => { try { res(s ? JSON.parse(s) : {}); } catch { rej(new Error('bad json')); } });
   });
@@ -340,12 +350,38 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const p = url.pathname;
   try {
+    if (p.startsWith('/api/') && APP_ORIGINS.includes(String(req.headers.origin))) {
+      res.setHeader('access-control-allow-origin', String(req.headers.origin)); res.setHeader('vary', 'origin');
+      if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'content-type, x-owner', 'access-control-max-age': '7200' }); return res.end(); }
+    }
+    if (p === '/.well-known/apple-app-site-association' && APPLE_TEAM_ID) return json(res, 200, { applinks: { details: [{ appIDs: [`${APPLE_TEAM_ID}.${APP_ID}`], components: [{ '/': '/' }] }] } });
+    if (p === '/.well-known/assetlinks.json' && ANDROID_CERTS.length) return json(res, 200, [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: APP_ID, sha256_cert_fingerprints: ANDROID_CERTS } }]);
+    // one visitor on several devices. The owner key is the only proof asked for, and the only thing that finds a record.
+    if (p === '/api/sync' || p === '/api/me' || p === '/api/me/join' || p === '/api/link' || p === '/api/link/claim') {
+      const owner = String(req.headers['x-owner'] ?? ''), ip = clientIp(req), m = req.method;
+      if (!rateOk('syncip:' + ip, 600, 600e3)) return json(res, 429, { error: 'slow' });
+      if (m !== 'GET' && m !== 'DELETE' && !/^application\/json/.test(String(req.headers['content-type'] ?? ''))) return json(res, 415, { error: 'json only' });
+      if (p === '/api/link/claim' && m === 'POST') return json(res, ...sync.claim(clean((await body(req)).code, 16), ip));
+      if (owner.length < 16 || owner.length > 64) return json(res, 400, { error: 'missing owner token' });
+      if (p === '/api/sync' && m === 'GET') return json(res, ...sync.get(owner, Number(url.searchParams.get('rev') ?? -1)));
+      if (p === '/api/sync' && m === 'PUT') return json(res, ...sync.put(owner, ip, await body(req, SYNC.bytes)));
+      if (p === '/api/sync' && m === 'DELETE') return sync.remove(owner) ? json(res, 200, { ok: true }) : json(res, 404, { error: 'none' });
+      if (p === '/api/link' && m === 'POST') return json(res, ...sync.code(owner, ip));
+      if (p === '/api/me/join' && m === 'POST') {
+        // the caller holds both keys: what the old one offered and joined now belongs to the new one
+        const from = String((await body(req)).from ?? ''); if (from.length < 16 || from.length > 64) return json(res, 400, { error: 'missing owner token' });
+        store.rekey(hash(from), hash(owner)); families.rekey(hash('family:' + from), hash('family:' + owner));
+        return json(res, 200, { ok: true });
+      }
+      if (p === '/api/me' && m === 'DELETE') { sync.remove(owner); store.removeAll(hash(owner)); families.forget(hash('family:' + owner)); return json(res, 200, { ok: true }); }
+      return json(res, 405, { error: 'method' });
+    }
     if (p === '/healthz') return json(res, 200, { ok: true, uptime: process.uptime() });
     if (p === '/metrics') {
       const per = [...temples.entries()].map(([t, rs]) => ({ temple: t, ...roomInfo(t) }));
       // private rooms are counted, never listed: their ids are the invite codes
       let privateRooms = 0; for (const rs of temples.values()) for (const r of rs.values()) if (r.kind !== 'public') privateRooms++;
-      return json(res, 200, { connections: totalConnections, temples: per, privateRooms, families: families.count(), memMB: Math.round(process.memoryUsage().rss / 1048576), items: store.count() });
+      return json(res, 200, { connections: totalConnections, temples: per, privateRooms, families: families.count(), synced: sync.count(), memMB: Math.round(process.memoryUsage().rss / 1048576), items: store.count() });
     }
     if (p === '/api/stats') return json(res, 200, store.stats(clean(url.searchParams.get('temple'), 32)));
     // Task 14 in the 2D temple: only the number is asked for or raised; who lit a lamp, and for whom, is never sent
@@ -415,7 +451,7 @@ const server = http.createServer(async (req, res) => {
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 let nextId = 1;
 wss.on('connection', (ws, req) => {
-  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(String(req.headers.origin))) { ws.close(1008, 'origin'); return; }
+  if (ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(String(req.headers.origin)) && !APP_ORIGINS.includes(String(req.headers.origin))) { ws.close(1008, 'origin'); return; }
   totalConnections++;
   let c: Client | null = null;
   const ip = clientIp(req);

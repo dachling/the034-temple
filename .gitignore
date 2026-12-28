@@ -7,3 +7,10 @@ tests/screenshots/
 *.log
 .env
 public/content/
+mobile/www/
+mobile/ios/App/build/
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision

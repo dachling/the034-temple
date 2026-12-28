@@ -1,4 +1,5 @@
 import { lang } from '../../engine/i18n';
+import { native, share } from '../../platform';
 
 // The long texts (365 days of wisdom, the 53 chapters) are fetched only when a visitor opens them, one language at a time.
 const kept = new Map<string, unknown[]>();
@@ -14,6 +15,7 @@ export async function loadContent<T>(kind: 'wisdom' | 'pilgrim', l: string = lan
 
 /** save text as a file on the visitor's device; nothing is uploaded */
 export function saveFile(name: string, data: string | Blob, type = 'text/plain;charset=utf-8') {
+  if (native) { void share({ file: { name, blob: data instanceof Blob ? data : new Blob([data], { type }) } }); return; }
   const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); const a = document.createElement('a');
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

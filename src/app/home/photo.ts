@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { L, t } from '../../engine/i18n';
+import { native, share } from '../../platform';
 import { PHOTO_WORDS } from '../../temples/the034/home/photo';
 import { store } from './clock';
 import type { Feature, HomeHost, PhotoCategory } from './host';
@@ -33,7 +34,7 @@ export function photo(h: HomeHost): Feature {
   const free = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; };
   const box = document.createElement('div'); box.id = 'photo'; box.hidden = true; box.setAttribute('role', 'dialog'); document.body.append(box);
   const name = (d: string) => `lingshan-${d}.jpg`;
-  const save = (blob: Blob, file: string) => { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+  const save = (blob: Blob, file: string) => { if (native) { void share({ file: { name: file, blob } }); return; } const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
   const refresh = async () => { try { count = (await all()).length; } catch { count = 0; } };
 
   const start = async (c: PhotoCategory) => {

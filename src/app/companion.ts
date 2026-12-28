@@ -62,6 +62,12 @@ export class Companion {
       return { cid: p.cid, ...(own ? { name: own, free: true } : { name: isKey(p.name) ? p.name : 'fu' }), days, since: typeof p.since === 'string' ? p.since : null };
     } catch { return EMPTY(); }
   }
+  /** what another device changed has arrived (src/sync): the same animal stays where it is, a different one comes instead */
+  reload() {
+    const was = this.s.cid; this.s = this.load();
+    if (this.s.cid !== was) { this.h.pals.set('me', null); this.h.pals.set('me', this.s.cid, true); this.wire(); this.h.send('companion', this.s.cid ?? ''); }
+    this.h.changed();
+  }
   private save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch { /* storage full or disabled */ } }
 
   /** the companion's name: as its person wrote it, or one of the six suggested names in the current language */

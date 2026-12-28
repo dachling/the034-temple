@@ -1,4 +1,6 @@
 // Shared by the 2D tour's script and its moving scenes: words, storage, passport, sound and a small canvas player.
+import { api, ownerToken, uid } from '../platform';
+export { api, ownerToken, uid };
 interface Lot { n: number; grade: number; poem: string; meaning: string }
 export interface Data { lang: string; temple: string; sealKeys: string[]; labels: Record<string, string>; s: Record<string, string>; lots: Lot[] }
 
@@ -48,18 +50,6 @@ export function stamp(key: string, lead = '') {
   showCount();
   return true;
 }
-
-/** The visitor's anonymous token, shared with the 3D temple. */
-export function ownerToken() {
-  let tok: string | null = null;
-  try { tok = localStorage.getItem('t034.owner'); } catch { /* storage disabled */ }
-  if (!tok) {
-    tok = uid();
-    try { localStorage.setItem('t034.owner', tok); } catch { /* storage disabled */ }
-  }
-  return tok;
-}
-export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''));
 
 // ------------------------------------------------------------------ sound (only ever after a press)
 let ac: AudioContext | undefined;

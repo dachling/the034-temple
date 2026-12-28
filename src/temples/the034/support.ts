@@ -1,4 +1,5 @@
 import type { Lang } from '../../engine/types';
+import { native } from '../../platform';
 
 // "Support the website": the owner's payment page and the thank-you scenes. Everything in the temple stays free; a contribution pays for the
 // website and is never described as merit, a blessing or protection.
@@ -6,9 +7,10 @@ import type { Lang } from '../../engine/types';
  *  and `payments` is set to true, with a `link` (an https page run by a payment company) or a `qr` (the owner's DuitNow QR, a picture served by this
  *  site, such as '/support-qr.png'). `payee`: the name a bank app shows for the QR, for visitors to check. No card or bank details ever pass here. */
 export const SUPPORT: { payments: boolean; link: string; qr: string; payee: string } = { payments: false, link: '', qr: '', payee: '' };
-export const supportReady = () => SUPPORT.payments && (/^https:\/\//.test(SUPPORT.link) || /^\/[\w./-]+$/.test(SUPPORT.qr));
+// never inside the iPhone and Android apps, whatever is set here: the stores have their own rules for contributions
+export const supportReady = () => !native && SUPPORT.payments && (/^https:\/\//.test(SUPPORT.link) || /^\/[\w./-]+$/.test(SUPPORT.qr));
 /** on the owner's own computer the payment page can be looked at before that, with ?support=preview */
-export const supportPreview = () => !supportReady() && ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('support') === 'preview';
+export const supportPreview = () => !native && !supportReady() && ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('support') === 'preview';
 /** whether the payment words are shown at all */
 export const supportMoney = () => supportReady() || supportPreview();
 

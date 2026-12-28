@@ -1,6 +1,7 @@
 import { FAMILY_AT, FAMILY_FLOWERS, FAMILY_PLACES, FamilyGarden, LANTERN_COLORS, flowerSpot, famAt, famYaw, gatherSeat, inFamilyGarden, photoSpot, treeScale } from '../../engine/familygarden';
 import { lang, t } from '../../engine/i18n';
 import type { FamInvite, FamMemory, FamMsg, FamState, ServerMsg } from '../../engine/net';
+import { publicOrigin, share } from '../../platform';
 import type { Feature, HomeButton, HomeHost } from './host';
 
 // Task 10 · the family sanctuary: a private garden that stays, for a family that may live far apart. The server
@@ -20,7 +21,7 @@ export function family(h: HomeHost): Feature {
   const online = () => { if (h.net.status === 'online') return true; h.toast(t('fam.offline')); return false; };
   const member = () => !!S.fam && S.fam.role !== 'visitor', boss = () => S.fam?.role === 'owner';
   const day = (n: number) => new Intl.DateTimeFormat(lang(), { dateStyle: 'medium' }).format(n);
-  const link = (code: string) => `${location.origin}/?room=${encodeURIComponent(code)}`;
+  const link = (code: string) => `${publicOrigin()}/?room=${encodeURIComponent(code)}`;
   const box = () => h.$('modal-body');
   const on = (sel: string, fn: (el: HTMLButtonElement) => void) => box().querySelectorAll<HTMLButtonElement>(sel).forEach((b) => (b.onclick = () => fn(b)));
   const val = (id: string) => box().querySelector<HTMLInputElement>('#' + id)?.value.trim() ?? '';
@@ -102,7 +103,7 @@ export function family(h: HomeHost): Feature {
     on('[data-revoke]', (b) => sure(b, 'revoke' + b.dataset.revoke, t('fam.sure'), () => say('revoke', b.dataset.revoke)));
     on('[data-copy]', async (b) => {
       const url = link(S.fam!.invites![b.dataset.copy as 'member']!.code), text = t('fam.inv.text', { name: S.fam!.name });
-      try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: S.fam!.name, text, url }); else { await navigator.clipboard.writeText(url); h.toast(t('invite.copied')); } }
+      try { if (!(matchMedia('(pointer: coarse)').matches && await share({ title: S.fam!.name, text, url }))) { await navigator.clipboard.writeText(url); h.toast(t('invite.copied')); } }
       catch { box().querySelector<HTMLInputElement>('#fam-link-' + b.dataset.copy)?.select(); }
     });
   };

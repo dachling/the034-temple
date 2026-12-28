@@ -274,6 +274,10 @@ export function garden(h: HomeHost): GardenFeature {
       else if (k.startsWith('place:')) start(k.slice(6) as SancKind); else if (k.startsWith('key:')) key(k.slice(4));
     },
     lang: () => { select(null); drawBar(); h.refresh(); },
+    synced: (records) => {
+      const k = store.get<Record<string, unknown>>(KEY, {}), r = records.includes('sanctuary') ? clean(k) : null; if (!r) { if (records.includes('garden')) view.wet(wet()); return; }
+      select(null); own = { ...r, w: typeof k.w === 'string' ? k.w : undefined, hello: !!k.hello }; known = true; if (!guest) build();
+    },
     info: () => ({ own: copy(own).items, watered: own.w ?? null, shown: copy({ v: 1, items: items() }).items, stages: items().map(stage), guest: guest ? { title: title(), editable: editable() } : null, here, visible: view.group.visible, busy: view.busy(),
       placing: placing ? { ...placing.it, why: placing.why, moving: !!placing.from } : null, preview: view.previewState(), chosen: chosen?.k ?? null, solids: solid.length, pictures: [...PLANTS, ...DECORATIONS, ...GROUNDS].filter((k) => portraits.have(k)).length }),
   };
