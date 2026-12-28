@@ -1,5 +1,7 @@
 # Next Actions: execution handover
 
+> **iPhone, iPad and Android apps (2026-12-28):** work is on the branch `feature/unified-mobile-apps`. Start with PROJECT_HANDOVER.md.
+
 This file is the handover for the next session (the brief's NEXT_EXECUTION_HANDOVER).
 Read it with FEATURE_INVENTORY.md (what exists and how it is proven) and
 KNOWN_ISSUES.md.

@@ -410,6 +410,9 @@ body.sanct-placing .toasts { bottom: 230px; }
 #activity:not([hidden]) ~ .act-main, body:has(#activity:not([hidden])) .act-main, body:has(.home-card:not([hidden])) .act-main, body.sanct-placing .act-main { display: none; }
 /* a companion's menu is open there: the button stands above it */
 body:has(.pal-bar:not([hidden])) .act-main { bottom: calc(150px + env(safe-area-inset-bottom)); } body:has(.pal-bar[data-open="1"]:not([hidden])) .act-main { bottom: calc(208px + env(safe-area-inset-bottom)); }
+/* passing messages stand above the button, not on it */
+body:has(.act-main:not([hidden])) .toasts { bottom: calc(312px + env(safe-area-inset-bottom)); }
+@media (max-height: 500px) { body:has(.act-main:not([hidden])) .toasts { bottom: 110px; right: 124px; } }
 /* a narrow phone: the two halves of the top bar never lie on each other */
 @media (max-width: 480px) { .top-left { max-width: calc(100vw - 270px); overflow: hidden; } .top-left .brand { min-width: 0; padding: 0 2px; } .room-btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; } .visitors { padding: 6px; white-space: nowrap; overflow: hidden; } .top-left > * { flex: 0 1 auto; min-width: 0; } .top-left .icon-btn { flex: none; } .top-right { max-width: 238px; } .lang-select { max-width: 46px; } }
 /* a phone held sideways: the companion's menu is in the middle, so the button can stay low */

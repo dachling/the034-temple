@@ -49,6 +49,7 @@ export const DEVICE_WORDS: WordTable = {
   'dev.deleted': ['Deleted from the server. This device keeps its own copy.', '已从服务器删除。这台设备仍保留自己的副本。', '已從伺服器刪除。這部裝置仍保留自己的副本。', 'Dipadam daripada pelayan. Peranti ini menyimpan salinannya sendiri.', '서버에서 삭제했어요. 이 기기의 기록은 그대로예요.', 'サーバーから削除しました。この端末の記録は残っています。'],
   'dev.more': ['Stop or delete', '停止或删除', '停止或刪除', 'Berhenti atau padam', '중지 또는 삭제', '停止・削除'],
 
+  'hud.hintTouch': ['Left circle to walk · Drag to look · Pinch to zoom', '左侧圆盘行走 · 拖动环顾 · 双指缩放', '左側圓盤行走 · 拖曳環顧 · 雙指縮放', 'Bulatan kiri untuk berjalan · Seret untuk melihat · Cubit untuk zum', '왼쪽 원으로 걷기 · 드래그해서 둘러보기 · 두 손가락으로 확대', '左の円で歩く · ドラッグで見回す · ピンチで拡大'],
   'arr.continue': ['Continue My Visit', '继续上次的参访', '繼續上次的參訪', 'Sambung Lawatan Saya', '이어서 둘러보기', '前回の続きから'],
   'net.lost': ['Connection interrupted', '连接中断', '連線中斷', 'Sambungan terputus', '연결이 끊겼어요', '接続が切れました'],
   'net.lostText': ['You can keep walking, meditating and tending your garden; that is kept on this device. Other visitors, offerings and family rooms return with the connection.', '你可以继续漫步、静坐和照料花园，这些都保存在这台设备上。其他访客、供奉和家庭房间会在恢复连接后回来。', '你可以繼續漫步、靜坐和照料花園，這些都保存在這部裝置上。其他訪客、供奉和家庭房間會在恢復連線後回來。', 'Anda boleh terus berjalan, bermeditasi dan menjaga taman; semuanya disimpan pada peranti ini. Pelawat lain, persembahan dan bilik keluarga kembali apabila tersambung.', '계속 걷고, 명상하고, 정원을 돌볼 수 있으며 이 기기에 저장돼요. 다른 방문객, 공양, 가족 방은 연결되면 돌아와요.', '散歩、瞑想、庭の手入れは続けられ、この端末に保存されます。ほかの参拝者、供養、家族の部屋は接続が戻ると使えます。'],

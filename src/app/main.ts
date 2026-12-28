@@ -163,6 +163,7 @@ const RUNNER_TO_SEAL: Record<string, string> = { group: 'meditate', sit: '', pal
 /** qualityAuto: the device picks graphics quality each visit until the visitor chooses one in Settings. */
 interface Prefs { name: string; look: number; quality: Quality; qualityAuto: boolean; season: Season; weather: Weather; time: TimeMode; audio: AudioPrefs; firstPerson: boolean; showNames: boolean; showNpcs: boolean; showGuests: boolean; showGiants: boolean; showSky: boolean; showSpirits: boolean; showSprites: boolean; breathVoice: boolean; showWard: boolean; background?: boolean; /** Ultra: every pixel of the screen. Saver: 30 pictures a second */ ultra?: boolean; saver?: boolean }
 const isTouch = matchMedia('(pointer: coarse)').matches;
+if (isTouch) document.querySelectorAll<HTMLElement>('[data-touch]').forEach((el) => { el.dataset.i18n = el.dataset.touch; });
 /** the guardian dome covers the whole walled compound */
 const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } = { centre: [0, -3], radii: [68, 50, 96] };
 /** the Festive Corner: between the pagoda and the path to Sudhana's shrine, facing the entrance path */
@@ -1205,7 +1206,7 @@ class App {
   renderRooms() {
     const n = this.net?.status === 'online' ? (this.here?.n ?? this.rooms.find((r) => r.id === this.net.room)?.n ?? 1) : 1;
     $('room-label').textContent = this.net?.status === 'online' ? this.roomName() : t('hud.solo');
-    $('visitor-count').textContent = this.net?.status === 'online' ? `${n} · ${t('hud.online', { n: this.total })}` : '1';
+    $('visitor-count').textContent = this.net?.status === 'online' ? (isTouch && innerWidth <= 480 ? String(n) : `${n} · ${t('hud.online', { n: this.total })}`) : '1';
   }
 
   renderSession() {
