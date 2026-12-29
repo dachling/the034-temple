@@ -39,5 +39,5 @@ There are no passwords. Each visitor holds a secret key on their device. **If so
 
 1. The live website does **not** have any of this yet. It is on a separate branch, `feature/unified-mobile-apps`, waiting for your word.
 2. The website must be updated **before** the apps are given to anybody: today's live server does not yet let the apps in.
-3. The apps carry temporary icons that say TEST until the approved golden lotus picture is supplied.
+3. The app icon is your golden lotus on burgundy (supplied 29 December 2026).
 4. Old apps stay on people's phones for years. After release, changes to the server must keep working with them.

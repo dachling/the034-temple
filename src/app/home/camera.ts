@@ -54,7 +54,7 @@ export function camera(h: HomeHost): Feature {
     input('v-shots').onchange = (x) => { viewPrefs.shots = (x.target as HTMLInputElement).checked; save(); };
     h.$('v-clean').onclick = () => { close(); h.feature('phone')?.act?.('bare'); };
     h.$('v-reset').onclick = () => { const calm = viewPrefs.calm; Object.assign(viewPrefs, VIEW_DEFAULTS, { fov: {} }); if (calm) calmChanged(); k.camYaw = k.yaw + Math.PI + Math.round((k.camYaw - k.yaw - Math.PI) / (Math.PI * 2)) * Math.PI * 2; k.setMode('wide'); k.fit(); save(); draw(); };
-    h.$('v-close').onclick = () => { close(); buttons.find((b) => b.offsetParent)?.focus({ preventScroll: true }); };
+    h.$('v-close').onclick = () => { close(); buttons.find((b) => b.getClientRects().length)?.focus({ preventScroll: true }); };
     show();
   };
   const choose = (m: ViewMode) => { k.setMode(m); save(); show(); };

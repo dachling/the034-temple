@@ -4,7 +4,7 @@ name: Mobile apps
 on:
   workflow_dispatch:
   push:
-    branches: [feature/unified-mobile-apps, feature/camera-views]
+    branches: [feature/unified-mobile-apps, feature/camera-views, feature/app-icon]
 permissions: { contents: read }
 concurrency: { group: "mobile-${{ github.ref }}", cancel-in-progress: true }
 env:

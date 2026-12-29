@@ -97,13 +97,14 @@ export class Companions {
 
   update(now: number, dt: number, cam: THREE.Vector3, owners: Map<string, Owner>) {
     this.now = now;
-    // the nearest other visitors' companions only
+    // the nearest other visitors' companions only, seen from the camera or from the visitor, whichever is nearer (zooming out must not hide a friend's)
+    const me = owners.get('me')?.pos, far = (k: string) => { const q = owners.get(k)!.pos; return Math.min(q.distanceTo(cam), me ? q.distanceTo(me) : Infinity); };
     const peers = [...this.pals.entries()].filter(([k, p]) => !p.mine && owners.has(k))
-      .map(([k]) => [k, owners.get(k)!.pos.distanceTo(cam)] as const).filter(([, d]) => d < this.peerR)
+      .map(([k]) => [k, far(k)] as const).filter(([, d]) => d < this.peerR)
       .sort((a, b) => a[1] - b[1]).slice(0, this.maxPeers).map(([k]) => k);
     const drawn = new Set(peers);
     // full detail for your own and the two nearest within a few metres; the rest as a one-mesh silhouette
-    const near = new Set(peers.filter((k) => owners.get(k)!.pos.distanceTo(cam) < this.fullR).slice(0, this.maxFull));
+    const near = new Set(peers.filter((k) => far(k) < this.fullR).slice(0, this.maxFull));
     for (const [k, p] of this.pals) {
       const o = owners.get(k);
       const show = !!o && o.visible && (p.mine || drawn.has(k));

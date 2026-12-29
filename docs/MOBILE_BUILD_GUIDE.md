@@ -43,6 +43,6 @@ On Windows, `npm run sync` works for Android only; Apple's part ends with a "sym
 | `BUILD_NUMBER` | Must go up with every upload to a store |
 | `ANDROID_KEYSTORE`, `…_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | The Android upload key. Kept in a password manager and in GitHub's encrypted secrets, **never in the project** |
 
-**Icons:** `node scripts/icons.mjs path/to/logo.png` (in `mobile`) draws every size from one square picture of at least 1024 × 1024.
+**Icons:** `node scripts/icons.mjs` (in `mobile`) draws every size from the owner's golden lotus, `mobile/assets/lotus.png`.
 
 **App identity:** `com.the034.temple` on both platforms. It can never be changed after the first upload to a store.

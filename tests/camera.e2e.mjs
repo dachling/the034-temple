@@ -54,6 +54,14 @@ export async function cameraChecks({ visitor, check, until, T }) {
       const off = await until(async () => { const i = await info(p); return !i.framed && i.mode === 'third' && Math.abs(i.dist - 4.6) < 0.05 && i; }, 20000);
       check(`View: ${act} is shown from its own side, then the visitor’s view returns`, !!on && !!off, JSON.stringify([on, await info(p)]));
     }
+    // an animal beside the visitor keeps its detail and its hearts when the view is zoomed right out, and after the device has stalled
+    const petted = (dist, stall) => T(p, async ([dist, stall]) => {
+      const a = window.__t034, P = a.pets, i = P.list.findIndex((x) => x.def.id === 'fufu'), w = (ms) => new Promise((r) => setTimeout(r, ms)), beside = () => a.controls.teleport(P.list[i].pos.x + 1.2, P.list[i].pos.z, -Math.PI / 2);
+      beside(); a.controls.setMode('wide'); a.controls.setDistance(dist); a.controls.settle(); await w(600); beside(); await w(300); P.react(i, 'pet', a.controls.pos);
+      for (const t = performance.now(); performance.now() - t < stall;); let hearts = 0; for (let k = 0; k < 100 && !hearts; k++) { await w(100); hearts = P.hearts(); } return { hearts, lod: P.list[i].lod };
+    }, [dist, stall]);
+    const farPet = await petted(20, 0); await until(() => T(p, () => window.__t034.pets.list.every((x) => !x.react) && !window.__t034.pets.hearts()), 15000); const latePet = await petted(8.5, 5000);
+    check('View: a petted animal shows its hearts when zoomed out, and after a stall', farPet.hearts > 0 && farPet.lod === 'full' && latePet.hearts > 0, JSON.stringify([farPet, latePet]));
     // watering in the visitor's own garden, and a new companion
     await T(p, () => { const a = window.__t034; for (let i = 0; i < 9; i++) a.home.host.closeCard(); a.home.get('garden').go(); a.controls.setMode('wide'); a.controls.settle(); });
     await until(() => T(p, () => !!document.querySelector('#actions [data-a="home:garden:water"]')), 15000); await T(p, () => document.querySelector('#actions [data-a="home:garden:water"]').click());
