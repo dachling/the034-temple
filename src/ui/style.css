@@ -439,7 +439,7 @@ body.view-open .toasts { z-index: 19; } body:has(.btn-ground:not([hidden])) .toa
 .v-slide { display: flex; align-items: center; gap: 8px; font-size: 12px; } .v-slide input { flex: 1; min-width: 0; height: 32px; } .v-slide input:disabled { opacity: .35; }
 .v-ticks { display: grid; gap: 2px; margin: 8px 0 10px; font-size: 14px; } .v-tick { display: flex; align-items: center; gap: 8px; min-height: 32px; } .v-tick input { width: 18px; height: 18px; flex: none; }
 .btn-ground { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(112px + env(safe-area-inset-bottom)); z-index: 6; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--glass); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); white-space: nowrap; }
-body.view-open .session-banner { display: none; }
+body.view-open .session-banner, body.view-open #orient { display: none; }
 @media (max-width: 600px) {
   .top-right .btn-view { display: none; }
   .btn-view-phone { display: block; position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(244px + env(safe-area-inset-bottom)); width: 44px; height: 44px; background: var(--glass); border-radius: 50%; z-index: 5; box-shadow: var(--shadow); }

@@ -406,7 +406,7 @@ export class Pets {
   /** Start a reaction: purr / wag with hearts for a pet, eat from a little bowl for food. */
   react(i: number, kind: PetReaction, from: THREE.Vector3) {
     const p = this.list[i]; if (!p) return;
-    p.react = kind; p.reactT = this.now; p.reactUntil = this.now + (kind === 'feed' ? 6 : 4.2);
+    p.react = kind; p.reactT = this.now; p.reactUntil = Infinity; // its time starts with the next picture, so a slow device misses nothing
     p.reactFrom.copy(from); p.trustUntil = this.now + 90; p.nextIcon = this.now;
     if (!p.hold) p.hold = p.pos.clone();
     if (kind === 'feed') { p.rig.food.scale.setScalar(1); }
@@ -437,6 +437,7 @@ export class Pets {
   private step(p: PetState, tSec: number, now: number, dt: number, cam: THREE.Vector3, player: THREE.Vector3) {
     const r = p.rig, def = p.def, cat = def.kind === 'cat';
     const place = placeAt(def, tSec, p.sch);
+    if (p.react && p.reactUntil === Infinity) { p.reactT = now; p.reactUntil = now + (p.react === 'feed' ? 6 : 4.2); }
     const reacting = p.react !== null && now < p.reactUntil;
     if (p.react && !reacting) { p.react = null; p.holdBlend = 0; }
     // while reacting the animal stays put; afterwards it trots back onto its shared route
@@ -453,7 +454,8 @@ export class Pets {
     p.moving = moving;
     r.root.position.copy(p.pos);
     // level of detail
-    const d = Math.hypot(cam.x - x, cam.z - z);
+    // whichever is nearer, the camera or the visitor: zooming out must not simplify the animal beside them
+    const d = Math.min(Math.hypot(cam.x - x, cam.z - z), Math.hypot(player.x - x, player.z - z));
     const lod = d < this.fullR ? 'full' : d < this.lowR ? 'low' : 'hidden';
     if (lod !== p.lod) {
       p.lod = lod; r.root.visible = lod !== 'hidden'; r.full.visible = lod === 'full'; r.low.visible = lod === 'low';
