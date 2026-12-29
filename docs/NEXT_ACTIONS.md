@@ -1,5 +1,10 @@
 # Next Actions: execution handover
 
+**On branch `feature/camera-views`, not published (2026-12-29): four camera views.** First person, third person, wide (the default) and bird's-eye, one shared source for the website and the apps. Before, every screen used a fixed 55° angle after entry (about 27° from side to side on an upright phone), the joystick thumb counted as half of a pinch, and only halls stopped the camera.
+- `src/engine/view.ts`: modes, distances, angles per screen shape (tested without a browser in `tests/view.test.ts`). `src/engine/controls.ts`: the camera arm, gliding, ritual shots. `src/engine/solids.ts`: a map of everything solid, built in the background after entry. `src/engine/cutaway.ts`: leaves between the camera and the visitor thin out on that visitor's screen only. `src/app/home/camera.ts`: button, panel, which ritual gets which angle. `src/app/view-prefs.ts`: saved choices (`t034.view`, this device only).
+- Decisions: inside a hall the camera stays in the hall (backing out of the door put the name board in front of everything), so in small rooms the wide view opens its angle by up to 12° instead; in bird's-eye outdoors, gates and pavilions do not push the camera down; coming in under a roof from bird's-eye is a cut with a soft fade; slim one-line bars on phones held sideways.
+- Checks: `tests/camera.e2e.mjs` (24). It needs the owner's yes before it goes to `main`.
+
 > **iPhone, iPad and Android apps (2026-12-28):** the shared code and progress sync are live; the apps await real-device tests, the logo and store accounts. Start with PROJECT_HANDOVER.md.
 
 This file is the handover for the next session (the brief's NEXT_EXECUTION_HANDOVER).

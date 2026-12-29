@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { thin } from './cutaway';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Tex } from './textures';
 import type { Collider, StructureDef } from './types';
@@ -63,8 +64,9 @@ const LOOKS: Record<string, Omit<InteriorLook, 'focus'>> = {
 export const swayUniform = { value: 0 };
 /** Wind sway in the vertex shader: cost-free animation for foliage & bamboo. */
 export function addSway(mat: THREE.Material, strength = 0.15) {
+  mat.userData.leafy = true; // the camera may pass it, and it thins out in front of the visitor
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = swayUniform;
+    thin(sh); sh.uniforms.uTime = swayUniform;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>

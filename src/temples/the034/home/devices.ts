@@ -55,7 +55,7 @@ export const DEVICE_WORDS: WordTable = {
   'net.lostText': ['You can keep walking, meditating and tending your garden; that is kept on this device. Other visitors, offerings and family rooms return with the connection.', '你可以继续漫步、静坐和照料花园，这些都保存在这台设备上。其他访客、供奉和家庭房间会在恢复连接后回来。', '你可以繼續漫步、靜坐和照料花園，這些都保存在這部裝置上。其他訪客、供奉和家庭房間會在恢復連線後回來。', 'Anda boleh terus berjalan, bermeditasi dan menjaga taman; semuanya disimpan pada peranti ini. Pelawat lain, persembahan dan bilik keluarga kembali apabila tersambung.', '계속 걷고, 명상하고, 정원을 돌볼 수 있으며 이 기기에 저장돼요. 다른 방문객, 공양, 가족 방은 연결되면 돌아와요.', '散歩、瞑想、庭の手入れは続けられ、この端末に保存されます。ほかの参拝者、供養、家族の部屋は接続が戻ると使えます。'],
   'net.again': ['Reconnect', '重新连接', '重新連線', 'Sambung semula', '다시 연결', '再接続'],
   'net.go': ['Continue', '继续', '繼續', 'Teruskan', '계속하기', '続ける'],
-  'view.hide': ['Hide buttons', '隐藏按钮', '隱藏按鈕', 'Sembunyi butang', '버튼 숨기기', 'ボタンを隠す'],
+  'view.hide': ['Clean view', '清爽视角', '清爽視角', 'Pandangan bersih', '깔끔한 화면', 'すっきり表示'],
   'view.show': ['Show buttons', '显示按钮', '顯示按鈕', 'Tunjuk butang', '버튼 보이기', 'ボタンを表示'],
   'gfx.auto': ['Automatic (recommended)', '自动（推荐）', '自動（推薦）', 'Automatik (disyorkan)', '자동 (권장)', '自動（おすすめ）'],
   'gfx.ultra': ['Ultra: the best this device can show', '超高：设备能呈现的最佳画质', '超高：裝置能呈現的最佳畫質', 'Ultra: terbaik untuk peranti ini', '울트라: 이 기기의 최고 화질', 'ウルトラ：この端末の最高画質'],

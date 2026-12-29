@@ -9,7 +9,7 @@
     "start": "node dist-server/index.js",
     "typecheck": "tsc",
     "test": "node tests/e2e.mjs",
-    "test:sync": "tsx --test tests/sync.test.ts",
+    "test:sync": "tsx --test tests/sync.test.ts tests/view.test.ts",
     "test:mobile": "tsx --test tests/mobile.test.ts",
     "test:devices": "node tests/devices.e2e.mjs",
     "loadtest": "node scripts/loadtest.mjs",

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { thin } from './cutaway';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Built } from './architecture';
 import { BUILDERS, swayUniform } from './architecture';
@@ -164,8 +165,9 @@ function leafMaterials() {
   if (leafMat && leafDepth) return { mat: leafMat, depth: leafDepth };
   const map = atlas();
   leafMat = new THREE.MeshLambertMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide });
+  leafMat.userData.leafy = true;
   leafMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = swayUniform;
+    thin(sh); sh.uniforms.uTime = swayUniform;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute vec2 aTile;\nattribute vec4 aCenter;\nvarying float vShade;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n' + ATLAS_UV)
@@ -200,7 +202,7 @@ function leafMaterials() {
   return { mat: leafMat, depth: leafDepth };
 }
 let barkMat: THREE.MeshLambertMaterial | null = null;
-const barkMaterial = () => (barkMat ??= new THREE.MeshLambertMaterial({ map: bark() }));
+const barkMaterial = () => { if (!barkMat) { barkMat = new THREE.MeshLambertMaterial({ map: bark() }); barkMat.onBeforeCompile = thin; barkMat.customProgramCacheKey = () => 'bark'; } return barkMat; };
 
 // ---------------------------------------------------------------------------
 // Trunk archetypes (unit size: scaled per instance by crown width and trunk height)
