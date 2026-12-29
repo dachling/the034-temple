@@ -21,7 +21,7 @@ The first run on `main` failed one check because the test looked for a four-seco
 
 1. Done: merged and live. Still open: check that the server's nightly backup includes `profiles-…` once somebody syncs (`deploy/backup.sh` was changed and has not been seen running).
 2. Try the Android test app on a real phone; run the iPhone app from the Mac mini. Work through the list in MOBILE_QA_REPORT.md.
-3. Owner supplies the lotus logo: `node mobile/scripts/icons.mjs logo.png`.
+3. Done 2026-12-29: the owner's lotus is the app icon (`mobile/assets/lotus.png`, `node mobile/scripts/icons.mjs`).
 4. Owner opens the store accounts (APP_STORE_RELEASE_GUIDE.md).
 5. Signing, TestFlight, internal testing, then submission on the owner's word.
 
