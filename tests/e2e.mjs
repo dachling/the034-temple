@@ -13,6 +13,7 @@ import { tour2dChecks } from './tour2d.e2e.mjs';
 import { companionChecks } from './companion.e2e.mjs';
 import { calmChecks } from './calm.e2e.mjs';
 import { joinedChecks } from './joined.e2e.mjs';
+import { cameraChecks } from './camera.e2e.mjs';
 import { familyChecks } from './family.e2e.mjs';
 import { patientClicks, restOthers } from './patient.mjs';
 
@@ -1804,6 +1805,7 @@ try {
   await calmChecks({ visitor, check, until, T, BASE });
   await familyChecks({ visitor, check, until, T, BASE });
   await joinedChecks({ visitor, check, until, T });
+  await cameraChecks({ visitor, check, until, T });
   await tour2dChecks({ browser, check, until, BASE });
 
   // ------------------------------------------------------------------ mobile

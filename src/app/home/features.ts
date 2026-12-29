@@ -1,4 +1,5 @@
 import type { FeatureMaker } from './host';
+import { camera } from './camera';
 import { companion } from './companion';
 import { devices } from './devices';
 import { family } from './family';
@@ -30,4 +31,5 @@ export const FEATURES: FeatureMaker[] = [
   rituals,
   devices,
   phone,
+  camera,
 ];

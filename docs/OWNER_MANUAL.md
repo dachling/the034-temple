@@ -16,6 +16,8 @@ Nothing here needs Claude to be running. The website, the server and the install
 
 ## What visitors can now do
 
+- Choose how they see the temple with the 🎥 button: first person, third person, wide view or bird's-eye view, with sliders for distance, field of view and sensitivity. The choice is remembered on that device. "Clean view" hides the buttons; ☰ brings them back. (Not live until the camera branch is approved.)
+
 - **Link their devices.** In the temple: ⋯ More → 🔗 My devices → Save and Sync My Progress. The garden, companion, passport, practice days and saved wisdom then follow them to every device they link.
 - **Move to another device.** On the new device, press *Restore My Existing Temple* on the first screen and type the 8-character code shown on the old one.
 - **Stay private.** Without that choice nothing is uploaded, exactly as before. The journal, letters to oneself and photo album are never uploaded, even with syncing on.

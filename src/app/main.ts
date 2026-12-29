@@ -83,6 +83,7 @@ import { WONDER_DICTS } from '../temples/the034/wonders';
 // Phase 2 polish: richer materials, living water, deeper ambience
 import { POLISH, polishMaterials } from '../engine/polish';
 import { Water } from '../engine/water';
+import { Solids } from '../engine/solids';
 // The spiritual home (灵山心灵家园): arrival, garden, companion, wisdom, journey, letters… one file per feature
 import { Home } from './home';
 import { clock } from './home/clock';
@@ -96,6 +97,8 @@ import { DEVICE_WORDS } from '../temples/the034/home/devices';
 import { haptic, native, publicOrigin, share, wsUrl } from '../platform';
 import { startSync } from '../sync/sync';
 import { Sharpness, lastPlace, proven, rememberPlace, setProven } from './handheld';
+import { reducedMotion, saveView, viewPrefs } from './view-prefs';
+import { VIEW_MODES, type ViewMode } from '../engine/view';
 register(CORE_WORDS); register(LAMP_WORDS); register(FAMILY_WORDS); register(DEVICE_WORDS);
 // what was promised to stay on one device: still true unless the visitor links their devices, and the texts say so
 follow(['passport.intro', 'explore.intro', 'garden.private', 'comp.private', 'sanct.private', 'jrn.local', 'arr.note', 'help.privacyText'], 'dev.unless');
@@ -168,7 +171,6 @@ if (isTouch) document.querySelectorAll<HTMLElement>('[data-touch]').forEach((el)
 const WARD_DOME: { centre: [number, number]; radii: [number, number, number] } = { centre: [0, -3], radii: [68, 50, 96] };
 /** the Festive Corner: between the pagoda and the path to Sudhana's shrine, facing the entrance path */
 const CORNER = { x: 23.5, z: 42.3, yaw: -1.03, r: 2.9 };
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const defaultPrefs: Prefs = { name: '', look: 0, quality: isTouch ? 'low' : 'medium', qualityAuto: true, season: 'auto', weather: 'auto', time: 'local', audio: structuredClone(DEFAULT_AUDIO), firstPerson: false, showNames: true, showNpcs: true, showGuests: true, showGiants: true, showSky: true, showSpirits: true, showSprites: true, breathVoice: true, showWard: true };
 const prefs: Prefs = (() => {
   try {
@@ -526,7 +528,8 @@ class App {
     this.world.scene.add(this.lanternGroup);
     this.water.attach(this.world.scene, this.world.apis, CFG.waterfallPos);
     this.controls = new Controls(this.renderer.domElement, this.camera, this.world);
-    this.controls.firstPerson = prefs.firstPerson;
+    this.controls.view = viewPrefs; this.controls.calm = () => reducedMotion.matches; this.controls.setMode(viewPrefs.mode);
+    this.world.solids = new Solids(CFG.worldRadius + 12, (x, z) => this.world.groundY(x, z));
     this.controls.teleport(CFG.spawn[0], CFG.spawn[1], CFG.spawnFacing);
     this.controls.onMoveIntent = () => { if (this.runner.state !== 'idle') this.runner.interrupt(); };
     this.runner = new ActivityRunner({
@@ -597,13 +600,14 @@ class App {
     progress(0.82, 'load.lanterns'); await new Promise((r) => setTimeout(r, 0));
     try { await this.renderer.compileAsync(this.world.scene, this.camera); } catch (e) { console.warn('shader pre-compile skipped', e); }
     progress(0.97, 'load.lanterns'); await breathe();
-    addEventListener('resize', () => { if (this.dead) return; this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(innerWidth, innerHeight); });
+    addEventListener('resize', () => { if (this.dead) return; this.controls.fit(); this.renderer.setSize(innerWidth, innerHeight); });
+    this.world.solids.buildQuietly(this.world.scene);
   }
 
   /** The visitor comes in: their figure, the other visitors, the buttons, the sound. */
   async join(progress: (f: number, step?: string) => void, then: Landing = null) {
     this.renderer.setAnimationLoop(null); this.flightAt = -1; this.giants.clear(this.camera.position, 0);
-    this.camera.fov = 55; this.camera.updateProjectionMatrix();
+    this.controls.fit(); this.controls.settle();
     this.me = new Avatar(ROBES[prefs.look] ?? ROBES[0], prefs.name, { self: true });
     this.world.scene.add(this.me.root);
     this.coop = new Coop({
@@ -677,7 +681,7 @@ class App {
       travel: (id: string) => { const z = zoneOf(id); if (z) this.travelTo(z); },
       goTo: (x: number, z: number, yaw: number, cam: { yaw?: number; pitch?: number; dist?: number } = {}) => {
         const c = this.controls; this.runner.interrupt(); c.teleport(x, z, yaw);
-        if (cam.yaw !== undefined) c.camYaw = cam.yaw; if (cam.pitch !== undefined) c.camPitch = cam.pitch; if (cam.dist !== undefined) c.dist = cam.dist;
+        c.frame(cam);
       },
       action: (id: ActionId) => this.doAction(id), journal: (p?: { title?: string; text?: string }) => this.openJournal(p),
       meditate: (m?: number) => (m ? this.startMeditation(m * 60) : this.openMeditate()),
@@ -751,7 +755,7 @@ class App {
   /** go to the scene and start it from its best moment */
   playThanks(id: ThanksId) {
     this.stopThanks(); const k = THANKS.find((q) => q.id === id)!, z = zoneBy(k.zone)!, [sx, sz] = z.stand!, [fx, fz] = z.face!, c = this.controls; this.runner.interrupt(); this.spriteOwn = null; this.skyOwn = null;
-    c.teleport(sx, sz, Math.atan2(fx - sx, fz - sz)); c.camPitch = id === 'dome' ? 0.05 : id === 'sprites' ? 0.5 : 0.22; c.dist = id === 'dome' ? 9 : id === 'sprites' ? 4.6 : 5; c.camYaw += { dome: 0, monk: 0.45, chefs: 0, duel: 0, koi: 0.4, sprites: 1.4 }[id]; this.thanksOwn = { id, t: 0, step: -1 };
+    c.teleport(sx, sz, Math.atan2(fx - sx, fz - sz)); c.frame({ pitch: id === 'dome' ? 0.05 : id === 'sprites' ? 0.5 : 0.22, dist: id === 'dome' ? 9 : id === 'sprites' ? 4.6 : 5 }); c.camYaw += { dome: 0, monk: 0.45, chefs: 0, duel: 0, koi: 0.4, sprites: 1.4 }[id]; this.thanksOwn = { id, t: 0, step: -1 };
     if (id === 'dome') { this.wardOwn = { at: performance.now() - (WARD_LAST - 5) * 1000, facing: Math.atan2(fx - sx, fz - sz) }; this.wardLast = -1; }
     if (id === 'duel') { this.world.apis.bambooDuel?.show(0); this.world.apis.bambooDuel?.show(-1); }
     if (id === 'sprites') { prefs.showSprites = true; this.sprites.dance(sx, sz, this.net.serverNow() / 1000, k.secs); }
@@ -797,7 +801,7 @@ class App {
   visitSprite(id: SpriteId) {
     prefs.showSprites = true; const h = SPRITE_HOMES.find((q) => q.id === id)!, [x, z] = this.sprites.spot(id, this.net.serverNow() / 1000 + 1); let to = h.view;
     if (!to) { let best = Infinity; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, d = h.air ? 2.6 : 1.7, wx = x + Math.sin(a) * d, wz = z + Math.cos(a) * d, [cx, cz] = this.world.collide(wx, wz), [bx, bz] = this.world.collide(x + Math.sin(a) * (d + 2.4), z + Math.cos(a) * (d + 2.4)), off = Math.hypot(cx - wx, cz - wz) * 4 + Math.hypot(bx - x - Math.sin(a) * (d + 2.4), bz - z - Math.cos(a) * (d + 2.4)) + Math.abs(this.world.groundY(wx, wz) - this.world.groundY(x, z)); if (off < best - 0.01) { best = off; to = [cx, cz]; } } }
-    const c = this.controls; c.teleport(to![0], to![1], Math.atan2(x - to![0], z - to![1])); c.camYaw += 0.5; c.camPitch = h.air ? 0.2 : 0.42; c.dist = 2.6; this.spriteOwn = { t: 0, id, yaw: c.camYaw, pitch: c.camPitch, a: Math.atan2(c.pos.x - x, c.pos.z - z), up: 0, far: 1, next: 0, cut: true };
+    const c = this.controls; c.teleport(to![0], to![1], Math.atan2(x - to![0], z - to![1])); c.camYaw += 0.5; c.frame({ pitch: h.air ? 0.2 : 0.42, dist: 2.6 }); this.spriteOwn = { t: 0, id, yaw: c.camYaw, pitch: c.camPitch, a: Math.atan2(c.pos.x - x, c.pos.z - z), up: 0, far: 1, next: 0, cut: true };
     const xs = h.loop.map((q) => q[0]), zs = h.loop.map((q) => q[1]), wide = h.wide + 3.2, y = this.world.groundY(x, z); this.sight.still(this.world.scene, new THREE.Box3(new THREE.Vector3(Math.min(...xs) - wide, y - 0.6, Math.min(...zs) - wide), new THREE.Vector3(Math.max(...xs) + wide, y + 4.2, Math.max(...zs) + wide)));
     toast('🌱 ' + L(SPRITE_NAMES[id]) + ' · ' + L(SPRITE_NOTES[id]), 6000);
   }
@@ -860,7 +864,7 @@ class App {
   }
   visitCorner(th: CornerTheme) {
     this.cornerPick = th === cornerTheme(this.fest.today) ? null : th; this.cornerNear = false;
-    const a = CORNER.yaw; this.controls.teleport(CORNER.x + Math.sin(a) * 6.2, CORNER.z + Math.cos(a) * 6.2, a + Math.PI); this.controls.camYaw = a + 0.28; this.controls.camPitch = 0.12;
+    const a = CORNER.yaw; this.controls.teleport(CORNER.x + Math.sin(a) * 6.2, CORNER.z + Math.cos(a) * 6.2, a + Math.PI); this.controls.frame({ yaw: a + 0.28, pitch: 0.12, dist: 7 });
   }
 
   updateNpcs(dt: number, now: number) {
@@ -1062,7 +1066,7 @@ class App {
     this.me.speed = this.runner.state === 'running' ? 0 : c.speed;
     if (this.me.speed > 0.2 && this.me.pose !== 'idle' && this.runner.state !== 'running') this.me.setPose('idle');
     this.me.update(dt, now);
-    this.me.root.visible = !c.firstPerson && !this.spriteOwn;
+    this.me.root.visible = c.selfVisible && !this.spriteOwn;
     // a card that nobody asked for waits until the scene, or the close look, is over
     const zone = this.thanksOwn && zoneBy(THANKS.find((q) => q.id === this.thanksOwn!.id)!.zone); this.home.hold(!!this.spriteOwn || !!(zone && Math.hypot(c.pos.x - zone.stand![0], c.pos.z - zone.stand![1]) < 8));
     this.me.showLabel(prefs.showNames && this.camera.position.distanceTo(c.pos) > 5.5);
@@ -2075,7 +2079,7 @@ class App {
       <div class="form-row">
         <label for="s-name">${t('settings.name')}</label><input type="text" id="s-name" maxlength="20" value="${esc(prefs.name)}">
         <label for="s-quality">${t('settings.quality')}</label><select id="s-quality">${(['auto', 'ultra', 'high', 'medium', 'low'] as const).map((q) => opt(q, gfx, t('gfx.' + q))).join('')}</select>
-        <label for="s-camera">${t('settings.camera')}</label><select id="s-camera">${opt('third', prefs.firstPerson ? 'first' : 'third', t('camera.third'))}${opt('first', prefs.firstPerson ? 'first' : 'third', t('camera.first'))}</select>
+        <label for="s-camera">${t('settings.camera')}</label><select id="s-camera">${VIEW_MODES.map((m) => opt(m, viewPrefs.mode, t('cam.' + m))).join('')}</select>
         <label for="s-time">${t('settings.time')}</label><select id="s-time">${(['local', 'cycle', 'dawn', 'day', 'dusk', 'night'] as const).map((q) => opt(q, prefs.time, t('time.' + q))).join('')}</select>
         <label for="s-season">${t('settings.season')}</label><select id="s-season">${(['auto', 'spring', 'summer', 'autumn', 'winter'] as const).map((q) => opt(q, prefs.season, t('season.' + q))).join('')}</select>
         <label for="s-weather">${t('settings.weather')}</label><select id="s-weather">${(['auto', 'clear', 'cloudy', 'rain', 'snow', 'mist'] as const).map((q) => opt(q, prefs.weather, t('weather.' + q))).join('')}</select>
@@ -2102,7 +2106,7 @@ class App {
     body.querySelectorAll<HTMLInputElement>('[data-ch]').forEach((r) => (r.oninput = () => { a.ch[r.dataset.ch as Channel] = Number(r.value); this.sound.applyPrefs(); }));
     $<HTMLSelectElement>('s-weather').onchange = (e) => { prefs.weather = (e.target as HTMLSelectElement).value as Weather; this.world.setWeather(prefs.weather === 'auto' ? 'clear' : prefs.weather as Exclude<Weather, 'auto'>); };
     $<HTMLSelectElement>('s-time').onchange = (e) => { prefs.time = (e.target as HTMLSelectElement).value as TimeMode; this.world.timeTo(dayFraction(prefs.time)); };
-    $<HTMLSelectElement>('s-camera').onchange = (e) => { prefs.firstPerson = (e.target as HTMLSelectElement).value === 'first'; this.controls.firstPerson = prefs.firstPerson; };
+    $<HTMLSelectElement>('s-camera').onchange = (e) => { this.controls.setMode((e.target as HTMLSelectElement).value as ViewMode); saveView(); this.controls.onView?.(); };
     $('s-save').onclick = () => {
       const g = $<HTMLSelectElement>('s-quality').value, needReload = g !== gfx || $<HTMLSelectElement>('s-season').value !== prefs.season;
       if (g !== gfx) { prefs.qualityAuto = g === 'auto'; prefs.ultra = g === 'ultra'; prefs.saver = g === 'low'; if (g !== 'auto') prefs.quality = g === 'ultra' ? 'high' : (g as Quality); }

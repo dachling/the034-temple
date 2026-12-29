@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Solids } from './solids';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BUILDERS, M, WORLD_SPACE, buildStructure, swayUniform, type Built } from './architecture';
@@ -59,6 +60,8 @@ export class World {
   colliders: Collider[] = [];
   /** World-space bounds of buildings: the camera is kept out of them. */
   occluders: THREE.Box3[] = [];
+  /** everything still and solid, for the camera; ready a few seconds after the temple is built */
+  solids!: Solids;
   interiors: THREE.Box3[] = [];
   /** single warm light that follows the visitor indoors (one light keeps phones fast) */
   interiorLight = new THREE.PointLight(0xffd6a0, 0, 16, 1.4);

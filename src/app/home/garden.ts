@@ -93,7 +93,7 @@ export function garden(h: HomeHost): GardenFeature {
   };
 
   // ---- placing: a see-through preview, moved by finger, mouse or buttons
-  interface Placing { it: GardenItem; from: GardenItem | null; kids: GardenItem[]; why: Refusal; cam: { pitch: number; dist: number } }
+  interface Placing { it: GardenItem; from: GardenItem | null; kids: GardenItem[]; why: Refusal; cam: { pitch: number; dist: number; first: boolean } }
   let placing: Placing | null = null;
   const bar = document.createElement('div'); bar.id = 'sanct-bar'; bar.className = 'sanct-bar'; bar.hidden = true; bar.setAttribute('role', 'group');
   h.$('hud').appendChild(bar);
@@ -128,21 +128,21 @@ export function garden(h: HomeHost): GardenFeature {
     const c = h.controls, ahead = { x: c.pos.x - SANCT.x + Math.sin(c.yaw) * 2.6, z: c.pos.z - SANCT.z + Math.cos(c.yaw) * 2.6 }, r2 = (v: number) => Math.round(v * 100) / 100;
     const first: GardenItem = from ? { ...from } : { k, x: THREE.MathUtils.clamp(ahead.x, -10, 10), z: THREE.MathUtils.clamp(ahead.z, -10, 10), r: 0, d: today() };
     const spot = from ? first : freeSpot(first, items()) ?? first; spot.x = r2(spot.x); spot.z = r2(spot.z); spot.r = Math.round(spot.r * 1000) / 1000;
-    placing = { it: spot, from, kids: from?.k === 'pond' ? items().filter((i) => inPond(i, from)) : [], why: null, cam: { pitch: c.camPitch, dist: c.dist } };
+    placing = { it: spot, from, kids: from?.k === 'pond' ? items().filter((i) => inPond(i, from)) : [], why: null, cam: { pitch: c.camPitch, dist: c.dist, first: c.firstPerson } };
     placing.why = judge(placing);
-    if (!inside(c.pos.x, c.pos.z, 2)) go(); c.camPitch = Math.max(c.camPitch, 0.72); c.dist = Math.max(c.dist, 9); c.firstPerson = false;
+    if (!inside(c.pos.x, c.pos.z, 2)) go(); c.firstPerson = false; c.settle(); c.camPitch = Math.max(c.camPitch, 0.72); c.dist = Math.max(c.dist, 9); c.framed = false; // walking about does not end the arranging
     if (from) build();
     view.preview(spot, stage(spot), !placing.why); drawBar(); h.refresh();
   };
   /** leave the preview without changing anything */
   const stop = () => {
-    const p = placing; if (!p) return; placing = null; dragging = null; view.preview(null); h.controls.camPitch = p.cam.pitch; h.controls.dist = p.cam.dist; drawBar(); if (p.from) build(); h.refresh();
+    const p = placing; if (!p) return; placing = null; dragging = null; view.preview(null); h.controls.firstPerson = p.cam.first; h.controls.settle(); h.controls.camPitch = p.cam.pitch; h.controls.dist = p.cam.dist; drawBar(); if (p.from) build(); h.refresh();
   };
   const confirm = () => {
     const p = placing; if (!p) return; p.why = judge(p); if (p.why) { say(); return; }
     const list = items(), it = { ...p.it }, kids = shifted(p), fresh = !p.from;
     if (p.from) { p.kids.forEach((k, i) => Object.assign(k, kids[i])); Object.assign(p.from, it); } else list.push(it);
-    placing = null; dragging = null; view.preview(null); h.controls.camPitch = p.cam.pitch; h.controls.dist = p.cam.dist; drawBar();
+    placing = null; dragging = null; view.preview(null); h.controls.firstPerson = p.cam.first; h.controls.settle(); h.controls.camPitch = p.cam.pitch; h.controls.dist = p.cam.dist; drawBar();
     if (fresh && !h.reduced()) { sprout = it; changed(); view.plant(it, stage(it), () => { sprout = null; build(); }); } else changed();
     if (fresh) { h.sound.plop(); h.toast((isPlant(it.k) ? '🌱 ' : '') + t(isPlant(it.k) ? 'sanct.planted' : 'sanct.placed', { thing: name(it.k) }), 4000); h.did('garden', it.k); }
     h.refresh();

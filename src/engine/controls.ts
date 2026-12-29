@@ -1,15 +1,42 @@
 import * as THREE from 'three';
 import type { World } from './world';
 import { PathGrid } from './pathfind';
+import { cutaway } from './cutaway';
+import { EYE, PITCH, SHOULDER, VIEW_DEFAULTS, cameraFov, zoomTo, type ViewMode, type ViewPrefs } from './view';
 
-/** Player locomotion + orbit / first-person camera. Keyboard, mouse and touch. */
+/** a camera position for a ritual: beside the visitor, looking at the space between them and what they are doing */
+export interface Shot { at: [number, number]; side?: number; pitch?: number; dist?: number; up?: number }
+type Glide = { from: number[]; to: number[]; t: number; secs: number; turn: boolean; zoom: boolean };
+
+/**
+ * Player locomotion and the camera. Keyboard, mouse and touch. All four views (first person, third person, wide and
+ * bird's-eye) are one camera on an arm: only its length and height differ, so changing between them is a glide and
+ * every view is kept out of walls by the same check.
+ */
 export class Controls {
   pos = new THREE.Vector3();
   yaw = 0;                // avatar facing
-  camYaw = 0; camPitch = 0.32; dist = 7;
-  firstPerson = false;
+  /** the arm now wanted: rituals and close looks may set these; the visitor's own choice is in `view` */
+  camYaw = 0; camPitch = PITCH.wide; dist = VIEW_DEFAULTS.wide;
+  /** the visitor's choices (saved by src/app/home/camera.ts) */
+  view: ViewPrefs = { ...VIEW_DEFAULTS, fov: {} };
+  /** the visitor changed the view or the zoom */
+  onView?: () => void;
+  /** the camera had to change place at once (from above a roof to under it): soften it */
+  onCut?: () => void;
+  /** less movement: the device or the visitor asked for it */
+  calm: () => boolean = () => false;
+  private now: ViewMode = 'wide'; private was: Exclude<ViewMode, 'first'> = 'wide';
+  /** the visitor's own tilt, to come back to after a framed scene */
+  private ownPitch = PITCH.wide;
+  /** the view is set for a scene; walking away gives the visitor's own view back */
+  framed = false;
+  private glide: Glide | null = null;
+  /** the arm as drawn: eased, and never longer than the free space behind the visitor */
+  private arm = VIEW_DEFAULTS.wide; private eyeY = SHOULDER; private yawNow = 0; private pitchNow = PITCH.wide; private snap = true;
+  private vel = new THREE.Vector3(); private seen = 1;
   /** the point the camera looks at, from the visitor's feet: their shoulders, or lower and to one side for a small animal */
-  readonly focus = new THREE.Vector3(0, 1.3, 0);
+  readonly focus = new THREE.Vector3(0, SHOULDER, 0);
   /** the top of a tall statue to look up at (set by the zone the visitor is in) */
   gaze: THREE.Vector3 | null = null;
   private lift = 0;       // how far the camera is tilted up now (radians)
@@ -39,7 +66,8 @@ export class Controls {
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'q', 'e'].includes(k)) {
         this.keys.add(k); this.target = null; this.intent(); e.preventDefault();
       }
-      if (k === 'v') this.firstPerson = !this.firstPerson;
+      if (k === 'v') { this.setMode(this.firstPerson ? this.was : 'first'); this.onView?.(); }
+      if (k === '+' || k === '=') this.zoom(0.88); if (k === '-') this.zoom(1.14);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     addEventListener('blur', () => this.keys.clear());
@@ -52,27 +80,142 @@ export class Controls {
       const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) this.drag.moved = true;
       if (this.drag.moved) {
-        this.camYaw -= dx * 0.006;
-        this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.004, this.firstPerson ? -0.8 : 0.05, 1.3);
+        this.look(dx, dy);
         this.drag.x = e.clientX; this.drag.y = e.clientY;
       }
     });
     addEventListener('pointerup', (e) => {
       if (this.drag && !this.drag.moved && e.target === dom && e.pointerId === this.drag.id) this.clickMove(e.clientX, e.clientY);
-      this.drag = null;
+      if (e.pointerId === this.drag?.id) this.drag = null; // a thumb leaving the joystick does not end the other finger's drag
     });
-    dom.addEventListener('wheel', (e) => { this.dist = THREE.MathUtils.clamp(this.dist * (1 + Math.sign(e.deltaY) * 0.1), 2.5, 30); e.preventDefault(); }, { passive: false });
+    addEventListener('pointercancel', (e) => { if (e.pointerId === this.drag?.id) this.drag = null; });
+    dom.addEventListener('wheel', (e) => { if (e.deltaY) this.zoom(1 + THREE.MathUtils.clamp(e.deltaY * (e.deltaMode ? 33 : 1), -100, 100) * 0.001); e.preventDefault(); }, { passive: false });
     dom.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2) {
-        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        if (this.pinch) this.dist = THREE.MathUtils.clamp(this.dist * (this.pinch / d), 2.5, 30);
+      const q = e.targetTouches; // only fingers on the scene: a thumb on the joystick is not half of a pinch
+      if (q.length === 2) {
+        const d = Math.max(20, Math.hypot(q[0].clientX - q[1].clientX, q[0].clientY - q[1].clientY));
+        if (this.pinch) this.zoom(this.pinch / d);
         this.pinch = d; e.preventDefault();
       }
     }, { passive: false });
     dom.addEventListener('touchend', () => (this.pinch = 0));
   }
 
-  private intent() { this.autoPath = null; this.onMoveIntent?.(); }
+  private intent() { this.autoPath = null; this.onMoveIntent?.(); if (this.framed) this.release(); }
+
+  // ------------------------------------------------------------------ the four views
+  get mode() { return this.now; }
+  /** photo mode, the garden and older settings speak only of first person or not */
+  get firstPerson() { return this.now === 'first'; }
+  set firstPerson(on: boolean) { if (on !== this.firstPerson) this.setMode(on ? 'first' : this.was); }
+  /** change the view: the visitor stays where they are, facing the same way */
+  setMode(m: ViewMode) {
+    if (this.now !== 'first') this.was = this.now; if (m !== 'first') this.was = m;
+    this.now = this.view.mode = m; this.framed = false; this.ownPitch = PITCH[m];
+    this.glideTo({ pitch: PITCH[m], dist: m === 'first' ? this.view[this.was] : this.view[m] }, 0.8);
+  }
+  /** nearer or further by a factor; in the walking views this passes from third person to wide without a step */
+  zoom(k: number) { if (!this.firstPerson && this.enabled) this.setDistance(this.dist * k); }
+  setDistance(d: number) {
+    if (this.firstPerson) return; const z = zoomTo(this.now, d);
+    if (z.mode !== 'first') { this.view[z.mode] = z.dist; this.now = this.was = this.view.mode = z.mode; }
+    this.dist = z.dist; this.framed = false; if (this.glide) this.glide.zoom = false; this.onView?.();
+  }
+  /** a drag of the finger or the mouse */
+  private look(dx: number, dy: number) {
+    this.camYaw -= dx * 0.006 * this.view.sens;
+    this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.004 * this.view.sens, this.firstPerson ? -1.35 : this.now === 'bird' ? 0.45 : -0.35, 1.35);
+    if (this.glide) this.glide.turn = false; if (!this.framed) this.ownPitch = this.camPitch;
+  }
+  /** the camera's angle for this screen, held upright or sideways */
+  fit(w = innerWidth, h = innerHeight) { this.camera.aspect = w / h; this.camera.fov = cameraFov(this.view, w, h, 12 * this.tight); this.camera.updateProjectionMatrix(); }
+  /** set the view for a scene; the visitor's own comes back when they walk on */
+  frame(c: { yaw?: number; pitch?: number; dist?: number }) {
+    if (c.pitch !== undefined || c.dist !== undefined) this.framed = true; this.glide = null;
+    if (c.yaw !== undefined) this.camYaw = c.yaw; if (c.pitch !== undefined) this.camPitch = c.pitch; if (c.dist !== undefined) this.dist = c.dist;
+  }
+  /** back to the visitor's own view */
+  release(secs = 1) {
+    if (!this.framed) return; this.framed = false;
+    this.glideTo({ pitch: this.ownPitch, dist: this.firstPerson ? this.view[this.was] : this.view[this.now as 'wide'], focus: [0, SHOULDER, 0] }, secs); this.shooting = false;
+  }
+  /** a ritual seen from the side with the most room; the visitor and what they do are both in the picture */
+  shot(o: Shot) {
+    const p = this.pos, dx = o.at[0] - p.x, dz = o.at[1] - p.z, far = Math.hypot(dx, dz) || 1, facing = Math.atan2(dx, dz), up = o.up ?? 1.1, tall = this.camera.aspect < 0.8 ? 1.3 : 1;
+    const pitch = o.pitch ?? 0.22, want = (o.dist ?? THREE.MathUtils.clamp(far * 0.8 + 2.4, 3, 7.5)) * tall, mid = Math.min(0.5 * far, 1.5) / far, fx = dx * mid, fz = dz * mid, side = o.side ?? 0.7;
+    const f = new THREE.Vector3(p.x + fx, p.y + up, p.z + fz); let best = -Infinity, yaw = facing + Math.PI;
+    for (const a of [side, -side, side * 0.6, -side * 0.6, side * 1.5, -side * 1.5, 0]) {
+      const y = facing + Math.PI + a, turn = Math.abs(Math.atan2(Math.sin(y - this.camYaw), Math.cos(y - this.camYaw))), k = Math.min(1, this.space(f, this.dir(y, pitch), want) / want) - turn * 0.06 - Math.abs(Math.abs(a) - side) * 0.12;
+      if (k > best) { best = k; yaw = y; }
+    }
+    this.framed = this.shooting = true; this.glideTo({ yaw, pitch, dist: want, focus: [fx, up, fz] }, 1.2);
+  }
+  private shooting = false;
+  /** 0 to 1: how far a small room holds the wide view back. The angle opens a little instead, so that wide stays wide */
+  private tight = 0;
+  private glideTo(o: { yaw?: number; pitch: number; dist: number; focus?: [number, number, number] }, secs: number) {
+    const f = this.focus, y = o.yaw === undefined ? this.camYaw : this.camYaw + Math.atan2(Math.sin(o.yaw - this.camYaw), Math.cos(o.yaw - this.camYaw));
+    const to = [y, o.pitch, o.dist, ...(o.focus ?? [f.x, f.y, f.z])]; this.glide = { from: [this.camYaw, this.camPitch, this.dist, f.x, f.y, f.z], to, t: 0, secs: this.calm() ? 0 : secs, turn: true, zoom: true };
+    if (this.calm()) this.stepGlide(0);
+  }
+  private stepGlide(dt: number) {
+    const g = this.glide; if (!g) return; g.t += dt; const u = g.secs ? Math.min(1, g.t / g.secs) : 1, k = u * u * (3 - 2 * u), v = g.from.map((a, i) => a + (g.to[i] - a) * k);
+    if (g.turn) { if (g.to[0] !== g.from[0]) this.camYaw = v[0]; this.camPitch = v[1]; } if (g.zoom) this.dist = v[2]; this.focus.set(v[3], v[4], v[5]); if (u >= 1) this.glide = null;
+  }
+  /** be there at once (after a journey, or for a picture) */
+  settle() { while (this.glide) this.stepGlide(9); this.snap = true; }
+  /** whether the visitor's own figure is drawn: not from inside their head, nor with the camera pressed against it */
+  get selfVisible() { return this.seen > 0.75; }
+
+  private dir(yaw: number, pitch: number) { return new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)); }
+  /** free space from `f` along `dir`: against the temple itself, or until that is known against the outlines of the halls */
+  private space(f: THREE.Vector3, dir: THREE.Vector3, max: number, hall = true) {
+    const ray = new THREE.Ray(f, dir), hit = new THREE.Vector3(), room = this.world.interiorAt(f); let d = max;
+    // inside a hall the camera stays in the hall: backing out of the door would put the name board in front of everything
+    if (hall && room && ray.intersectBox(room, hit)) d = Math.min(d, Math.max(0.4, hit.distanceTo(f) - 0.4));
+    if (this.world.solids.ready) return this.world.solids.free(f, dir, d);
+    if (!room) for (const box of this.world.occluders) if (ray.intersectBox(box, hit)) d = Math.min(d, Math.max(0.4, hit.distanceTo(f) - 0.4));
+    return d;
+  }
+  private updateCamera(dt: number) {
+    this.stepGlide(dt);
+    const first = this.firstPerson && !this.shooting, cut = this.snap || this.calm(), ease = (rate: number) => (cut ? 1 : Math.min(1, dt * rate));
+    const turn = this.view.smooth && !cut ? Math.min(1, dt * 16) : 1; const dy = this.camYaw - this.yawNow; this.yawNow = Math.abs(dy) > 7 ? this.camYaw : this.yawNow + dy * turn; this.pitchNow += (this.camPitch - this.pitchNow) * turn;
+    // held close by a small room, look over the visitor's head and not at the back of it
+    const over = first || this.framed ? 0 : 0.45 * THREE.MathUtils.clamp((3.6 - this.arm) / 1.6, 0, 1); this.eyeY += ((first ? EYE : this.focus.y + over) - this.eyeY) * ease(first ? 7 : 4);
+    const f = new THREE.Vector3(this.pos.x + (first ? 0 : this.focus.x), this.pos.y + this.eyeY, this.pos.z + (first ? 0 : this.focus.z));
+    // below the horizon the arm stays level and the view tilts up instead: to look at a roof without lying on the ground
+    const arm = first ? this.pitchNow : Math.max(0.05, this.pitchNow), dir = this.dir(this.yawNow, arm);
+    let want = first ? 0 : this.dist;
+    // a wall that the next steps would bring behind the visitor: start coming closer now, not all at once
+    const open = this.now === 'bird' && !this.framed && this.world.solids.ready && !this.world.interiorAt(f); // high above, a gate or a pavilion is only something to look past
+    if (want && !open) {
+      want = Math.min(want, Math.max(0.4, this.space(f, dir, want)));
+      if (this.speed > 0.5 && !cut) for (const t of [0.3, 0.6, 0.9]) want = Math.min(want, Math.max(1.6, this.space(f.clone().addScaledVector(this.vel, t), dir, want)));
+    }
+    const step = (want - this.arm) * ease(want < this.arm ? 9 : 3), most = cut || this.glide ? Infinity : dt * Math.max(want < this.arm ? 14 : 8, this.dist * 1.2); // no lurch: a steady pace at the most
+    this.arm += THREE.MathUtils.clamp(step, -most, most); if (Math.abs(want - this.arm) < 0.01) this.arm = want;
+    if (open) { const at = (d: number) => this.world.solids.roomy(f.x + dir.x * d, f.y + dir.y * d, f.z + dir.z * d); while (this.arm < 60 && !at(this.arm)) this.arm += 0.2; }
+    else if (this.arm > 0.02) {
+      const free = this.space(f, dir, this.arm, !this.world.solids.ready || cut); // never through anything solid
+      if (this.arm - free > 3 && !this.snap) this.onCut?.(); this.arm = Math.min(this.arm, free);
+    }
+    const tight = this.now === 'wide' && !this.framed ? THREE.MathUtils.clamp(1.25 * (1 - this.arm / this.dist), 0, 1) : 0, was = this.tight;
+    this.tight += (tight - this.tight) * (cut ? 1 : Math.min(1, dt * 1.6)); if (Math.abs(tight - this.tight) < 0.01) this.tight = tight; if (this.tight !== was) this.fit();
+    this.snap = false; this.seen = this.arm;
+    const c = this.camera.position.copy(f).addScaledVector(dir, this.arm), floor = this.world.groundY(c.x, c.z) + (this.arm > 1 ? 0.5 : 0.35); if (!first && c.y < floor) c.y = floor;
+    let down = this.arm > 0.4 ? Math.atan2(c.y - f.y, Math.hypot(c.x - f.x, c.z - f.z)) : arm;
+    if (!first) {
+      // the visitor a little below the middle: less paving, more temple
+      const fov = THREE.MathUtils.degToRad(this.camera.fov), feet = this.focus.y / (2 * Math.max(1, this.arm) * Math.tan(fov / 2)); // how far below the middle they stand, as a part of the picture
+      const low = innerHeight < 520 ? 0.12 : 0.25; // on a phone held sideways the lower half belongs to the buttons
+      const rise = this.framed || this.arm < 1.5 ? 0 : fov * THREE.MathUtils.clamp(low - feet, -0.1, 0.1) * (1 - THREE.MathUtils.smoothstep(arm, 0.5, 0.9)), most = fov * Math.max(0.04, low + 0.09 - feet);
+      this.lift += (Math.max(Math.min(this.gazeLift(f), most), rise) - this.lift) * ease(4); down -= this.lift + (arm - this.pitchNow) * 1.8;
+    } else this.lift = 0;
+    down = THREE.MathUtils.clamp(down, -1.4, 1.4); this.camera.up.set(0, 1, 0); // the horizon is always level
+    this.camera.lookAt(c.x - Math.sin(this.yawNow) * Math.cos(down), c.y - Math.sin(down), c.z - Math.cos(this.yawNow) * Math.cos(down));
+    cutaway(this.camera, this.arm > 1 ? f : null);
+  }
 
   setJoystick(x: number, y: number) { this.joy.set(x, y); if (this.joy.lengthSq() > 0.01) { this.target = null; this.intent(); } }
 
@@ -107,7 +250,7 @@ export class Controls {
     return w * THREE.MathUtils.clamp(want - now, 0, 0.75);
   }
 
-  teleport(x: number, z: number, yaw: number) { this.pos.set(x, this.world.groundY(x, z), z); this.yaw = yaw; this.camYaw = yaw + Math.PI; this.target = null; this.marker.visible = false; }
+  teleport(x: number, z: number, yaw: number) { this.pos.set(x, this.world.groundY(x, z), z); this.yaw = yaw; this.camYaw = yaw + Math.PI; if (this.framed) this.release(0); this.settle(); this.target = null; this.marker.visible = false; }
 
   private clickMove(cx: number, cy: number) {
     if (!this.enabled) return;
@@ -124,14 +267,14 @@ export class Controls {
   }
 
   update(dt: number) {
-    let mx = 0, mz = 0;
+    let mx = 0, mz = 0; const x0 = this.pos.x, z0 = this.pos.z;
     if (this.enabled) {
       if (this.keys.has('w') || this.keys.has('arrowup')) mz += 1;
       if (this.keys.has('s') || this.keys.has('arrowdown')) mz -= 1;
       if (this.keys.has('a')) mx -= 1;
       if (this.keys.has('d')) mx += 1;
-      if (this.keys.has('arrowleft') || this.keys.has('q')) this.camYaw += dt * 2;
-      if (this.keys.has('arrowright') || this.keys.has('e')) this.camYaw -= dt * 2;
+      if (this.keys.has('arrowleft') || this.keys.has('q')) this.camYaw += dt * 1.8 * this.view.sens;
+      if (this.keys.has('arrowright') || this.keys.has('e')) this.camYaw -= dt * 1.8 * this.view.sens;
       mx += this.joy.x; mz += this.joy.y;
     }
     const maxSpeed = 4.2;
@@ -194,32 +337,7 @@ export class Controls {
     }
     const gy = this.world.groundY(this.pos.x, this.pos.z);
     this.pos.y += (gy - this.pos.y) * Math.min(1, dt * 12);
-    // camera
-    if (this.firstPerson) {
-      const eye = this.pos.clone().add(new THREE.Vector3(0, 1.55, 0));
-      this.camera.position.copy(eye);
-      const look = new THREE.Vector3(-Math.sin(this.camYaw) * Math.cos(this.camPitch), -Math.sin(this.camPitch), -Math.cos(this.camYaw) * Math.cos(this.camPitch));
-      this.camera.lookAt(eye.add(look));
-    } else {
-      const off = new THREE.Vector3(Math.sin(this.camYaw) * Math.cos(this.camPitch), Math.sin(this.camPitch), Math.cos(this.camYaw) * Math.cos(this.camPitch)).multiplyScalar(this.dist);
-      const focus = this.pos.clone().add(this.focus);
-      // keep the camera out of buildings: shorten the boom at the first wall/roof it would cross
-      let dist = this.dist;
-      const ray = new THREE.Ray(focus, off.clone().normalize());
-      const hit = new THREE.Vector3();
-      const room = this.world.interiorAt(focus);
-      for (const box of room ? [room] : this.world.occluders) {
-        if (!ray.intersectBox(box, hit)) continue;
-        const d = hit.distanceTo(focus);
-        if (d < dist) dist = Math.max(1.2, d - 0.4);
-      }
-      const want = focus.clone().addScaledVector(off.normalize(), dist);
-      const gy2 = this.world.groundY(want.x, want.z) + 0.6;
-      if (want.y < gy2) want.y = gy2;
-      this.camera.position.lerp(want, Math.min(1, dt * 10));
-      this.lift += (this.gazeLift(focus) - this.lift) * Math.min(1, dt * 4);
-      if (this.lift > 0.002) focus.y = this.camera.position.y + Math.tan(Math.min(1.2, Math.atan2(focus.y - this.camera.position.y, Math.hypot(focus.x - this.camera.position.x, focus.z - this.camera.position.z)) + this.lift)) * Math.hypot(focus.x - this.camera.position.x, focus.z - this.camera.position.z);
-      this.camera.lookAt(focus);
-    }
+    if (dt > 0) this.vel.set((this.pos.x - x0) / dt, 0, (this.pos.z - z0) / dt).clampLength(0, 6);
+    this.updateCamera(dt);
   }
 }

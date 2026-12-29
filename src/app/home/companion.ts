@@ -45,7 +45,7 @@ export function companion(h: HomeHost): Feature {
     const pal = c.where(), me = h.controls.pos;
     if (pal && c.staying() && Math.hypot(pal.x - me.x, pal.z - me.z) > 2.2) {
       const [x, z] = c.spotBy(pal, 1.2); h.goTo(x, z, Math.atan2(pal.x - x, pal.z - z), { yaw: Math.atan2(pal.x - x, pal.z - z) + Math.PI, pitch: 0.3, dist: 4 });
-    } else { h.controls.camYaw = h.controls.yaw + Math.PI; h.controls.camPitch = 0.3; h.controls.dist = Math.min(h.controls.dist, 4.4); }
+    } else h.controls.frame({ yaw: h.controls.yaw + Math.PI, pitch: 0.3, dist: Math.min(h.controls.dist, 4.4) });
     c.greet(true); h.refresh();
   };
 

@@ -425,3 +425,38 @@ body.bare #hud > :not(.joystick):not(.act-main):not(.btn-show):not(.activity):no
 .dev-list { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 4px; text-align: left; }
 .dev-code, .dev-key { font: 600 26px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; text-align: center; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; } .dev-key { font-size: 17px; }
 .dev input { width: 100%; font-size: 18px; padding: 12px; border-radius: 12px; border: 1px solid #d8d2c2; margin: 6px 0; }
+
+/* ---- the four views (2026-12-29): a small panel that leaves the temple in sight ---- */
+.btn-view-phone { display: none; }
+.view-panel { position: fixed; right: max(12px, env(safe-area-inset-right)); top: calc(66px + env(safe-area-inset-top)); width: min(330px, calc(100vw - 24px)); max-height: calc(100dvh - 170px); overflow-y: auto; background: rgba(251,247,238,.95); color: var(--ink); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); z-index: 20; }
+body.view-open .toasts { z-index: 19; } body:has(.btn-ground:not([hidden])) .toasts { z-index: 5; }
+.view-panel[hidden], .btn-ground[hidden] { display: none; }
+.view-panel h2 { font-size: 16px; margin: 0 0 10px; }
+.v-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.v-modes button { min-height: 44px; padding: 6px 8px; border: 1px solid #d8d2c2; border-radius: 12px; background: #fff; color: var(--ink); font-size: 14px; }
+.v-modes button[aria-pressed="true"] { background: #24302b; color: #fff; border-color: #24302b; }
+.v-row { margin-top: 10px; font-size: 14px; } .v-row label { font-weight: 600; }
+.v-slide { display: flex; align-items: center; gap: 8px; font-size: 12px; } .v-slide input { flex: 1; min-width: 0; height: 32px; } .v-slide input:disabled { opacity: .35; }
+.v-ticks { display: grid; gap: 2px; margin: 8px 0 10px; font-size: 14px; } .v-tick { display: flex; align-items: center; gap: 8px; min-height: 32px; } .v-tick input { width: 18px; height: 18px; flex: none; }
+.btn-ground { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(112px + env(safe-area-inset-bottom)); z-index: 6; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 999px; background: var(--glass); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); white-space: nowrap; }
+body.view-open .session-banner { display: none; }
+@media (max-width: 600px) {
+  .top-right .btn-view { display: none; }
+  .btn-view-phone { display: block; position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(244px + env(safe-area-inset-bottom)); width: 44px; height: 44px; background: var(--glass); border-radius: 50%; z-index: 5; box-shadow: var(--shadow); }
+  .view-panel { left: 8px; right: 8px; width: auto; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); max-height: 56dvh; }
+  body.view-open .joystick, body.view-open .act-main, body.view-open .actions, body.view-open .btn-ground { visibility: hidden; }
+  .btn-ground { bottom: calc(300px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px) { .view-panel { top: 8px; max-height: calc(100dvh - 16px); } .btn-ground { bottom: 92px; } }
+body.bare .btn-ground { display: none; } body.bare .joystick { opacity: .45; } body.photo-mode .view-panel { display: none; }
+/* a phone held sideways: one slim line for each bar, so that most of the picture is temple */
+@media (max-height: 500px) {
+  .actions { padding-top: 3px; padding-bottom: 3px; border-radius: 16px; } .actions .act { flex-direction: row; min-width: max-content; min-height: 44px; padding: 2px 9px; gap: 5px; white-space: nowrap; } .actions .act .ico { font-size: 18px; height: auto; }
+  .pal-bar { flex-direction: row; align-items: center; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); padding: 0 6px; }
+  .pal-bar .act { min-width: 44px; min-height: 44px; font-size: 0; gap: 0; justify-content: center; } .pal-bar .act .ico { font-size: 18px; }
+  .joystick { bottom: calc(72px + env(safe-area-inset-bottom)); width: 108px; height: 108px; }
+  body .act-main, body:has(.pal-bar:not([hidden])) .act-main, body:has(.pal-bar[data-open="1"]:not([hidden])) .act-main { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .btn-ground { bottom: calc(122px + env(safe-area-inset-bottom)); }
+}
+.view-veil { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: #efe8d8; opacity: 0; } .view-veil.on { animation: view-veil .55s ease-out; }
+@keyframes view-veil { from { opacity: 1; } to { opacity: 0; } }

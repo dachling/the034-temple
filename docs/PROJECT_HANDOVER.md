@@ -2,7 +2,9 @@
 
 For the next session or person. Read OWNER_MANUAL.md for the plain view and SYSTEM_ARCHITECTURE.md for how it works.
 
-**State on 28 December 2026.** Branch `feature/unified-mobile-apps`. Nothing merged, nothing deployed, nothing submitted, nothing paid. Live site unchanged at `5f27d46`.
+**State on 29 December 2026, 01:05 Malaysia time.** Merged with the owner's approval and **live** since 01:01 at `bfec59e` (previous live version, for going back: `5f27d46`). Checked on the live site: saving, linking and deleting a test visitor's progress; entering the 3D temple in a computer-sized and a phone-sized browser. No app is in any store; nothing submitted, nothing paid. No physical phone or tablet tested yet.
+
+The first run on `main` failed one check because the test looked for a four-second message too late on a slow machine. The test now notes messages as they appear; the product did not change.
 
 ## Decisions
 
@@ -17,7 +19,7 @@ For the next session or person. Read OWNER_MANUAL.md for the plain view and SYST
 
 ## Next, in this order
 
-1. Owner approves; merge the pull request. **This deploys to the live site.** Watch it, then check next morning that backups include `profiles-…` once somebody syncs.
+1. Done: merged and live. Still open: check that the server's nightly backup includes `profiles-…` once somebody syncs (`deploy/backup.sh` was changed and has not been seen running).
 2. Try the Android test app on a real phone; run the iPhone app from the Mac mini. Work through the list in MOBILE_QA_REPORT.md.
 3. Owner supplies the lotus logo: `node mobile/scripts/icons.mjs logo.png`.
 4. Owner opens the store accounts (APP_STORE_RELEASE_GUIDE.md).

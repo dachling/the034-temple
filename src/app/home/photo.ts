@@ -41,11 +41,11 @@ export function photo(h: HomeHost): Feature {
     if (on) return; h.closeModal(); h.closeCard(); await refresh();
     const k = h.controls; on = true; cat = count === 0 && c === 'landscape' ? 'first' : c;
     back = { yaw: k.yaw, camYaw: k.camYaw, pitch: k.camPitch, dist: k.dist, first: k.firstPerson };
-    k.enabled = false; k.firstPerson = false; document.body.classList.add('photo-mode'); box.hidden = false; box.setAttribute('aria-label', t('ph.photo')); view();
+    k.enabled = false; k.firstPerson = false; k.settle(); document.body.classList.add('photo-mode'); box.hidden = false; box.setAttribute('aria-label', t('ph.photo')); view();
   };
   const stop = () => {
     if (!on) return; on = false; box.hidden = true; box.innerHTML = ''; document.body.classList.remove('photo-mode'); h.controls.enabled = true;
-    if (back) { h.controls.camYaw = back.camYaw; h.controls.camPitch = back.pitch; h.controls.dist = back.dist; h.controls.firstPerson = back.first; }
+    if (back) { h.controls.firstPerson = back.first; h.controls.settle(); h.controls.camYaw = back.camYaw; h.controls.camPitch = back.pitch; h.controls.dist = back.dist; }
     if (shot) { URL.revokeObjectURL(shot.url); shot = null; }
   };
   const view = () => {
